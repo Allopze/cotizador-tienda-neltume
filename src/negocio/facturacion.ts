@@ -12,6 +12,29 @@ export interface ReceptorFacturacion {
   correo: string | null;
 }
 
+/** Lo escrito en los campos del receptor: todo texto, vacío es «sin dato». */
+export interface ReceptorEditable {
+  razonSocial: string;
+  rut: string;
+  giro: string;
+  direccion: string;
+  comuna: string;
+  correo: string;
+}
+
+/**
+ * El receptor que se guarda: textos recortados (vacío es null) y el RUT normalizado («12.345.678-5») si es válido; si
+ * no, tal como se escribió. La app de Android repite esta regla (reglas/Clientes.kt) y los vectores la comparan.
+ */
+export const receptorAGuardar = (e: ReceptorEditable): ReceptorFacturacion => ({
+  razonSocial: e.razonSocial.trim() || null,
+  rut: normalizarRut(e.rut) ?? (e.rut.trim() || null),
+  giro: e.giro.trim() || null,
+  direccion: e.direccion.trim() || null,
+  comuna: e.comuna.trim() || null,
+  correo: e.correo.trim() || null,
+});
+
 export const correoElectronicoValido = (texto: string) =>
   /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(texto.trim());
 

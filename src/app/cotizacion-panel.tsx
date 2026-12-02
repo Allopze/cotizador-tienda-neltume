@@ -20,6 +20,7 @@ import { descripcionAGuardar, descripcionEditable, descripcionItem, lineaDe } fr
 export { descripcionItem };
 import { metros } from '@/catalogo/resolver';
 import { leerPesos } from '@/negocio/cifras';
+import { errorCantidadFlete, errorUnitarioFlete } from '@/negocio/flete';
 import { LARGO_OBSERVACION_ITEM } from '@/negocio/limites';
 import { esStarken } from '@/negocio/starken';
 import { CampoEditable } from './campo-editable';
@@ -215,12 +216,7 @@ function FilaFlete({
           min={1}
           max={10000}
           paso={1}
-          validar={(v) => {
-            const n = Number(v);
-            return Number.isInteger(n) && n >= 1 && n <= 10000
-              ? null
-              : 'La cantidad debe ser un número entero entre 1 y 10.000.';
-          }}
+          validar={errorCantidadFlete}
           guardar={(v) => editar({ fleteLinea: { cantidad: Number(v) } }, 'flete.cantidad')}
         />
       </td>
@@ -235,12 +231,7 @@ function FilaFlete({
           guardando={guardando === 'flete.unitario'}
           tipo="text"
           sufijo="$"
-          validar={(v) => {
-            const n = v ? leerPesos(v) : 0;
-            return Number.isSafeInteger(n) && n >= 0 && n <= 100_000_000
-              ? null
-              : 'El flete debe ser un monto entero en pesos, entre $0 y $100.000.000.';
-          }}
+          validar={errorUnitarioFlete}
           guardar={(v) => editar({ fleteLinea: { unitario: v ? leerPesos(v) : 0 } }, 'flete.unitario')}
         />
       </td>

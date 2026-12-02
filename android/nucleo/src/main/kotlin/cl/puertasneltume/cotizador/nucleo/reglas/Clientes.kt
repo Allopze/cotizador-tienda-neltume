@@ -33,6 +33,22 @@ fun normalizarRut(texto: String): String? {
 
 fun rutCompacto(rut: String?) = (rut ?: "").replace(Regex("""[^0-9kK]"""), "").lowercase()
 
+/**
+ * El receptor que se guarda: textos recortados (vacío es null) y el RUT normalizado si es válido; si no, tal como se
+ * escribió (`receptorAGuardar` de src/negocio/facturacion.ts). Null se lee como campo vacío.
+ */
+fun receptorAGuardar(r: ReceptorFacturacion): ReceptorFacturacion {
+    fun limpio(s: String?) = s.orEmpty().trim().ifEmpty { null }
+    return ReceptorFacturacion(
+        razonSocial = limpio(r.razonSocial),
+        rut = normalizarRut(r.rut.orEmpty()) ?: limpio(r.rut),
+        giro = limpio(r.giro),
+        direccion = limpio(r.direccion),
+        comuna = limpio(r.comuna),
+        correo = limpio(r.correo),
+    )
+}
+
 fun correoValido(texto: String) = Regex("""^[^\s@]+@[^\s@]+\.[^\s@]+$""").matches(texto.trim())
 
 fun receptorTieneContenido(r: ReceptorFacturacion?) = r != null &&

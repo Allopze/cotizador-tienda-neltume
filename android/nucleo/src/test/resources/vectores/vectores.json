@@ -4805,6 +4805,875 @@
    "salida": null
   }
  ],
+ "errorCantidadFlete": [
+  {
+   "entrada": [
+    "1"
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    "10000"
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    "0"
+   ],
+   "salida": "La cantidad debe ser un número entero entre 1 y 10.000."
+  },
+  {
+   "entrada": [
+    "10001"
+   ],
+   "salida": "La cantidad debe ser un número entero entre 1 y 10.000."
+  },
+  {
+   "entrada": [
+    ""
+   ],
+   "salida": "La cantidad debe ser un número entero entre 1 y 10.000."
+  },
+  {
+   "entrada": [
+    " 5 "
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    "2.5"
+   ],
+   "salida": "La cantidad debe ser un número entero entre 1 y 10.000."
+  },
+  {
+   "entrada": [
+    "5.0"
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    "1e3"
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    "-3"
+   ],
+   "salida": "La cantidad debe ser un número entero entre 1 y 10.000."
+  },
+  {
+   "entrada": [
+    "abc"
+   ],
+   "salida": "La cantidad debe ser un número entero entre 1 y 10.000."
+  }
+ ],
+ "errorUnitarioFlete": [
+  {
+   "entrada": [
+    ""
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    " "
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    "0"
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    "$15.000"
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    "15000"
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    "100.000.000"
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    "100.000.001"
+   ],
+   "salida": "El flete debe ser un monto entero en pesos, entre $0 y $100.000.000."
+  },
+  {
+   "entrada": [
+    "12,5"
+   ],
+   "salida": "El flete debe ser un monto entero en pesos, entre $0 y $100.000.000."
+  },
+  {
+   "entrada": [
+    "45,990"
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    "abc"
+   ],
+   "salida": "El flete debe ser un monto entero en pesos, entre $0 y $100.000.000."
+  },
+  {
+   "entrada": [
+    "-5"
+   ],
+   "salida": "El flete debe ser un monto entero en pesos, entre $0 y $100.000.000."
+  }
+ ],
+ "errorNumeroManual": [
+  {
+   "entrada": [
+    "",
+    {
+     "ultimo": 323,
+     "siguiente": 324,
+     "tope": 1323
+    }
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    "324",
+    {
+     "ultimo": 323,
+     "siguiente": 324,
+     "tope": 1323
+    }
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    "1.323",
+    {
+     "ultimo": 323,
+     "siguiente": 324,
+     "tope": 1323
+    }
+   ],
+   "salida": "El número debe ser un entero positivo."
+  },
+  {
+   "entrada": [
+    "1323",
+    {
+     "ultimo": 323,
+     "siguiente": 324,
+     "tope": 1323
+    }
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    "323",
+    {
+     "ultimo": 323,
+     "siguiente": 324,
+     "tope": 1323
+    }
+   ],
+   "salida": "El N° 323 ya se usó o quedó reservado: elige uno desde el 324."
+  },
+  {
+   "entrada": [
+    "300",
+    {
+     "ultimo": 323,
+     "siguiente": 324,
+     "tope": 1323
+    }
+   ],
+   "salida": "El N° 300 ya se usó o quedó reservado: elige uno desde el 324."
+  },
+  {
+   "entrada": [
+    "1324",
+    {
+     "ultimo": 323,
+     "siguiente": 324,
+     "tope": 1323
+    }
+   ],
+   "salida": "El número puede saltar hasta 1.000 sobre el último: elige uno entre el 324 y el 1.323."
+  },
+  {
+   "entrada": [
+    "2000",
+    {
+     "ultimo": 323,
+     "siguiente": 324,
+     "tope": 1323
+    }
+   ],
+   "salida": "El número puede saltar hasta 1.000 sobre el último: elige uno entre el 324 y el 1.323."
+  },
+  {
+   "entrada": [
+    "0",
+    {
+     "ultimo": 323,
+     "siguiente": 324,
+     "tope": 1323
+    }
+   ],
+   "salida": "El número debe ser un entero positivo."
+  },
+  {
+   "entrada": [
+    "00",
+    {
+     "ultimo": 323,
+     "siguiente": 324,
+     "tope": 1323
+    }
+   ],
+   "salida": "El número debe ser un entero positivo."
+  },
+  {
+   "entrada": [
+    "12a",
+    {
+     "ultimo": 323,
+     "siguiente": 324,
+     "tope": 1323
+    }
+   ],
+   "salida": "El número debe ser un entero positivo."
+  },
+  {
+   "entrada": [
+    "-4",
+    {
+     "ultimo": 323,
+     "siguiente": 324,
+     "tope": 1323
+    }
+   ],
+   "salida": "El número debe ser un entero positivo."
+  },
+  {
+   "entrada": [
+    "0300",
+    {
+     "ultimo": 323,
+     "siguiente": 324,
+     "tope": 1323
+    }
+   ],
+   "salida": "El N° 300 ya se usó o quedó reservado: elige uno desde el 324."
+  },
+  {
+   "entrada": [
+    "1000000",
+    null
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    "-4",
+    null
+   ],
+   "salida": "El número debe ser un entero positivo."
+  },
+  {
+   "entrada": [
+    "",
+    null
+   ],
+   "salida": null
+  }
+ ],
+ "serieDe": [
+  {
+   "entrada": [
+    {
+     "ultimo": 323,
+     "siguiente": 324,
+     "tope": 1323,
+     "notas": {
+      "panguipulli": {
+       "ultimo": 577,
+       "siguiente": 578,
+       "tope": 1577
+      }
+     }
+    },
+    "cotizacion",
+    null
+   ],
+   "salida": {
+    "ultimo": 323,
+    "siguiente": 324,
+    "tope": 1323
+   }
+  },
+  {
+   "entrada": [
+    {
+     "ultimo": 323,
+     "siguiente": 324,
+     "tope": 1323,
+     "notas": {
+      "panguipulli": {
+       "ultimo": 577,
+       "siguiente": 578,
+       "tope": 1577
+      }
+     }
+    },
+    "nota",
+    "panguipulli"
+   ],
+   "salida": {
+    "ultimo": 577,
+    "siguiente": 578,
+    "tope": 1577
+   }
+  },
+  {
+   "entrada": [
+    {
+     "ultimo": 323,
+     "siguiente": 324,
+     "tope": 1323,
+     "notas": {
+      "panguipulli": {
+       "ultimo": 577,
+       "siguiente": 578,
+       "tope": 1577
+      }
+     }
+    },
+    "nota",
+    "santiago"
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    {
+     "ultimo": 323,
+     "siguiente": 324,
+     "tope": 1323,
+     "notas": {
+      "panguipulli": {
+       "ultimo": 577,
+       "siguiente": 578,
+       "tope": 1577
+      }
+     }
+    },
+    "nota",
+    null
+   ],
+   "salida": {
+    "ultimo": 323,
+    "siguiente": 324,
+    "tope": 1323
+   }
+  },
+  {
+   "entrada": [
+    {
+     "ultimo": 323,
+     "siguiente": 324,
+     "tope": 1323
+    },
+    "nota",
+    "santiago"
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    null,
+    "cotizacion",
+    null
+   ],
+   "salida": null
+  }
+ ],
+ "errorNumeroNuevo": [
+  {
+   "entrada": [
+    "",
+    323,
+    {
+     "ultimo": 323,
+     "siguiente": 324,
+     "tope": 1323
+    }
+   ],
+   "salida": "Escribe el número nuevo."
+  },
+  {
+   "entrada": [
+    "  ",
+    323,
+    {
+     "ultimo": 323,
+     "siguiente": 324,
+     "tope": 1323
+    }
+   ],
+   "salida": "Escribe el número nuevo."
+  },
+  {
+   "entrada": [
+    "0",
+    323,
+    {
+     "ultimo": 323,
+     "siguiente": 324,
+     "tope": 1323
+    }
+   ],
+   "salida": "El número debe ser un entero positivo."
+  },
+  {
+   "entrada": [
+    "12a",
+    323,
+    {
+     "ultimo": 323,
+     "siguiente": 324,
+     "tope": 1323
+    }
+   ],
+   "salida": "El número debe ser un entero positivo."
+  },
+  {
+   "entrada": [
+    "-5",
+    323,
+    {
+     "ultimo": 323,
+     "siguiente": 324,
+     "tope": 1323
+    }
+   ],
+   "salida": "El número debe ser un entero positivo."
+  },
+  {
+   "entrada": [
+    "323",
+    323,
+    {
+     "ultimo": 323,
+     "siguiente": 324,
+     "tope": 1323
+    }
+   ],
+   "salida": "El documento ya tiene el N° 323."
+  },
+  {
+   "entrada": [
+    "1.250",
+    323,
+    {
+     "ultimo": 323,
+     "siguiente": 324,
+     "tope": 1323
+    }
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    "1 250",
+    323,
+    {
+     "ultimo": 323,
+     "siguiente": 324,
+     "tope": 1323
+    }
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    "1.323",
+    323,
+    {
+     "ultimo": 323,
+     "siguiente": 324,
+     "tope": 1323
+    }
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    "1.324",
+    323,
+    {
+     "ultimo": 323,
+     "siguiente": 324,
+     "tope": 1323
+    }
+   ],
+   "salida": "El número puede saltar hasta 1.000 sobre el último: elige uno hasta el 1.323."
+  },
+  {
+   "entrada": [
+    "5000",
+    323,
+    {
+     "ultimo": 323,
+     "siguiente": 324,
+     "tope": 1323
+    }
+   ],
+   "salida": "El número puede saltar hasta 1.000 sobre el último: elige uno hasta el 1.323."
+  },
+  {
+   "entrada": [
+    "100",
+    323,
+    {
+     "ultimo": 323,
+     "siguiente": 324,
+     "tope": 1323
+    }
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    "5000",
+    323,
+    null
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    "323",
+    323,
+    null
+   ],
+   "salida": "El documento ya tiene el N° 323."
+  },
+  {
+   "entrada": [
+    "600",
+    577,
+    {
+     "ultimo": 577,
+     "siguiente": 578,
+     "tope": 1577
+    }
+   ],
+   "salida": null
+  }
+ ],
+ "errorDescuento": [
+  {
+   "entrada": [
+    "12,5",
+    50
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    "0",
+    50
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    "50",
+    50
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    "51",
+    50
+   ],
+   "salida": "El descuento debe estar entre 0 y 50%."
+  },
+  {
+   "entrada": [
+    "1,234",
+    50
+   ],
+   "salida": "Usa como máximo dos decimales."
+  },
+  {
+   "entrada": [
+    "",
+    50
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    "abc",
+    50
+   ],
+   "salida": "El descuento debe estar entre 0 y 50%."
+  },
+  {
+   "entrada": [
+    "-1",
+    50
+   ],
+   "salida": "El descuento debe estar entre 0 y 50%."
+  },
+  {
+   "entrada": [
+    "7.5",
+    12.5
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    "13",
+    12.5
+   ],
+   "salida": "El descuento debe estar entre 0 y 12.5%."
+  },
+  {
+   "entrada": [
+    "2,5 %",
+    50
+   ],
+   "salida": null
+  }
+ ],
+ "descuentoAutomatico": [
+  {
+   "entrada": [
+    {
+     "descuentoMaximo": 50,
+     "descuentosPorCantidad": [
+      {
+       "desdePuertas": 10,
+       "porcentaje": 5
+      },
+      {
+       "desdePuertas": 20,
+       "porcentaje": 7.5
+      }
+     ]
+    },
+    0
+   ],
+   "salida": 0
+  },
+  {
+   "entrada": [
+    {
+     "descuentoMaximo": 50,
+     "descuentosPorCantidad": [
+      {
+       "desdePuertas": 10,
+       "porcentaje": 5
+      },
+      {
+       "desdePuertas": 20,
+       "porcentaje": 7.5
+      }
+     ]
+    },
+    10
+   ],
+   "salida": 5
+  },
+  {
+   "entrada": [
+    {
+     "descuentoMaximo": 50,
+     "descuentosPorCantidad": [
+      {
+       "desdePuertas": 10,
+       "porcentaje": 5
+      },
+      {
+       "desdePuertas": 20,
+       "porcentaje": 7.5
+      }
+     ]
+    },
+    19
+   ],
+   "salida": 5
+  },
+  {
+   "entrada": [
+    {
+     "descuentoMaximo": 50,
+     "descuentosPorCantidad": [
+      {
+       "desdePuertas": 10,
+       "porcentaje": 5
+      },
+      {
+       "desdePuertas": 20,
+       "porcentaje": 7.5
+      }
+     ]
+    },
+    25
+   ],
+   "salida": 7.5
+  },
+  {
+   "entrada": [
+    {
+     "descuentoMaximo": 6,
+     "descuentosPorCantidad": [
+      {
+       "desdePuertas": 10,
+       "porcentaje": 5
+      },
+      {
+       "desdePuertas": 20,
+       "porcentaje": 7.5
+      }
+     ]
+    },
+    25
+   ],
+   "salida": 6
+  },
+  {
+   "entrada": [
+    {
+     "descuentoMaximo": 50,
+     "descuentosPorCantidad": [
+      {
+       "desdePuertas": 5,
+       "porcentaje": 3.456
+      }
+     ]
+    },
+    5
+   ],
+   "salida": 3.46
+  },
+  {
+   "entrada": [
+    {
+     "descuentoMaximo": 50,
+     "descuentosPorCantidad": []
+    },
+    30
+   ],
+   "salida": 0
+  }
+ ],
+ "receptorAGuardar": [
+  {
+   "entrada": [
+    {
+     "razonSocial": "  Lingue SpA ",
+     "rut": "76543210-3",
+     "giro": "Construcción",
+     "direccion": "Camino 4",
+     "comuna": "",
+     "correo": " a@b.cl "
+    }
+   ],
+   "salida": {
+    "razonSocial": "Lingue SpA",
+    "rut": "76.543.210-3",
+    "giro": "Construcción",
+    "direccion": "Camino 4",
+    "comuna": null,
+    "correo": "a@b.cl"
+   }
+  },
+  {
+   "entrada": [
+    {
+     "razonSocial": "",
+     "rut": " 1-2 ",
+     "giro": "  ",
+     "direccion": "x",
+     "comuna": "Pucón",
+     "correo": ""
+    }
+   ],
+   "salida": {
+    "razonSocial": null,
+    "rut": "1-2",
+    "giro": null,
+    "direccion": "x",
+    "comuna": "Pucón",
+    "correo": null
+   }
+  },
+  {
+   "entrada": [
+    {
+     "razonSocial": "A",
+     "rut": "",
+     "giro": "B",
+     "direccion": "C",
+     "comuna": "D",
+     "correo": "E"
+    }
+   ],
+   "salida": {
+    "razonSocial": "A",
+    "rut": null,
+    "giro": "B",
+    "direccion": "C",
+    "comuna": "D",
+    "correo": "E"
+   }
+  },
+  {
+   "entrada": [
+    {
+     "razonSocial": "A",
+     "rut": "7.123.456-k",
+     "giro": "B",
+     "direccion": "C",
+     "comuna": "D",
+     "correo": "E"
+    }
+   ],
+   "salida": {
+    "razonSocial": "A",
+    "rut": "7.123.456-k",
+    "giro": "B",
+    "direccion": "C",
+    "comuna": "D",
+    "correo": "E"
+   }
+  }
+ ],
  "textoTramo": [
   {
    "entrada": [

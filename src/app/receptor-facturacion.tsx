@@ -1,17 +1,15 @@
 'use client';
 import { useId } from 'react';
 import { normalizarRut } from '@/negocio/cliente';
-import { correoElectronicoValido, type ReceptorFacturacion } from '@/negocio/facturacion';
+import {
+  correoElectronicoValido,
+  receptorAGuardar,
+  type ReceptorEditable,
+  type ReceptorFacturacion,
+} from '@/negocio/facturacion';
 import { CampoReceptorSugerido, receptorDesdeSugerencia } from './clientes/autocompletar-receptor';
 
-export interface ReceptorEditable {
-  razonSocial: string;
-  rut: string;
-  giro: string;
-  direccion: string;
-  comuna: string;
-  correo: string;
-}
+export type { ReceptorEditable };
 
 export const receptorEditableVacio = (): ReceptorEditable => ({
   razonSocial: '',
@@ -31,14 +29,8 @@ export const receptorAEditable = (receptor: Partial<ReceptorFacturacion> | null 
   correo: receptor?.correo ?? '',
 });
 
-export const editableAReceptor = (e: ReceptorEditable): ReceptorFacturacion => ({
-  razonSocial: e.razonSocial.trim() || null,
-  rut: normalizarRut(e.rut) ?? (e.rut.trim() || null),
-  giro: e.giro.trim() || null,
-  direccion: e.direccion.trim() || null,
-  comuna: e.comuna.trim() || null,
-  correo: e.correo.trim() || null,
-});
+/** El receptor que se guarda (`receptorAGuardar` de src/negocio/facturacion.ts). */
+export const editableAReceptor = receptorAGuardar;
 
 /** Valida formato de RUT y correo cuando tienen contenido escrito. */
 export function validarReceptorEditable(e: ReceptorEditable): { errorRut: string | null; errorCorreo: string | null } {
