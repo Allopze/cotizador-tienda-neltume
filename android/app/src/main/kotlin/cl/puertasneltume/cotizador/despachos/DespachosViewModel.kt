@@ -67,8 +67,8 @@ class DespachosViewModel(private val c: Contenedor) : ViewModel() {
 
     fun buscar(texto: String) = cambiar(300) { it.copy(q = texto) }
 
-    /** «Limpiar filtros»: conserva el orden y «Ver completados», como la web. */
-    fun limpiar() = cambiar { FiltrosDespachos(orden = it.orden, completados = it.completados) }
+    /** «Limpiar filtros»: conserva solo el orden; también apaga «Ver completados», como la web (`SIN_FILTROS`). */
+    fun limpiar() = cambiar { FiltrosDespachos(orden = it.orden) }
 
     fun alternarEtapa(e: EtapaFiltro) = cambiar { f -> f.copy(etapa = if (e in f.etapa) f.etapa - e else f.etapa + e) }
 

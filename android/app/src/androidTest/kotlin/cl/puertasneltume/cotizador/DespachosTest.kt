@@ -28,7 +28,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import cl.puertasneltume.cotizador.comun.idNuevo
-import cl.puertasneltume.cotizador.despachos.textoNota
+import cl.puertasneltume.cotizador.nucleo.reglas.textoNotaFila
 import cl.puertasneltume.cotizador.nucleo.api.Acciones
 import cl.puertasneltume.cotizador.nucleo.modelo.Cotizacion
 import cl.puertasneltume.cotizador.nucleo.modelo.Fabrica
@@ -179,7 +179,7 @@ class DespachosTest {
         esperarNodo(hasText("Buscar") and hasSetTextAction(), "Buscar")
         buscarYAbrir(cliente, numero)
         esperar("Producción · Falta que Panguipulli y Santiago inicien la producción.")
-        esperar(fila(id).notas.joinToString(", ") { textoNota(it) })
+        esperar(fila(id).notas.joinToString(" · ") { textoNotaFila(it) })
         esperar("Factura · $razon")
         cerrarFicha()
 
@@ -248,9 +248,23 @@ class DespachosTest {
         tocar("Marcar como completada")
         aceptarDialogo("¿Completar la operación?", "Marcar como completada")
         esperar("Completada · ")
+        // Completado, la logística solo se lee, como en la web: sin campos ni «Guardar logística».
+        hastaQueSeVaya("Guardar logística")
+        esperar(guia)
+        assertTrue("La guía ya no se edita", compose.onAllNodes(hasText("N° de guía") and hasSetTextAction()).fetchSemanticsNodes().isEmpty())
         cerrarFicha()
         esperar("Ningún pedido coincide con los filtros.")
         // «Ver completados» es el último chip de una fila que se desliza: se desliza hasta él, como haría la persona.
+        compose.onNodeWithTag("chips-etapa").performScrollToNode(hasText("Ver completados"))
+        tocar("Ver completados")
+        esperarNodo(hasText("N° $numero"), "N° $numero")
+
+        // «Limpiar filtros» también apaga «Ver completados», como la web: buscando de nuevo, el pedido no aparece.
+        tocar(hasContentDescription("Filtros"))
+        tocar("Limpiar filtros")
+        hastaQueSeVaya("N° $numero")
+        escribir("Buscar", cliente)
+        esperar("Ningún pedido coincide con los filtros.")
         compose.onNodeWithTag("chips-etapa").performScrollToNode(hasText("Ver completados"))
         tocar("Ver completados")
         esperarNodo(hasText("N° $numero"), "N° $numero")
@@ -264,6 +278,9 @@ class DespachosTest {
         escribir("Motivo", motivo)
         aceptarDialogo("La operación vuelve de", "Volver al paso anterior")
         esperar("Falta confirmar la entrega.")
+        // La actividad de la ficha, plegada al final como en la web, muestra el retroceso con su motivo.
+        tocar(hasText("Actividad") and hasClickAction())
+        esperar(motivo)
         val eventos = runBlocking { api.detalle(id).eventos }
         assertTrue("La actividad registra el retroceso: $eventos", eventos.any { it.detalle?.contains(motivo) == true })
     }

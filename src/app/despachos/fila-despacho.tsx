@@ -2,6 +2,8 @@
 import Link from 'next/link';
 import type { MouseEvent, ReactNode } from 'react';
 import {
+  lugarReceptorFila,
+  textoBajoDespacho,
   textoFacturacionFila,
   textoFacturada,
   textoNotaFila,
@@ -44,7 +46,7 @@ function Notas({ fila }: { fila: FilaDespacho }) {
 function Facturacion({ fila }: { fila: FilaDespacho }) {
   const f = fila.facturacion;
   const facturada = textoFacturada(f);
-  const lugar = f.documento === 'factura' ? [f.receptor?.direccion, f.receptor?.comuna].filter(Boolean).join(', ') : '';
+  const lugar = lugarReceptorFila(f);
   return (
     <>
       <span className={f.documento ? undefined : 'desp-punto-ambar'}>{textoFacturacionFila(f)}</span>
@@ -62,7 +64,7 @@ function Facturacion({ fila }: { fila: FilaDespacho }) {
 
 const Despacho = ({ fila }: { fila: FilaDespacho }) => {
   const d = fila.despacho;
-  const debajo = [d.destino, d.entregaComprometida].filter(Boolean).join(' · ');
+  const debajo = textoBajoDespacho(d);
   return (
     <>
       {d.direccion ? <span>{d.direccion}</span> : <span className="muted">Sin dirección</span>}

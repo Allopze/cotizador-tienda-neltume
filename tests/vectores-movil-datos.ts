@@ -4,6 +4,7 @@ import type { Producto } from '@/catalogo/tipos';
 import type { Cotizacion } from '@/negocio/estado';
 import type { NumeracionDocumentos } from '@/negocio/numeracion';
 import type { ClienteRegistrado } from '@/negocio/cliente-registro';
+import type { DespachoFila, FilaDespacho, NotaDespacho } from '@/negocio/despachos';
 
 export const producto = (p: Partial<Producto>): Producto => ({
   codigo: 'HUIL-O-3',
@@ -285,4 +286,37 @@ export const RECEPTORES = [
   { razonSocial: 'Constructora Sur SpA', rut: '76086428-5', giro: 'Construcción', direccion: 'Av. 1', comuna: 'Temuco', correo: 'a@b.cl' },
   { razonSocial: ' ', rut: '1-2', giro: null, direccion: 'x', comuna: null, correo: null },
   null,
+];
+
+// Despachos: la facturación, el despacho y las notas de una fila, para los textos de la tarjeta.
+const FAC = { estado: 'pendiente' as const, documento: null, receptor: null, tipo: null, identificadorExterno: null };
+export const FACTURACIONES_DESPACHO: FilaDespacho['facturacion'][] = [
+  FAC,
+  { ...FAC, documento: 'boleta' },
+  { ...FAC, documento: 'factura', receptor: RECEPTOR_LINGUE },
+  { ...FAC, documento: 'factura' },
+  { ...FAC, documento: 'factura', receptor: { ...RECEPTOR_VACIO, rut: '76.543.210-3', comuna: 'Pucón' } },
+  { ...FAC, documento: 'boleta', receptor: RECEPTOR_LINGUE },
+  { ...FAC, estado: 'facturada', documento: 'factura', receptor: RECEPTOR_LINGUE, tipo: 'factura', identificadorExterno: '1234' },
+  { ...FAC, estado: 'facturada', tipo: 'boleta', identificadorExterno: '' },
+  { ...FAC, estado: 'facturada' },
+];
+const DESP: DespachoFila = {
+  direccion: null, transporte: null, entregaComprometida: null, destino: null, valor: null,
+  fechaProgramada: null, guia: null, seguimiento: null, fechaSalida: null,
+};
+export const DESPACHOS_FILA: DespachoFila[] = [
+  DESP,
+  { ...DESP, fechaProgramada: '2026-12-09' },
+  { ...DESP, fechaProgramada: '2026-12-09', fechaSalida: '2026-12-01T18:30:00.000Z' },
+  { ...DESP, fechaSalida: '2026-12-02T02:00:00.000Z' },
+  { ...DESP, fechaSalida: '2026-06-30T23:59:00.000Z' },
+  { ...DESP, direccion: 'Los Robles 1', destino: 'Temuco' },
+  { ...DESP, destino: 'Temuco', entregaComprometida: 'Antes del 20-12' },
+  { ...DESP, entregaComprometida: 'Primera semana de enero' },
+];
+export const NOTAS_FILA: Pick<NotaDespacho, 'numero' | 'fabrica'>[] = [
+  { numero: 577, fabrica: 'panguipulli' },
+  { numero: 59, fabrica: 'santiago' },
+  { numero: 12, fabrica: null },
 ];

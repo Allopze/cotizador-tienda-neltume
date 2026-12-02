@@ -40,6 +40,12 @@ import cl.puertasneltume.cotizador.nucleo.reglas.errorTramos
 import cl.puertasneltume.cotizador.nucleo.reglas.estadoPago
 import cl.puertasneltume.cotizador.nucleo.reglas.etiquetaDocumentoFacturacion
 import cl.puertasneltume.cotizador.nucleo.reglas.etiquetaEvento
+import cl.puertasneltume.cotizador.nucleo.reglas.lugarReceptorFila
+import cl.puertasneltume.cotizador.nucleo.reglas.textoBajoDespacho
+import cl.puertasneltume.cotizador.nucleo.reglas.textoFacturacionFila
+import cl.puertasneltume.cotizador.nucleo.reglas.textoFacturada
+import cl.puertasneltume.cotizador.nucleo.reglas.textoNotaFila
+import cl.puertasneltume.cotizador.nucleo.reglas.textoSalida
 import cl.puertasneltume.cotizador.nucleo.reglas.etiquetaFacturacion
 import cl.puertasneltume.cotizador.nucleo.reglas.faltanDatosFactura
 import cl.puertasneltume.cotizador.nucleo.reglas.interpretarCifra
@@ -261,6 +267,12 @@ class VectoresTest {
         "descripcionFlete" to { a -> txt(descripcionFlete(cotizacionDe(a[0]))) },
         "etiquetaFacturacion" to { a -> txt(etiquetaFacturacion(a.getOrNull(0)?.takeIf { it !is JsonNull }?.como<Facturacion>())) },
         "etiquetaEvento" to { a -> txt(etiquetaEvento(a[0].texto()!!)) },
+        "textoFacturacionFila" to { a -> txt(textoFacturacionFila(a[0].como())) },
+        "textoFacturada" to { a -> txt(textoFacturada(a[0].como())) },
+        "lugarReceptorFila" to { a -> txt(lugarReceptorFila(a[0].como())) },
+        "textoSalida" to { a -> txt(textoSalida(a[0].como())) },
+        "textoBajoDespacho" to { a -> txt(textoBajoDespacho(a[0].como())) },
+        "textoNotaFila" to { a -> txt(textoNotaFila(a[0].como())) },
         "textoCopiarFactura" to { a -> txt(textoCopiarFactura(a[0].takeIf { it !is JsonNull }?.como<ReceptorFacturacion>())) },
         "faltanDatosFactura" to { a ->
             buildJsonArray { faltanDatosFactura(a[0].takeIf { it !is JsonNull }?.como()).forEach { add(JsonPrimitive(it)) } }

@@ -37,8 +37,8 @@ data class FiltrosDespachos(
         put("porPagina", porPagina.toString())
     }
 
-    /** Hay algo que «Limpiar filtros» quitaría (el orden y «Ver completados» no cuentan). */
+    /** Hay algo que «Limpiar filtros» quitaría, «Ver completados» incluido (`hayFiltros`; el orden no cuenta). */
     val activos: Boolean
         get() = q.isNotBlank() || etapa.isNotEmpty() || fabrica != null || !transportista.isNullOrBlank() ||
-            desde != null || hasta != null || atrasados || sinGuia || porFacturar
+            desde != null || hasta != null || atrasados || sinGuia || porFacturar || completados
 }

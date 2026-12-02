@@ -228,7 +228,7 @@ private fun SeccionDespacho(q: Cotizacion, editable: Boolean, e: EstadoCotizador
             // Logística de Despachos: con la nota de pedido, también después de despachar; completada, solo se lee.
             if (aprobada && q.notas.any { !it.anulada }) {
                 Divisor(Modifier.padding(vertical = 4.dp))
-                CamposLogistica(d, q.estadoOperativo != EstadoOperativo.COMPLETADA && !e.ocupado, false) { l ->
+                CamposLogistica(d, q.estadoOperativo != EstadoOperativo.COMPLETADA, e.ocupado) { l ->
                     vm.flujo({ Acciones.logisticaDespacho(it.id, it.actualizada, it.despacho ?: Despacho(), l) }, "Logística guardada.")
                 }
             }

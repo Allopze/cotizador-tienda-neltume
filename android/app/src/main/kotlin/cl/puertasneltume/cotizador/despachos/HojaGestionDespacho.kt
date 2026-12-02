@@ -3,6 +3,8 @@ package cl.puertasneltume.cotizador.despachos
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -32,6 +34,7 @@ import cl.puertasneltume.cotizador.comun.HostAvisos
 import cl.puertasneltume.cotizador.comun.LocalAvisos
 import cl.puertasneltume.cotizador.comun.LocalNavegador
 import cl.puertasneltume.cotizador.cotizar.ListaTransportistas
+import cl.puertasneltume.cotizador.cotizar.SeccionPlegable
 import cl.puertasneltume.cotizador.cotizar.operacion.DialogoRetroceso
 import cl.puertasneltume.cotizador.diseno.BotonIcono
 import cl.puertasneltume.cotizador.diseno.BotonPrincipal
@@ -41,6 +44,7 @@ import cl.puertasneltume.cotizador.diseno.Divisor
 import cl.puertasneltume.cotizador.diseno.Iconos
 import cl.puertasneltume.cotizador.diseno.Neltume
 import cl.puertasneltume.cotizador.diseno.TituloSeccion
+import cl.puertasneltume.cotizador.historial.ListaActividad
 import cl.puertasneltume.cotizador.nucleo.api.Acciones
 import cl.puertasneltume.cotizador.nucleo.modelo.AccionDespacho
 import cl.puertasneltume.cotizador.nucleo.modelo.FilaDespacho
@@ -118,6 +122,7 @@ fun HojaGestionDespacho(f: FilaDespacho, e: EstadoDespachos, vm: DespachosViewMo
 }
 
 /** El contenido de la ficha, sin la hoja (las capturas lo dibujan entero). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ContenidoFicha(
     f: FilaDespacho,
@@ -141,6 +146,10 @@ fun ContenidoFicha(
         }
         TituloBloque("Etapa")
         PasosEtapa(f.etapa)
+        // Los indicadores del pedido bajo la etapa, como en el panel de la web.
+        if (f.etapa.indicadores.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            f.etapa.indicadores.forEach { ChipIndicador(it) }
+        }
         f.etapa.accion?.let { a ->
             BotonPrincipal(a.etiqueta, { principal(a) }, Modifier.fillMaxWidth(), cargando = e.ocupado)
         }
@@ -148,7 +157,7 @@ fun ContenidoFicha(
         Divisor()
         FichaDespacho(f, q, e.ocupado, vm, transportistas, avisar)
         Divisor()
-        FichaFacturacion(f, e.ocupado, vm, avisar)
+        FichaFacturacion(f, q, e.ocupado, vm, avisar)
         Divisor()
         FichaNotas(f)
         Divisor()
@@ -157,5 +166,7 @@ fun ContenidoFicha(
             vm.cerrar()
             navegador.abrirCotizacion(f.id)
         }, Modifier.fillMaxWidth(), icono = Iconos.Externo)
+        // «Actividad» plegada al final, como en la web: los eventos del detalle que la ficha ya leyó.
+        if (q != null) SeccionPlegable("Actividad", "", Iconos.Reloj) { ListaActividad(e.detalle?.eventos, null) }
     }
 }

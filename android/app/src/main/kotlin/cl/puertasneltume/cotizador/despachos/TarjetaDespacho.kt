@@ -24,6 +24,12 @@ import cl.puertasneltume.cotizador.diseno.Tarjeta
 import cl.puertasneltume.cotizador.nucleo.modelo.FilaDespacho
 import cl.puertasneltume.cotizador.nucleo.modelo.IndicadorDespacho
 import cl.puertasneltume.cotizador.nucleo.reglas.SIN_CLIENTE
+import cl.puertasneltume.cotizador.nucleo.reglas.lugarReceptorFila
+import cl.puertasneltume.cotizador.nucleo.reglas.textoBajoDespacho
+import cl.puertasneltume.cotizador.nucleo.reglas.textoFacturacionFila
+import cl.puertasneltume.cotizador.nucleo.reglas.textoFacturada
+import cl.puertasneltume.cotizador.nucleo.reglas.textoNotaFila
+import cl.puertasneltume.cotizador.nucleo.reglas.textoSalida
 
 /** Chip de un indicador: ámbar los que piden atención, pizarra los informativos. */
 @Composable
@@ -42,7 +48,7 @@ fun ChipIndicador(i: IndicadorDespacho, modifier: Modifier = Modifier) {
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Linea(rotulo: String, valor: String?, chips: List<IndicadorDespacho> = emptyList(), detalle: String? = null) {
+private fun Linea(rotulo: String, valor: String?, chips: List<IndicadorDespacho> = emptyList(), detalles: List<String> = emptyList()) {
     val c = Neltume.colores
     Row(verticalAlignment = Alignment.Top) {
         Rotulo(rotulo, Modifier.width(84.dp).padding(top = 2.dp))
@@ -55,7 +61,7 @@ private fun Linea(rotulo: String, valor: String?, chips: List<IndicadorDespacho>
                 if (valor != null) Text(valor, style = MaterialTheme.typography.bodyMedium, color = c.tinta)
                 chips.forEach { ChipIndicador(it) }
             }
-            if (detalle != null) Text(detalle, style = MaterialTheme.typography.bodySmall, color = c.apagado)
+            detalles.filter { it.isNotEmpty() }.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = c.apagado) }
         }
     }
 }
@@ -88,7 +94,7 @@ fun TarjetaDespacho(f: FilaDespacho, alAbrir: () -> Unit, modifier: Modifier = M
             )
         }
         if (f.notas.isNotEmpty()) Text(
-            f.notas.joinToString(", ") { textoNota(it) },
+            f.notas.joinToString(" · ") { textoNotaFila(it) },
             style = MaterialTheme.typography.bodySmall,
             color = c.apagado,
         )
@@ -96,13 +102,15 @@ fun TarjetaDespacho(f: FilaDespacho, alAbrir: () -> Unit, modifier: Modifier = M
         EtapaTarjeta(f.etapa)
         Spacer(Modifier.height(10.dp))
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Linea("Despacho a", textoDireccion(d), detalle = d.destino?.takeIf { it.isNotBlank() && it != d.direccion })
+            Linea("Despacho a", textoDireccion(d), detalles = listOf(textoBajoDespacho(d)))
+            // Como la web: el documento pedido, la dirección del receptor de la factura y, ya facturada, «Facturada N° …».
             Linea(
                 "Facturación",
-                textoFacturacion(f.facturacion),
+                textoFacturacionFila(f.facturacion),
                 ind.filter { it == IndicadorDespacho.POR_FACTURAR || it == IndicadorDespacho.SIN_DATOS_FACTURACION },
+                listOfNotNull(lugarReceptorFila(f.facturacion), textoFacturada(f.facturacion)),
             )
-            Linea("Transporte", textoTransporte(d), detalle = d.seguimiento?.takeIf { it.isNotBlank() }?.let { "N° de seguimiento $it" })
+            Linea("Transporte", textoTransporte(d), detalles = listOfNotNull(d.seguimiento?.takeIf { it.isNotBlank() }?.let { "N° de seguimiento $it" }))
             val sinGuia = d.guia.isNullOrBlank()
             Linea(
                 "Guía",

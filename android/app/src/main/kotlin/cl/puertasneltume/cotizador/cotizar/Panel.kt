@@ -294,7 +294,7 @@ fun SeccionPlegable(
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(titulo, style = MaterialTheme.typography.titleSmall, color = c.tinta)
-                Text(resumen, style = MaterialTheme.typography.bodySmall, color = c.apagado, maxLines = 2)
+                if (resumen.isNotEmpty()) Text(resumen, style = MaterialTheme.typography.bodySmall, color = c.apagado, maxLines = 2)
             }
             Icon(if (abierta) Iconos.Arriba else Iconos.Abajo, if (abierta) "Cerrar $titulo" else "Abrir $titulo", tint = c.apagado)
         }

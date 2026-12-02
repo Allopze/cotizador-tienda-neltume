@@ -129,7 +129,8 @@ fun HojaFiltrosDespachos(e: EstadoDespachos, vm: DespachosViewModel, transportis
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                BotonSecundario("Limpiar filtros", { transportista = ""; vm.limpiar(); alCerrar() }, Modifier.weight(1f))
+                // Como la web: «Limpiar filtros» solo aparece con algún filtro puesto.
+                if (f.activos) BotonSecundario("Limpiar filtros", { transportista = ""; vm.limpiar(); alCerrar() }, Modifier.weight(1f))
                 BotonPrincipal("Cerrar", alCerrar, Modifier.weight(1f))
             }
         }

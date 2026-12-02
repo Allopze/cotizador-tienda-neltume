@@ -24,9 +24,8 @@ import cl.puertasneltume.cotizador.cotizar.CampoTransportista
 import cl.puertasneltume.cotizador.cotizar.CamposLogistica
 import cl.puertasneltume.cotizador.cotizar.ListaTransportistas
 import cl.puertasneltume.cotizador.cotizar.operacion.CamposReceptorFacturacion
-import cl.puertasneltume.cotizador.cotizar.operacion.estadoFacturacion
+import cl.puertasneltume.cotizador.cotizar.operacion.ResumenReceptor
 import cl.puertasneltume.cotizador.cotizar.tituloDocumento
-import cl.puertasneltume.cotizador.diseno.Aviso
 import cl.puertasneltume.cotizador.diseno.BotonPrincipal
 import cl.puertasneltume.cotizador.diseno.BotonSecundario
 import cl.puertasneltume.cotizador.diseno.BotonTexto
@@ -36,7 +35,6 @@ import cl.puertasneltume.cotizador.diseno.Dato
 import cl.puertasneltume.cotizador.diseno.Iconos
 import cl.puertasneltume.cotizador.diseno.Neltume
 import cl.puertasneltume.cotizador.diseno.Rotulo
-import cl.puertasneltume.cotizador.diseno.TonoAviso
 import cl.puertasneltume.cotizador.navegacion.Ruta
 import cl.puertasneltume.cotizador.nucleo.api.Acciones
 import cl.puertasneltume.cotizador.nucleo.modelo.Cotizacion
@@ -46,8 +44,12 @@ import cl.puertasneltume.cotizador.nucleo.modelo.ReceptorFacturacion
 import cl.puertasneltume.cotizador.nucleo.modelo.TipoDocumento
 import cl.puertasneltume.cotizador.nucleo.reglas.Fechas
 import cl.puertasneltume.cotizador.nucleo.reglas.despachoEditable
+import cl.puertasneltume.cotizador.nucleo.reglas.mismosReceptores
 import cl.puertasneltume.cotizador.nucleo.reglas.receptorAGuardar
+import cl.puertasneltume.cotizador.nucleo.reglas.receptorDesdeCliente
 import cl.puertasneltume.cotizador.nucleo.reglas.validarReceptor
+import cl.puertasneltume.cotizador.nucleo.reglas.textoFacturada
+import cl.puertasneltume.cotizador.nucleo.reglas.textoNotaFila
 
 // Bloques de la ficha de un pedido en Despachos. Cada acción va con la versión de la fila y, al terminar, se relee
 // solo esa fila; los errores del servidor se muestran tal cual.
@@ -91,7 +93,7 @@ internal fun FichaDespacho(f: FilaDespacho, q: Cotizacion?, ocupado: Boolean, vm
                 color = Neltume.colores.apagado,
             )
         }
-        CamposLogistica(d, f.estadoOperativo != EstadoOperativo.COMPLETADA && !ocupado, false) { l ->
+        CamposLogistica(d, f.estadoOperativo != EstadoOperativo.COMPLETADA, ocupado) { l ->
             vm.accion({ Acciones.logisticaDespacho(it.id, it.actualizada, it.despacho, l) }, avisar, "Logística guardada.")
         }
     }
@@ -99,25 +101,30 @@ internal fun FichaDespacho(f: FilaDespacho, q: Cotizacion?, ocupado: Boolean, vm
 
 /**
  * Facturación: el documento que pidió el cliente y su receptor (`datos_facturacion`) mientras está pendiente, con los
- * mismos campos del seguimiento de la cotización; ya facturada, solo se lee.
+ * mismos campos del seguimiento de la cotización; sin receptor guardado, parte con los datos del cliente, como la web.
+ * Ya facturada, solo se lee: «Facturada N° …» y el receptor guardado.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun FichaFacturacion(f: FilaDespacho, ocupado: Boolean, vm: DespachosViewModel, avisar: Avisar) {
+internal fun FichaFacturacion(f: FilaDespacho, q: Cotizacion?, ocupado: Boolean, vm: DespachosViewModel, avisar: Avisar) {
     val c = Neltume.colores
     val fac = f.facturacion
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         TituloBloque("Facturación")
-        Text(textoFacturacion(fac), style = MaterialTheme.typography.bodyMedium, color = c.tinta)
         if (fac.estado == "facturada") {
             Text("La facturación ya se registró: sus datos no se cambian.", style = MaterialTheme.typography.bodySmall, color = c.apagado)
+            textoFacturada(fac)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.tinta) }
+            fac.receptor?.let { ResumenReceptor(it) }
             return@Column
         }
-        key(f.actualizada) {
+        // Se vuelve a armar con cada versión y cuando llega la cotización (sus datos de cliente precargan el receptor).
+        key(f.actualizada, q != null) {
             var documento by remember { mutableStateOf(fac.documento) }
-            var receptor by remember { mutableStateOf(fac.receptor ?: ReceptorFacturacion()) }
+            var receptor by remember { mutableStateOf(fac.receptor ?: q?.let { receptorDesdeCliente(it.cliente) } ?: ReceptorFacturacion()) }
             var errores by remember { mutableStateOf(mapOf<String, String>()) }
-            val estado = estadoFacturacion(fac.documento, fac.receptor, documento, receptor, documento ?: TipoDocumento.FACTURA)
+            // `hayCambios` de facturacion-despacho.tsx: otro documento o, en una factura, otro receptor.
+            val cambios = fac.documento != documento ||
+                (documento == TipoDocumento.FACTURA && !mismosReceptores(fac.receptor, receptorAGuardar(receptor)))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(null to "Aún no sabe", TipoDocumento.BOLETA to "Boleta", TipoDocumento.FACTURA to "Factura").forEach { (valor, texto) ->
                     ChipFiltro(texto, documento == valor, { if (!ocupado) { documento = valor; errores = emptyMap() } })
@@ -127,15 +134,17 @@ internal fun FichaFacturacion(f: FilaDespacho, ocupado: Boolean, vm: DespachosVi
                 receptor = it
                 if (errores.isNotEmpty()) errores = validarReceptor(it)
             }
-            if (documento == TipoDocumento.FACTURA && estado.faltantes.isNotEmpty())
-                Aviso("Faltan datos para facturar: ${estado.faltantes.joinToString(", ")}.", tono = TonoAviso.ATENCION)
-            BotonPrincipal("Guardar datos de facturación", {
-                val validacion = if (documento == TipoDocumento.FACTURA) validarReceptor(receptor) else emptyMap()
-                errores = validacion
-                if (validacion.isEmpty()) vm.accion({
-                    Acciones.datosFacturacion(it.id, it.actualizada, documento, if (documento == TipoDocumento.FACTURA) receptorAGuardar(receptor) else null)
-                }, avisar)
-            }, Modifier.fillMaxWidth(), habilitado = estado.cambios && !ocupado)
+            // Como la web: el botón aparece solo con algo que guardar, con «Cambios sin guardar» debajo.
+            if (cambios) {
+                BotonPrincipal("Guardar datos de facturación", {
+                    val validacion = if (documento == TipoDocumento.FACTURA) validarReceptor(receptor) else emptyMap()
+                    errores = validacion
+                    if (validacion.isEmpty()) vm.accion({
+                        Acciones.datosFacturacion(it.id, it.actualizada, documento, if (documento == TipoDocumento.FACTURA) receptorAGuardar(receptor) else null)
+                    }, avisar)
+                }, Modifier.fillMaxWidth(), habilitado = !ocupado)
+                Text("Cambios sin guardar", style = MaterialTheme.typography.bodySmall, color = c.ambarTexto)
+            }
         }
     }
 }
@@ -150,7 +159,7 @@ internal fun FichaNotas(f: FilaDespacho) {
         f.notas.forEach { n ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(textoNota(n), style = MaterialTheme.typography.titleSmall, color = c.tinta)
+                    Text(textoNotaFila(n), style = MaterialTheme.typography.titleSmall, color = c.tinta)
                     Text(etapaNota(n), style = MaterialTheme.typography.bodySmall, color = c.apagado)
                 }
                 if (n.pdf.isNotBlank()) BotonTexto("Ver PDF", { navegador.empujar(Ruta.Documento(n.pdf, tituloDocumento(n.pdf), false)) }, icono = Iconos.Archivo)

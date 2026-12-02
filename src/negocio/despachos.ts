@@ -375,6 +375,12 @@ export function textoFacturacionFila(f: FilaDespacho['facturacion']) {
 /** «Facturada N° 123» o «Facturada»; null si sigue pendiente. */
 export const textoFacturada = (f: FilaDespacho['facturacion']) =>
   f.estado === 'facturada' ? `Facturada${f.identificadorExterno ? ` N° ${f.identificadorExterno}` : ''}` : null;
+/** Dirección y comuna del receptor de la factura («Camino 4, Pucón»); vacío si no es factura. */
+export const lugarReceptorFila = (f: FilaDespacho['facturacion']) =>
+  f.documento === 'factura' ? [f.receptor?.direccion, f.receptor?.comuna].filter(Boolean).join(', ') : '';
+/** Lo que va bajo la dirección de despacho: «destino · entrega comprometida». */
+export const textoBajoDespacho = (d: Pick<DespachoFila, 'destino' | 'entregaComprometida'>) =>
+  [d.destino, d.entregaComprometida].filter(Boolean).join(' · ');
 /** «Salió 02-12-2026», «Sale 09-12-2026» o «—». */
 export function textoSalida(d: DespachoFila) {
   if (d.fechaSalida) return `Salió ${diaMesAnio(d.fechaSalida)}`;

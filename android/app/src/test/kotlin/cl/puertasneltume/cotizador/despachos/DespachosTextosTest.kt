@@ -1,5 +1,6 @@
 package cl.puertasneltume.cotizador.despachos
 
+import cl.puertasneltume.cotizador.nucleo.api.FiltrosDespachos
 import cl.puertasneltume.cotizador.nucleo.api.JsonNeltume
 import cl.puertasneltume.cotizador.nucleo.modelo.Despacho
 import cl.puertasneltume.cotizador.nucleo.modelo.EtapaFiltro
@@ -9,6 +10,10 @@ import cl.puertasneltume.cotizador.nucleo.modelo.NotaDespacho
 import cl.puertasneltume.cotizador.nucleo.modelo.ReceptorFacturacion
 import cl.puertasneltume.cotizador.nucleo.modelo.RespuestaDespachos
 import cl.puertasneltume.cotizador.nucleo.modelo.TipoDocumento
+import cl.puertasneltume.cotizador.nucleo.reglas.textoFacturacionFila
+import cl.puertasneltume.cotizador.nucleo.reglas.textoFacturada
+import cl.puertasneltume.cotizador.nucleo.reglas.textoNotaFila
+import cl.puertasneltume.cotizador.nucleo.reglas.textoSalida
 import org.junit.Test
 import kotlin.test.assertEquals
 
@@ -19,9 +24,9 @@ class DespachosTextosTest {
         val f = r.filas.single()
         assertEquals("Producción · Santiago terminó; falta Panguipulli.", f.etapa.linea)
         assertEquals("Paso 2 de 5: Producción. Santiago terminó; falta Panguipulli.", textoAccesibleEtapa(f.etapa))
-        assertEquals(listOf("NP 577 · Panguipulli", "NP 59 · Santiago"), f.notas.map(::textoNota))
+        assertEquals(listOf("NP 577 · Panguipulli", "NP 59 · Santiago"), f.notas.map(::textoNotaFila))
         assertEquals(listOf("Sin iniciar", "Producción terminada"), f.notas.map(::etapaNota))
-        assertEquals("Factura · Constructora Lingue SpA · 76.543.210-3", textoFacturacion(f.facturacion))
+        assertEquals("Factura · Constructora Lingue SpA · 76.543.210-3", textoFacturacionFila(f.facturacion))
         assertEquals("Los Robles 1, Temuco", textoDireccion(f.despacho))
         assertEquals("Starken", textoTransporte(f.despacho))
         assertEquals("Sale 09-12-2026", textoSalida(f.despacho))
@@ -31,11 +36,20 @@ class DespachosTextosTest {
     }
 
     @Test fun facturacion() {
-        assertEquals("Sin definir", textoFacturacion(FacturacionDespacho()))
-        assertEquals("Boleta", textoFacturacion(FacturacionDespacho(documento = TipoDocumento.BOLETA)))
-        assertEquals("Factura", textoFacturacion(FacturacionDespacho(documento = TipoDocumento.FACTURA, receptor = ReceptorFacturacion())))
-        assertEquals("Facturada N° 1234", textoFacturacion(FacturacionDespacho(estado = "facturada", documento = TipoDocumento.FACTURA, identificadorExterno = "1234")))
-        assertEquals("Facturada", textoFacturacion(FacturacionDespacho(estado = "facturada")))
+        assertEquals("Sin definir", textoFacturacionFila(FacturacionDespacho()))
+        assertEquals("Boleta", textoFacturacionFila(FacturacionDespacho(documento = TipoDocumento.BOLETA)))
+        assertEquals("Factura", textoFacturacionFila(FacturacionDespacho(documento = TipoDocumento.FACTURA, receptor = ReceptorFacturacion())))
+        // Ya facturada, la tarjeta sigue diciendo qué documento es y agrega «Facturada N° …» debajo, como la web.
+        val facturada = FacturacionDespacho(estado = "facturada", documento = TipoDocumento.FACTURA, identificadorExterno = "1234")
+        assertEquals("Factura", textoFacturacionFila(facturada))
+        assertEquals("Facturada N° 1234", textoFacturada(facturada))
+        assertEquals("Facturada", textoFacturada(FacturacionDespacho(estado = "facturada")))
+        assertEquals(null, textoFacturada(FacturacionDespacho()))
+    }
+
+    @Test fun limpiarFiltrosCuentaVerCompletados() {
+        assertEquals(false, FiltrosDespachos(orden = "salida").activos)
+        assertEquals(true, FiltrosDespachos(completados = true).activos)
     }
 
     @Test fun despachoYSalida() {
@@ -47,7 +61,7 @@ class DespachosTextosTest {
         assertEquals("Salió 01-12-2026", textoSalida(Despacho(fechaSalida = "2026-12-02T02:00:00.000Z")))
     }
 
-    @Test fun notaSinFabrica() = assertEquals("NP 12", textoNota(NotaDespacho(12, fabrica = null)))
+    @Test fun notaSinFabrica() = assertEquals("NP 12", textoNotaFila(NotaDespacho(12, fabrica = null)))
 
     @Test fun confirmacionDelDespacho() = assertEquals(
         "Queda registrada la salida con Starken; los datos de despacho ya no se podrán editar.",

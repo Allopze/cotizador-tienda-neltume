@@ -4528,6 +4528,709 @@
    "salida": "Facturada · Factura"
   }
  ],
+ "textoFacturacionFila": [
+  {
+   "entrada": [
+    {
+     "estado": "pendiente",
+     "documento": null,
+     "receptor": null,
+     "tipo": null,
+     "identificadorExterno": null
+    }
+   ],
+   "salida": "Sin definir"
+  },
+  {
+   "entrada": [
+    {
+     "estado": "pendiente",
+     "documento": "boleta",
+     "receptor": null,
+     "tipo": null,
+     "identificadorExterno": null
+    }
+   ],
+   "salida": "Boleta"
+  },
+  {
+   "entrada": [
+    {
+     "estado": "pendiente",
+     "documento": "factura",
+     "receptor": {
+      "razonSocial": "Lingue SpA",
+      "rut": "76.543.210-3",
+      "giro": "Obras",
+      "direccion": "Camino 4",
+      "comuna": "Pucón",
+      "correo": "f@lingue.cl"
+     },
+     "tipo": null,
+     "identificadorExterno": null
+    }
+   ],
+   "salida": "Factura · Lingue SpA · 76.543.210-3"
+  },
+  {
+   "entrada": [
+    {
+     "estado": "pendiente",
+     "documento": "factura",
+     "receptor": null,
+     "tipo": null,
+     "identificadorExterno": null
+    }
+   ],
+   "salida": "Factura"
+  },
+  {
+   "entrada": [
+    {
+     "estado": "pendiente",
+     "documento": "factura",
+     "receptor": {
+      "razonSocial": null,
+      "rut": "76.543.210-3",
+      "giro": null,
+      "direccion": null,
+      "comuna": "Pucón",
+      "correo": null
+     },
+     "tipo": null,
+     "identificadorExterno": null
+    }
+   ],
+   "salida": "Factura · 76.543.210-3"
+  },
+  {
+   "entrada": [
+    {
+     "estado": "pendiente",
+     "documento": "boleta",
+     "receptor": {
+      "razonSocial": "Lingue SpA",
+      "rut": "76.543.210-3",
+      "giro": "Obras",
+      "direccion": "Camino 4",
+      "comuna": "Pucón",
+      "correo": "f@lingue.cl"
+     },
+     "tipo": null,
+     "identificadorExterno": null
+    }
+   ],
+   "salida": "Boleta"
+  },
+  {
+   "entrada": [
+    {
+     "estado": "facturada",
+     "documento": "factura",
+     "receptor": {
+      "razonSocial": "Lingue SpA",
+      "rut": "76.543.210-3",
+      "giro": "Obras",
+      "direccion": "Camino 4",
+      "comuna": "Pucón",
+      "correo": "f@lingue.cl"
+     },
+     "tipo": "factura",
+     "identificadorExterno": "1234"
+    }
+   ],
+   "salida": "Factura · Lingue SpA · 76.543.210-3"
+  },
+  {
+   "entrada": [
+    {
+     "estado": "facturada",
+     "documento": null,
+     "receptor": null,
+     "tipo": "boleta",
+     "identificadorExterno": ""
+    }
+   ],
+   "salida": "Sin definir"
+  },
+  {
+   "entrada": [
+    {
+     "estado": "facturada",
+     "documento": null,
+     "receptor": null,
+     "tipo": null,
+     "identificadorExterno": null
+    }
+   ],
+   "salida": "Sin definir"
+  }
+ ],
+ "textoFacturada": [
+  {
+   "entrada": [
+    {
+     "estado": "pendiente",
+     "documento": null,
+     "receptor": null,
+     "tipo": null,
+     "identificadorExterno": null
+    }
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    {
+     "estado": "pendiente",
+     "documento": "boleta",
+     "receptor": null,
+     "tipo": null,
+     "identificadorExterno": null
+    }
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    {
+     "estado": "pendiente",
+     "documento": "factura",
+     "receptor": {
+      "razonSocial": "Lingue SpA",
+      "rut": "76.543.210-3",
+      "giro": "Obras",
+      "direccion": "Camino 4",
+      "comuna": "Pucón",
+      "correo": "f@lingue.cl"
+     },
+     "tipo": null,
+     "identificadorExterno": null
+    }
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    {
+     "estado": "pendiente",
+     "documento": "factura",
+     "receptor": null,
+     "tipo": null,
+     "identificadorExterno": null
+    }
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    {
+     "estado": "pendiente",
+     "documento": "factura",
+     "receptor": {
+      "razonSocial": null,
+      "rut": "76.543.210-3",
+      "giro": null,
+      "direccion": null,
+      "comuna": "Pucón",
+      "correo": null
+     },
+     "tipo": null,
+     "identificadorExterno": null
+    }
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    {
+     "estado": "pendiente",
+     "documento": "boleta",
+     "receptor": {
+      "razonSocial": "Lingue SpA",
+      "rut": "76.543.210-3",
+      "giro": "Obras",
+      "direccion": "Camino 4",
+      "comuna": "Pucón",
+      "correo": "f@lingue.cl"
+     },
+     "tipo": null,
+     "identificadorExterno": null
+    }
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    {
+     "estado": "facturada",
+     "documento": "factura",
+     "receptor": {
+      "razonSocial": "Lingue SpA",
+      "rut": "76.543.210-3",
+      "giro": "Obras",
+      "direccion": "Camino 4",
+      "comuna": "Pucón",
+      "correo": "f@lingue.cl"
+     },
+     "tipo": "factura",
+     "identificadorExterno": "1234"
+    }
+   ],
+   "salida": "Facturada N° 1234"
+  },
+  {
+   "entrada": [
+    {
+     "estado": "facturada",
+     "documento": null,
+     "receptor": null,
+     "tipo": "boleta",
+     "identificadorExterno": ""
+    }
+   ],
+   "salida": "Facturada"
+  },
+  {
+   "entrada": [
+    {
+     "estado": "facturada",
+     "documento": null,
+     "receptor": null,
+     "tipo": null,
+     "identificadorExterno": null
+    }
+   ],
+   "salida": "Facturada"
+  }
+ ],
+ "lugarReceptorFila": [
+  {
+   "entrada": [
+    {
+     "estado": "pendiente",
+     "documento": null,
+     "receptor": null,
+     "tipo": null,
+     "identificadorExterno": null
+    }
+   ],
+   "salida": ""
+  },
+  {
+   "entrada": [
+    {
+     "estado": "pendiente",
+     "documento": "boleta",
+     "receptor": null,
+     "tipo": null,
+     "identificadorExterno": null
+    }
+   ],
+   "salida": ""
+  },
+  {
+   "entrada": [
+    {
+     "estado": "pendiente",
+     "documento": "factura",
+     "receptor": {
+      "razonSocial": "Lingue SpA",
+      "rut": "76.543.210-3",
+      "giro": "Obras",
+      "direccion": "Camino 4",
+      "comuna": "Pucón",
+      "correo": "f@lingue.cl"
+     },
+     "tipo": null,
+     "identificadorExterno": null
+    }
+   ],
+   "salida": "Camino 4, Pucón"
+  },
+  {
+   "entrada": [
+    {
+     "estado": "pendiente",
+     "documento": "factura",
+     "receptor": null,
+     "tipo": null,
+     "identificadorExterno": null
+    }
+   ],
+   "salida": ""
+  },
+  {
+   "entrada": [
+    {
+     "estado": "pendiente",
+     "documento": "factura",
+     "receptor": {
+      "razonSocial": null,
+      "rut": "76.543.210-3",
+      "giro": null,
+      "direccion": null,
+      "comuna": "Pucón",
+      "correo": null
+     },
+     "tipo": null,
+     "identificadorExterno": null
+    }
+   ],
+   "salida": "Pucón"
+  },
+  {
+   "entrada": [
+    {
+     "estado": "pendiente",
+     "documento": "boleta",
+     "receptor": {
+      "razonSocial": "Lingue SpA",
+      "rut": "76.543.210-3",
+      "giro": "Obras",
+      "direccion": "Camino 4",
+      "comuna": "Pucón",
+      "correo": "f@lingue.cl"
+     },
+     "tipo": null,
+     "identificadorExterno": null
+    }
+   ],
+   "salida": ""
+  },
+  {
+   "entrada": [
+    {
+     "estado": "facturada",
+     "documento": "factura",
+     "receptor": {
+      "razonSocial": "Lingue SpA",
+      "rut": "76.543.210-3",
+      "giro": "Obras",
+      "direccion": "Camino 4",
+      "comuna": "Pucón",
+      "correo": "f@lingue.cl"
+     },
+     "tipo": "factura",
+     "identificadorExterno": "1234"
+    }
+   ],
+   "salida": "Camino 4, Pucón"
+  },
+  {
+   "entrada": [
+    {
+     "estado": "facturada",
+     "documento": null,
+     "receptor": null,
+     "tipo": "boleta",
+     "identificadorExterno": ""
+    }
+   ],
+   "salida": ""
+  },
+  {
+   "entrada": [
+    {
+     "estado": "facturada",
+     "documento": null,
+     "receptor": null,
+     "tipo": null,
+     "identificadorExterno": null
+    }
+   ],
+   "salida": ""
+  }
+ ],
+ "textoSalida": [
+  {
+   "entrada": [
+    {
+     "direccion": null,
+     "transporte": null,
+     "entregaComprometida": null,
+     "destino": null,
+     "valor": null,
+     "fechaProgramada": null,
+     "guia": null,
+     "seguimiento": null,
+     "fechaSalida": null
+    }
+   ],
+   "salida": "—"
+  },
+  {
+   "entrada": [
+    {
+     "direccion": null,
+     "transporte": null,
+     "entregaComprometida": null,
+     "destino": null,
+     "valor": null,
+     "fechaProgramada": "2026-12-09",
+     "guia": null,
+     "seguimiento": null,
+     "fechaSalida": null
+    }
+   ],
+   "salida": "Sale 09-12-2026"
+  },
+  {
+   "entrada": [
+    {
+     "direccion": null,
+     "transporte": null,
+     "entregaComprometida": null,
+     "destino": null,
+     "valor": null,
+     "fechaProgramada": "2026-12-09",
+     "guia": null,
+     "seguimiento": null,
+     "fechaSalida": "2026-12-01T18:30:00.000Z"
+    }
+   ],
+   "salida": "Salió 01-12-2026"
+  },
+  {
+   "entrada": [
+    {
+     "direccion": null,
+     "transporte": null,
+     "entregaComprometida": null,
+     "destino": null,
+     "valor": null,
+     "fechaProgramada": null,
+     "guia": null,
+     "seguimiento": null,
+     "fechaSalida": "2026-12-02T02:00:00.000Z"
+    }
+   ],
+   "salida": "Salió 01-12-2026"
+  },
+  {
+   "entrada": [
+    {
+     "direccion": null,
+     "transporte": null,
+     "entregaComprometida": null,
+     "destino": null,
+     "valor": null,
+     "fechaProgramada": null,
+     "guia": null,
+     "seguimiento": null,
+     "fechaSalida": "2026-06-30T23:59:00.000Z"
+    }
+   ],
+   "salida": "Salió 30-06-2026"
+  },
+  {
+   "entrada": [
+    {
+     "direccion": "Los Robles 1",
+     "transporte": null,
+     "entregaComprometida": null,
+     "destino": "Temuco",
+     "valor": null,
+     "fechaProgramada": null,
+     "guia": null,
+     "seguimiento": null,
+     "fechaSalida": null
+    }
+   ],
+   "salida": "—"
+  },
+  {
+   "entrada": [
+    {
+     "direccion": null,
+     "transporte": null,
+     "entregaComprometida": "Antes del 20-12",
+     "destino": "Temuco",
+     "valor": null,
+     "fechaProgramada": null,
+     "guia": null,
+     "seguimiento": null,
+     "fechaSalida": null
+    }
+   ],
+   "salida": "—"
+  },
+  {
+   "entrada": [
+    {
+     "direccion": null,
+     "transporte": null,
+     "entregaComprometida": "Primera semana de enero",
+     "destino": null,
+     "valor": null,
+     "fechaProgramada": null,
+     "guia": null,
+     "seguimiento": null,
+     "fechaSalida": null
+    }
+   ],
+   "salida": "—"
+  }
+ ],
+ "textoBajoDespacho": [
+  {
+   "entrada": [
+    {
+     "direccion": null,
+     "transporte": null,
+     "entregaComprometida": null,
+     "destino": null,
+     "valor": null,
+     "fechaProgramada": null,
+     "guia": null,
+     "seguimiento": null,
+     "fechaSalida": null
+    }
+   ],
+   "salida": ""
+  },
+  {
+   "entrada": [
+    {
+     "direccion": null,
+     "transporte": null,
+     "entregaComprometida": null,
+     "destino": null,
+     "valor": null,
+     "fechaProgramada": "2026-12-09",
+     "guia": null,
+     "seguimiento": null,
+     "fechaSalida": null
+    }
+   ],
+   "salida": ""
+  },
+  {
+   "entrada": [
+    {
+     "direccion": null,
+     "transporte": null,
+     "entregaComprometida": null,
+     "destino": null,
+     "valor": null,
+     "fechaProgramada": "2026-12-09",
+     "guia": null,
+     "seguimiento": null,
+     "fechaSalida": "2026-12-01T18:30:00.000Z"
+    }
+   ],
+   "salida": ""
+  },
+  {
+   "entrada": [
+    {
+     "direccion": null,
+     "transporte": null,
+     "entregaComprometida": null,
+     "destino": null,
+     "valor": null,
+     "fechaProgramada": null,
+     "guia": null,
+     "seguimiento": null,
+     "fechaSalida": "2026-12-02T02:00:00.000Z"
+    }
+   ],
+   "salida": ""
+  },
+  {
+   "entrada": [
+    {
+     "direccion": null,
+     "transporte": null,
+     "entregaComprometida": null,
+     "destino": null,
+     "valor": null,
+     "fechaProgramada": null,
+     "guia": null,
+     "seguimiento": null,
+     "fechaSalida": "2026-06-30T23:59:00.000Z"
+    }
+   ],
+   "salida": ""
+  },
+  {
+   "entrada": [
+    {
+     "direccion": "Los Robles 1",
+     "transporte": null,
+     "entregaComprometida": null,
+     "destino": "Temuco",
+     "valor": null,
+     "fechaProgramada": null,
+     "guia": null,
+     "seguimiento": null,
+     "fechaSalida": null
+    }
+   ],
+   "salida": "Temuco"
+  },
+  {
+   "entrada": [
+    {
+     "direccion": null,
+     "transporte": null,
+     "entregaComprometida": "Antes del 20-12",
+     "destino": "Temuco",
+     "valor": null,
+     "fechaProgramada": null,
+     "guia": null,
+     "seguimiento": null,
+     "fechaSalida": null
+    }
+   ],
+   "salida": "Temuco · Antes del 20-12"
+  },
+  {
+   "entrada": [
+    {
+     "direccion": null,
+     "transporte": null,
+     "entregaComprometida": "Primera semana de enero",
+     "destino": null,
+     "valor": null,
+     "fechaProgramada": null,
+     "guia": null,
+     "seguimiento": null,
+     "fechaSalida": null
+    }
+   ],
+   "salida": "Primera semana de enero"
+  }
+ ],
+ "textoNotaFila": [
+  {
+   "entrada": [
+    {
+     "numero": 577,
+     "fabrica": "panguipulli"
+    }
+   ],
+   "salida": "NP 577 · Panguipulli"
+  },
+  {
+   "entrada": [
+    {
+     "numero": 59,
+     "fabrica": "santiago"
+    }
+   ],
+   "salida": "NP 59 · Santiago"
+  },
+  {
+   "entrada": [
+    {
+     "numero": 12,
+     "fabrica": null
+    }
+   ],
+   "salida": "NP 12"
+  }
+ ],
  "etiquetaEvento": [
   {
    "entrada": [

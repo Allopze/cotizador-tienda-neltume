@@ -27,6 +27,7 @@ import cl.puertasneltume.cotizador.diseno.BotonSecundario
 import cl.puertasneltume.cotizador.diseno.BotonTexto
 import cl.puertasneltume.cotizador.diseno.Campo
 import cl.puertasneltume.cotizador.diseno.ChipFiltro
+import cl.puertasneltume.cotizador.diseno.Dato
 import cl.puertasneltume.cotizador.diseno.Iconos
 import cl.puertasneltume.cotizador.diseno.Neltume
 import cl.puertasneltume.cotizador.diseno.Rotulo
@@ -34,6 +35,7 @@ import cl.puertasneltume.cotizador.nucleo.api.Acciones
 import cl.puertasneltume.cotizador.nucleo.modelo.Despacho
 import cl.puertasneltume.cotizador.nucleo.modelo.LogisticaDespacho
 import cl.puertasneltume.cotizador.nucleo.reglas.Fechas
+import cl.puertasneltume.cotizador.nucleo.reglas.diaMesAnio
 import cl.puertasneltume.cotizador.nucleo.reglas.sinTransportista
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -110,8 +112,9 @@ fun maximoFechaProgramada(): String = Fechas.hoyLocal().plusYears(1).toString()
 
 /**
  * Fecha programada, N° de guía y N° de seguimiento (`logistica_despacho`). Se editan con la cotización aprobada y su
- * nota de pedido, también después de despachar; `editable` es false con el pedido completado (solo se leen). Guardar
- * sin cambios lo avisa sin llamar al servidor; `alGuardar` recibe lo escrito y la ficha envía solo lo que cambió.
+ * nota de pedido, también después de despachar; `editable` es false con el pedido completado: entonces, como la web,
+ * solo se lee lo anotado (o nada, si no hay nada). `cargando` deshabilita los campos mientras se guarda. Guardar sin
+ * cambios lo avisa sin llamar al servidor; `alGuardar` recibe lo escrito y la ficha envía solo lo que cambió.
  */
 @Composable
 fun CamposLogistica(
@@ -126,6 +129,18 @@ fun CamposLogistica(
     var guia by remember(d) { mutableStateOf(d.guia ?: "") }
     var seguimiento by remember(d) { mutableStateOf(d.seguimiento ?: "") }
     var calendario by remember { mutableStateOf(false) }
+    if (!editable) {
+        val leidos = listOf(
+            "Fecha programada" to d.fechaProgramada?.takeIf { it.isNotEmpty() }?.let { diaMesAnio(it) },
+            "N° de guía" to d.guia?.takeIf { it.isNotEmpty() },
+            "N° de seguimiento" to d.seguimiento?.takeIf { it.isNotEmpty() },
+        ).filter { it.second != null }
+        if (leidos.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            leidos.forEach { (rotulo, valor) -> Dato(rotulo, valor!!) }
+        }
+        return
+    }
+    val habilitado = !cargando
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Rotulo("Fecha programada")
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -134,18 +149,18 @@ fun CamposLogistica(
                 { calendario = true },
                 Modifier.weight(1f),
                 icono = Iconos.Calendario,
-                habilitado = editable,
+                habilitado = habilitado,
             )
-            if (fecha != null && editable) BotonIcono(Iconos.Cerrar, "Quitar la fecha programada", { fecha = null })
+            if (fecha != null && habilitado) BotonIcono(Iconos.Cerrar, "Quitar la fecha programada", { fecha = null })
         }
-        Campo(guia, { guia = it }, "N° de guía", habilitado = editable, largoMaximo = 30)
-        Campo(seguimiento, { seguimiento = it }, "N° de seguimiento", habilitado = editable, largoMaximo = 60)
+        Campo(guia, { guia = it }, "N° de guía", habilitado = habilitado, largoMaximo = 30)
+        Campo(seguimiento, { seguimiento = it }, "N° de seguimiento", habilitado = habilitado, largoMaximo = 60)
         Text(
             "La guía y el seguimiento se pueden anotar también después de despachar.",
             style = MaterialTheme.typography.bodySmall,
             color = Neltume.colores.apagado,
         )
-        if (editable) BotonPrincipal(
+        BotonPrincipal(
             "Guardar logística",
             {
                 val nueva = LogisticaDespacho(fecha, guia, seguimiento)

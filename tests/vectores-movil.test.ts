@@ -38,6 +38,14 @@ import {
 import { normalizarRut } from '@/negocio/cliente';
 import { descuentoAutomatico, errorDescuento, errorTramos, textoTramo } from '@/negocio/descuento-cantidad';
 import { errorCantidadFlete, errorUnitarioFlete } from '@/negocio/flete';
+import {
+  lugarReceptorFila,
+  textoBajoDespacho,
+  textoFacturacionFila,
+  textoFacturada,
+  textoNotaFila,
+  textoSalida,
+} from '@/negocio/despachos';
 import { errorNumeroManual, errorNumeroNuevo, serieDe, type Numeracion } from '@/negocio/numeracion';
 import {
   descripcionFlete,
@@ -73,11 +81,14 @@ import {
   CIFRAS,
   COMPLETA,
   DESCRIPCIONES,
+  DESPACHOS_FILA,
   EDITABLE_VACIO,
+  FACTURACIONES_DESPACHO,
   FECHAS,
   INDICES_DESCRIPCION,
   MEDIDAS,
   NOMBRES,
+  NOTAS_FILA,
   NUMERACION,
   PENDIENTES,
   PRODUCTOS,
@@ -204,6 +215,12 @@ function vectores() {
       [{ estado: 'facturada', documento: null, receptor: null, tipo: 'boleta', identificadorExterno: '45', fecha: null }],
       [{ estado: 'facturada', documento: null, receptor: null, tipo: 'factura', identificadorExterno: null, fecha: null }],
     ]),
+    textoFacturacionFila: casos(textoFacturacionFila, FACTURACIONES_DESPACHO.map((f) => [f])),
+    textoFacturada: casos(textoFacturada, FACTURACIONES_DESPACHO.map((f) => [f])),
+    lugarReceptorFila: casos(lugarReceptorFila, FACTURACIONES_DESPACHO.map((f) => [f])),
+    textoSalida: casos(textoSalida, DESPACHOS_FILA.map((d) => [d])),
+    textoBajoDespacho: casos(textoBajoDespacho, DESPACHOS_FILA.map((d) => [d])),
+    textoNotaFila: casos(textoNotaFila, NOTAS_FILA.map((n) => [n])),
     etiquetaEvento: Object.entries(etiquetaEvento).map(([k, v]) => ({ entrada: [k], salida: v })),
     textoCopiarFactura: casos(textoCopiarFactura, RECEPTORES.map((r) => [r])),
     faltanDatosFactura: casos(faltanDatosFactura, RECEPTORES.map((r) => [r])),
