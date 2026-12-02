@@ -19,6 +19,13 @@ for i in 1 2 3 4 5; do
   curl -s -o /dev/null "http://127.0.0.1:$PUERTO/api/salud" && break
 done
 trap 'kill $SERVIDOR 2>/dev/null || true' EXIT
+# next dev compila cada ruta en su primera visita: se compilan antes, para que la app no agote su espera y diga
+# «Sin conexión» con el equipo ocupado (ingreso, acciones, catálogo, documentos y app).
+for RUTA in api/auth/get-session api/accion api/catalogo api/clientes api/ajustes api/app/version api/documento/x.pdf; do
+  curl -s -o /dev/null --max-time 180 "http://127.0.0.1:$PUERTO/$RUTA" || true
+done
+curl -s -o /dev/null --max-time 180 -X POST -H 'content-type: application/json' -H "origin: http://127.0.0.1:$PUERTO" \
+  -d '{"email":"nadie@neltume.test","password":"x"}' "http://127.0.0.1:$PUERTO/api/auth/sign-in/email" || true
 "$ADB" reverse tcp:$PUERTO tcp:$PUERTO
 "$ADB" shell pm clear cl.puertasneltume.cotizador.debug >/dev/null 2>&1 || true
 (cd android && ./gradlew :app:connectedDebugAndroidTest "-Pneltume.servidor=http://127.0.0.1:$PUERTO" --console=plain)

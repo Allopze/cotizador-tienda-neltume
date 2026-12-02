@@ -2,6 +2,7 @@ package cl.puertasneltume.cotizador
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -59,15 +60,20 @@ class ParidadAppWebTest {
         try {
             compose.waitUntilAtLeastOneExists(m, ms)
         } catch (e: Throwable) {
-            val pantalla = runCatching { compose.onAllNodes(isRoot()).onFirst().printToString(maxDepth = 40) }.getOrDefault("")
+            val raices = compose.onAllNodes(isRoot())
+            val pantalla = (0 until runCatching { raices.fetchSemanticsNodes().size }.getOrDefault(0))
+                .joinToString("\n--- ventana ---\n") { runCatching { raices[it].printToString(maxDepth = 40) }.getOrDefault("") }
             throw AssertionError("No apareció «$nombre». En pantalla:\n$pantalla", e)
         }
     }
 
     private fun sinAvisos() = compose.waitUntil(20_000) { compose.onAllNodesWithText("Ver PDF").fetchSemanticsNodes().isEmpty() }
 
+    /** Toca el primer nodo con ese texto que esté a la vista (el chat y la cotización son páginas lado a lado). */
     private fun tocar(texto: String) {
-        val nodo = compose.onAllNodes(hasText(texto) and hasClickAction() and isEnabled()).onFirst()
+        val todos = compose.onAllNodes(hasText(texto) and hasClickAction() and isEnabled())
+        val n = todos.fetchSemanticsNodes().size
+        val nodo = (0 until n).map { todos[it] }.firstOrNull { runCatching { it.assertIsDisplayed() }.isSuccess } ?: todos.onFirst()
         runCatching { nodo.performScrollTo() } // solo si está dentro de una lista o columna desplazable
         nodo.performClick()
     }
