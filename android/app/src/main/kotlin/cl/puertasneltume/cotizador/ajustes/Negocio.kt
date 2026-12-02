@@ -696,7 +696,6 @@ internal fun SeccionPrecios() {
                     val aviso = vm.avisoTramos
                     fun marcado(campo: String) = aviso != null && aviso.indice == i && aviso.campo == campo
                     Column(Modifier.padding(top = if (i == 0) 0.dp else 8.dp)) {
-                        Rotulo("Tramo ${i + 1}")
                         Row(verticalAlignment = Alignment.Top) {
                             CampoCifra(
                                 t.desde,

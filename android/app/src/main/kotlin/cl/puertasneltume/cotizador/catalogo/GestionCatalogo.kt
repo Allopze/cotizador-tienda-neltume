@@ -54,7 +54,6 @@ import cl.puertasneltume.cotizador.diseno.BotonPrincipal
 import cl.puertasneltume.cotizador.diseno.BotonSecundario
 import cl.puertasneltume.cotizador.diseno.BotonTexto
 import cl.puertasneltume.cotizador.diseno.Campo
-import cl.puertasneltume.cotizador.diseno.EstadoVacio
 import cl.puertasneltume.cotizador.diseno.Iconos
 import cl.puertasneltume.cotizador.diseno.MuestraMadera
 import cl.puertasneltume.cotizador.diseno.Neltume
@@ -345,7 +344,7 @@ internal fun SeccionGestion(s: SeccionCatalogo, volver: () -> Unit) {
                             vm.busqueda,
                             vm::buscar,
                             "Buscar por código, modelo, madera o medida",
-                            ayuda = "Ej.: MOL-O-3-A o Molco 0,80",
+                            placeholder = "Ej.: MOL-O-3-A o Molco 0,80",
                             icono = Iconos.Buscar,
                             accionIme = ImeAction.Search,
                             mayusculas = KeyboardCapitalization.None,
@@ -358,12 +357,7 @@ internal fun SeccionGestion(s: SeccionCatalogo, volver: () -> Unit) {
                     error != null -> item(key = "error") { ErrorReintento(error, { vm.listar(0) }) }
                     productos == null -> item(key = "cargando") { Cargando("Cargando productos…") }
                     productos.isEmpty() -> item(key = "vacio") {
-                        if (vm.termino.isNotEmpty()) EstadoVacio(Iconos.Buscar, "Sin resultados", "No se encontraron productos.")
-                        else EstadoVacio(
-                            Iconos.Paquete,
-                            "Sin productos agregados a mano",
-                            "Aún no hay productos agregados a mano. Busca un código, modelo, madera o medida para corregir uno de la planilla, o agrega un producto.",
-                        ) { BotonSecundario("Agregar producto", { navegador.empujar(Ruta.CatalogoSeccion("agregar")) }, icono = Iconos.Mas) }
+                        VacioGestion(vm.termino.isNotEmpty()) { navegador.empujar(Ruta.CatalogoSeccion("agregar")) }
                     }
                     else -> {
                         item(key = "conteo") {
@@ -542,7 +536,6 @@ private fun EditorProducto(producto: ProductoGestion, cerrar: () -> Unit, guarda
         lineas = lineas,
         mayusculas = KeyboardCapitalization.Sentences,
         foco = focos.getValue(nombre),
-        prefijo = if (nombre == CampoGestion.PRECIO) "$" else null,
     )
 
     ModalBottomSheet({ if (!ocupado) cerrar() }, sheetState = rememberModalBottomSheetState(true), containerColor = c.superficie) {

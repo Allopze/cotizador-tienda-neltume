@@ -158,7 +158,7 @@ internal fun LazyListScope.buscadorConsulta(vm: ConsultaViewModel, lado: Dp) {
                 vm::buscar,
                 "Buscar en el catálogo",
                 Modifier.padding(horizontal = lado),
-                ayuda = "Ej.: Molco oregón 0,80",
+                placeholder = "Ej.: Molco oregón 0,80",
                 icono = Iconos.Buscar,
                 accionIme = ImeAction.Search,
                 alAccion = { foco.clearFocus() },

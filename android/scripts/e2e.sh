@@ -21,4 +21,6 @@ done
 trap 'kill $SERVIDOR 2>/dev/null || true' EXIT
 "$ADB" reverse tcp:$PUERTO tcp:$PUERTO
 "$ADB" shell pm clear cl.puertasneltume.cotizador.debug >/dev/null 2>&1 || true
-cd android && ./gradlew :app:connectedDebugAndroidTest "-Pneltume.servidor=http://127.0.0.1:$PUERTO" --console=plain
+(cd android && ./gradlew :app:connectedDebugAndroidTest "-Pneltume.servidor=http://127.0.0.1:$PUERTO" --console=plain)
+# ParidadAppWebTest dejó una revisión emitida: su PDF debe traer el nombre editado y la línea de flete.
+NELTUME_MOVIL_URL="http://127.0.0.1:$PUERTO" npx tsx scripts/e2e-movil-pdf.ts
