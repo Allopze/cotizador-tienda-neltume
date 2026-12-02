@@ -88,6 +88,18 @@ fun textoPuertas(n: Int) = "$n ${if (n == 1) "puerta" else "puertas"}"
 fun textoTramo(t: TramoDescuento) = "desde ${t.desdePuertas} puertas −${porcentaje(t.porcentaje)}"
 
 /** ¿Fijó el descuento una persona? Sin el dato, lo que había lo fijó una persona. */
+/** Error del descuento general escrito (0 a `maximo`, hasta dos decimales): `errorDescuento` de descuento-cantidad.ts. */
+fun errorDescuento(v: String, maximo: Double): String? {
+    val n = leerPorcentaje(v)
+    if (!n.isFinite() || n < 0 || n > maximo) return "El descuento debe estar entre 0 y ${jsTexto(maximo)}%."
+    if (!conDosDecimales(n)) return "Usa como máximo dos decimales."
+    return null
+}
+
+/** Porcentaje automático con `puertas` puertas, sin pasar del descuento máximo (`descuentoAutomatico`). */
+fun descuentoAutomatico(reglas: ReglasComerciales, puertas: Int): Double =
+    tramoAplicable(reglas.descuentosPorCantidad, puertas)?.let { minOf(aCentesimas(it.porcentaje), reglas.descuentoMaximo) } ?: 0.0
+
 fun descuentoEsManual(q: Cotizacion) = q.descuentoManual ?: (q.descuento > 0)
 
 fun descuentoPorCantidadActivo(q: Cotizacion) = !descuentoEsManual(q) && !q.reglas?.descuentosPorCantidad.isNullOrEmpty()

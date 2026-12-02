@@ -4,6 +4,7 @@ import { etiquetaFacturacion, type Cotizacion } from '@/negocio/estado';
 import { buscarRegistroPorRut, combinarReceptorConRegistro } from './clientes/cliente-registro-api';
 import {
   faltanDatosFactura,
+  mismosReceptores,
   receptorDesdeCliente,
   receptorTieneContenido,
   textoCopiarFactura,
@@ -40,15 +41,6 @@ interface Props {
   }) => Promise<boolean>;
 }
 
-const CAMPOS: (keyof ReceptorFacturacion)[] = ['razonSocial', 'rut', 'giro', 'direccion', 'comuna', 'correo'];
-
-function mismosReceptores(a: ReceptorFacturacion | null | undefined, b: ReceptorFacturacion | null | undefined): boolean {
-  const hayA = receptorTieneContenido(a);
-  const hayB = receptorTieneContenido(b);
-  if (!hayA && !hayB) return true;
-  if (!hayA || !hayB) return false;
-  return CAMPOS.every((c) => (a?.[c] ?? null) === (b?.[c] ?? null));
-}
 
 /** Sección de facturación en el seguimiento: preferencia, receptor, copia y marcado final. */
 export function FacturacionOperacion(props: Props) {

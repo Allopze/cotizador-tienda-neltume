@@ -67,6 +67,22 @@ import cl.puertasneltume.cotizador.nucleo.reglas.sinMedida
 import cl.puertasneltume.cotizador.nucleo.reglas.tamanoReferencia
 import cl.puertasneltume.cotizador.nucleo.reglas.textoCopiarFactura
 import cl.puertasneltume.cotizador.nucleo.reglas.textoTramo
+import cl.puertasneltume.cotizador.nucleo.reglas.Serie
+import cl.puertasneltume.cotizador.nucleo.reglas.descuentoAutomatico
+import cl.puertasneltume.cotizador.nucleo.reglas.errorCantidadFlete
+import cl.puertasneltume.cotizador.nucleo.reglas.errorDescuento
+import cl.puertasneltume.cotizador.nucleo.reglas.errorNumeroManual
+import cl.puertasneltume.cotizador.nucleo.reglas.errorNumeroNuevo
+import cl.puertasneltume.cotizador.nucleo.reglas.errorUnitarioFlete
+import cl.puertasneltume.cotizador.nucleo.reglas.receptorAGuardar
+import cl.puertasneltume.cotizador.nucleo.reglas.serieDe
+import cl.puertasneltume.cotizador.nucleo.reglas.validarReceptor
+import cl.puertasneltume.cotizador.nucleo.reglas.mismosReceptores
+import cl.puertasneltume.cotizador.nucleo.reglas.combinarReceptorConRegistro
+import cl.puertasneltume.cotizador.nucleo.reglas.receptorDesdeSugerencia
+import cl.puertasneltume.cotizador.nucleo.modelo.Cliente
+import cl.puertasneltume.cotizador.nucleo.modelo.Fabrica
+import cl.puertasneltume.cotizador.nucleo.modelo.Numeracion
 import cl.puertasneltume.cotizador.nucleo.reglas.validez
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonArray
@@ -116,6 +132,11 @@ class VectoresTest {
     private fun txt(s: String?): JsonElement = if (s == null) JsonNull else JsonPrimitive(s)
 
     private fun cotizacionDe(e: JsonElement): Cotizacion = e.como()
+
+    private fun receptorJson(r: ReceptorFacturacion) = buildJsonObject {
+        put("razonSocial", r.razonSocial); put("rut", r.rut); put("giro", r.giro)
+        put("direccion", r.direccion); put("comuna", r.comuna); put("correo", r.correo)
+    }
 
     private val funciones: Map<String, (JsonArray) -> JsonElement> = mapOf(
         "pesos" to { a -> txt(pesos(a[0].largo()!!)) },
@@ -253,6 +274,30 @@ class VectoresTest {
                 o["receptor"]?.takeIf { it !is JsonNull }?.como<ReceptorFacturacion>(),
             ))
         },
+        "errorCantidadFlete" to { a -> txt(errorCantidadFlete(a[0].texto()!!)) },
+        "errorUnitarioFlete" to { a -> txt(errorUnitarioFlete(a[0].texto()!!)) },
+        "errorNumeroManual" to { a -> txt(errorNumeroManual(a[0].texto()!!, a[1].takeIf { it !is JsonNull }?.como<Serie>())) },
+        "serieDe" to { a ->
+            val fabrica = a[2].takeIf { it !is JsonNull }?.como<Fabrica>()
+            serieDe(a[0].takeIf { it !is JsonNull }?.como<Numeracion>(), a[1].texto()!!, fabrica)?.let { se ->
+                buildJsonObject { put("ultimo", se.ultimo); put("siguiente", se.siguiente); put("tope", se.tope) }
+            } ?: JsonNull
+        },
+        "errorNumeroNuevo" to { a -> txt(errorNumeroNuevo(a[0].texto()!!, a[1].entero()!!, a[2].takeIf { it !is JsonNull }?.como<Serie>())) },
+        "errorDescuento" to { a -> txt(errorDescuento(a[0].texto()!!, a[1].doble()!!)) },
+        "descuentoAutomatico" to { a -> num(descuentoAutomatico(a[0].como(), a[1].entero()!!)) },
+        "receptorAGuardar" to { a -> receptorJson(receptorAGuardar(a[0].como())) },
+        "validarReceptor" to { a ->
+            val e = validarReceptor(a[0].como())
+            buildJsonObject { put("errorRut", e["rut"]); put("errorCorreo", e["correo"]) }
+        },
+        "mismosReceptores" to { a ->
+            JsonPrimitive(mismosReceptores(a[0].takeIf { it !is JsonNull }?.como(), a[1].takeIf { it !is JsonNull }?.como()))
+        },
+        "combinarReceptorConRegistro" to { a ->
+            receptorJson(combinarReceptorConRegistro(a[0].takeIf { it !is JsonNull }?.como<Cliente>(), a[1].como()))
+        },
+        "receptorDesdeSugerencia" to { a -> receptorJson(receptorDesdeSugerencia(a[0].como())) },
         "textoTramo" to { a -> txt(textoTramo(a[0].como())) },
         "errorTramos" to { a ->
             txt(errorTramos(JsonNeltume.decodeFromJsonElement(ListSerializer(TramoDescuento.serializer()), a[0]), a[1].doble()!!))

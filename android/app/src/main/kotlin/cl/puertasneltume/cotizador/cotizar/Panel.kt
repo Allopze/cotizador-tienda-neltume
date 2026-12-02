@@ -24,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -48,6 +49,7 @@ import cl.puertasneltume.cotizador.cotizar.panel.Documentos
 import cl.puertasneltume.cotizador.cotizar.panel.EstadoPanel
 import cl.puertasneltume.cotizador.cotizar.panel.IndicacionFlete
 import cl.puertasneltume.cotizador.cotizar.panel.LineaFlete
+import cl.puertasneltume.cotizador.cotizar.panel.LocalEstadoPanel
 import cl.puertasneltume.cotizador.cotizar.panel.Totales
 import cl.puertasneltume.cotizador.cotizar.panel.recordarEstadoPanel
 import cl.puertasneltume.cotizador.cotizar.panel.textoAvisoRevision
@@ -123,8 +125,10 @@ fun PanelCotizacion(vm: CotizadorViewModel, e: EstadoCotizador, admin: Boolean, 
     LaunchedEffect(panel.pedidoDespacho) {
         if (panel.pedidoDespacho > 0) lista.animateScrollToItem((lista.layoutInfo.totalItemsCount - 2 - if (conDocumentos) 1 else 0).coerceAtLeast(0))
     }
+    // La copia recién duplicada queda abierta, como en la web.
+    LaunchedEffect(panel.abrirItem) { panel.abrirItem?.let { detalle = it; panel.abrirItem = null } }
 
-    Column(Modifier.fillMaxSize()) {
+    CompositionLocalProvider(LocalEstadoPanel provides panel) { Column(Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(),
             state = lista,
@@ -187,13 +191,13 @@ fun PanelCotizacion(vm: CotizadorViewModel, e: EstadoCotizador, admin: Boolean, 
             item(key = "totales") { Totales(q, editable, e, vm) }
             if (conDocumentos) item(key = "documentos") { Documentos(q, admin, e.ocupado, vm, acciones) }
         }
-        BarraTotal(q, e, admin, panel, vm) { indice ->
+        BarraTotal(q, e, admin, panel, vm, irASeguimiento = { alcance.launch { lista.animateScrollToItem(1) } }) { indice ->
             alcance.launch {
                 val posicion = 4 + indice
                 lista.animateScrollToItem(posicion.coerceAtMost(lista.layoutInfo.totalItemsCount - 1))
             }
         }
-    }
+    } }
     detalle?.let { i ->
         val v = vistaItems(q).getOrNull(i)
         if (v != null) HojaDetalleItem(q, v, editable, itemCorregible(q, i), ocultarCostos, vm) { detalle = null } else detalle = null

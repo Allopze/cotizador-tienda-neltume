@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { normalizarRut } from '@/negocio/cliente';
-import { receptorTieneContenido } from '@/negocio/facturacion';
+import { receptorDesdeSugerencia as receptorDesdeSugerenciaNegocio } from '@/negocio/facturacion';
 import type { ClienteAnterior } from '@/servidor/clientes';
 import { receptorAEditable, type ReceptorEditable } from '../receptor-facturacion';
 import { pedirJSON } from '../solicitud';
@@ -9,22 +9,8 @@ import { pedirJSON } from '../solicitud';
 const ESPERA_SUGERENCIA_MS = 180;
 
 /** Convierte una ficha sugerida del registro en valores editables para los campos de receptor. */
-export function receptorDesdeSugerencia(c: ClienteAnterior): ReceptorEditable {
-  if (receptorTieneContenido(c.receptorFacturacion)) {
-    return receptorAEditable({
-      ...c.receptorFacturacion,
-      correo: c.receptorFacturacion?.correo ?? c.correo ?? null,
-    });
-  }
-  return receptorAEditable({
-    razonSocial: c.nombre ?? null,
-    rut: c.rut ?? null,
-    giro: c.giro ?? null,
-    direccion: c.direccion ?? null,
-    comuna: c.comuna ?? null,
-    correo: c.correo ?? null,
-  });
-}
+export const receptorDesdeSugerencia = (c: ClienteAnterior): ReceptorEditable =>
+  receptorAEditable(receptorDesdeSugerenciaNegocio(c));
 
 interface Props {
   id: string;

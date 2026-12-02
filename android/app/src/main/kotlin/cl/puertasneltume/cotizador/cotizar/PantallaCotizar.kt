@@ -118,12 +118,16 @@ fun PantallaCotizar() {
                 Efecto.MostrarCotizacion -> paginas.animateScrollToPage(1)
                 Efecto.MostrarPedido -> paginas.animateScrollToPage(0)
                 is Efecto.Documento -> avisos.mostrar(
-                    "PDF listo. ${ef.detalle ?: "También queda en Documentos, más abajo en la cotización."}",
+                    "PDF listo: ${ef.archivo}. ${ef.detalle ?: "También queda junto al total para verlo, descargarlo o compartirlo."}",
                     "Ver PDF",
                     largo = true,
                 ) { navegador.empujar(Ruta.Documento(ef.archivo, tituloDocumento(ef.archivo), pdfCompartible(vm.estado.value.cotizacion, ef.archivo))) }
                 is Efecto.Anuncio -> vista.announceForAccessibility(ef.texto)
                 is Efecto.IrAlFinal -> {}
+                is Efecto.AbrirItem -> {
+                    panel.abrirItem = ef.indice
+                    paginas.animateScrollToPage(1)
+                }
             }
         }
     }
@@ -173,7 +177,7 @@ fun PantallaCotizar() {
         vm = vm,
         alCerrar = { agregando = null },
     )
-    DialogosCotizador(vm, e, admin)
+    DialogosCotizador(vm, e, admin, panel.camposSinGuardar)
 }
 
 /** Acciones que comparten la barra, el chat y el panel. */

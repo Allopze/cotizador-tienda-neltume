@@ -23,6 +23,16 @@ import {
 import { pesos } from '@/negocio/precios';
 import { buscarRegistroPorRut, combinarReceptorConRegistro } from './clientes/cliente-registro-api';
 import { pedirJSON } from './solicitud';
+import {
+  errorNumeroManual,
+  errorNumeroNuevo,
+  numeroEscrito,
+  serieDe,
+  type Numeracion,
+  type NumeracionDocumentos,
+} from '@/negocio/numeracion';
+
+export { errorNumeroManual, type Numeracion, type NumeracionDocumentos } from '@/negocio/numeracion';
 
 // Diálogos con formulario que devuelven una promesa, como useConfirmacion.
 
@@ -348,30 +358,6 @@ export function useEmision() {
   return [pedir, elemento] as const;
 }
 
-/** Último número de cotización usado o reservado y el rango de un número elegido a mano (`GET ?numeracion=1`). */
-export interface Numeracion {
-  ultimo: number;
-  siguiente: number;
-  tope: number;
-}
-
-/**
- * Error del número escrito en el diálogo de emisión, o null si sirve. Sin la numeración (no llegó), solo se
- * revisa que sea un entero positivo: el servidor vuelve a validar el rango al emitir.
- */
-export function errorNumeroManual(escrito: string, numeracion: Numeracion | null): string | null {
-  if (!escrito) return null;
-  if (!/^\d+$/.test(escrito) || Number(escrito) <= 0) return 'El número debe ser un entero positivo.';
-  if (!numeracion) return null;
-  const n = Number(escrito);
-  const miles = (x: number) => x.toLocaleString('es-CL');
-  if (n <= numeracion.ultimo)
-    return `El N° ${miles(n)} ya se usó o quedó reservado: elige uno desde el ${miles(numeracion.siguiente)}.`;
-  if (n > numeracion.tope)
-    return `El número puede saltar hasta 1.000 sobre el último: elige uno entre el ${miles(numeracion.siguiente)} y el ${miles(numeracion.tope)}.`;
-  return null;
-}
-
 function FormEmision({
   datos,
   responder,
@@ -394,7 +380,7 @@ function FormEmision({
     return () => control.abort();
   }, [datos.numeroManual]);
   // «1.250» se lee como 1250: los puntos de miles no hacen inválido el número.
-  const escrito = datos.numeroManual ? numero.replace(/[.\s]/g, '') : '';
+  const escrito = datos.numeroManual ? numeroEscrito(numero) : '';
   const fueraDeRango = errorNumeroManual(escrito, numeracion);
   const valido = !!escrito && !fueraDeRango;
   function enviar(e: FormEvent) {
@@ -922,10 +908,6 @@ function FormReparto({
   );
 }
 
-/** Numeración de la cotización y de las notas de cada fábrica (`GET ?numeracion=1`). */
-export interface NumeracionDocumentos extends Numeracion {
-  notas?: Partial<Record<Fabrica, Numeracion>>;
-}
 interface DatosCambioNumero {
   documento: 'cotizacion' | 'nota';
   fabrica?: Fabrica;
@@ -992,19 +974,10 @@ function FormCambioNumero({
       .catch(() => {});
     return () => control.abort();
   }, []);
-  const serie = datos.documento === 'nota' && datos.fabrica ? numeracion?.notas?.[datos.fabrica] : numeracion;
+  const serie = serieDe(numeracion, datos.documento, datos.fabrica);
   const miles = (x: number) => x.toLocaleString('es-CL');
-  const escrito = numero.replace(/[.\s]/g, '');
-  const invalido = !escrito
-    ? 'Escribe el número nuevo.'
-    : !/^\d+$/.test(escrito) || Number(escrito) <= 0
-      ? 'El número debe ser un entero positivo.'
-      : Number(escrito) === datos.actual
-        ? `El documento ya tiene el N° ${miles(datos.actual)}.`
-        : serie && Number(escrito) > serie.tope
-          ? `El número puede saltar hasta 1.000 sobre el último: elige uno hasta el ${miles(serie.tope)}.`
-          : null;
-  const n = Number(escrito);
+  const invalido = errorNumeroNuevo(numero, datos.actual, serie);
+  const n = Number(numeroEscrito(numero));
   return (
     <form
       onSubmit={(e) => {

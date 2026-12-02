@@ -1,17 +1,15 @@
 'use client';
 import { useId } from 'react';
 import { normalizarRut } from '@/negocio/cliente';
-import { correoElectronicoValido, type ReceptorFacturacion } from '@/negocio/facturacion';
+import {
+  receptorAGuardar,
+  validarReceptor,
+  type ReceptorEditable,
+  type ReceptorFacturacion,
+} from '@/negocio/facturacion';
 import { CampoReceptorSugerido, receptorDesdeSugerencia } from './clientes/autocompletar-receptor';
 
-export interface ReceptorEditable {
-  razonSocial: string;
-  rut: string;
-  giro: string;
-  direccion: string;
-  comuna: string;
-  correo: string;
-}
+export type { ReceptorEditable };
 
 export const receptorEditableVacio = (): ReceptorEditable => ({
   razonSocial: '',
@@ -31,24 +29,11 @@ export const receptorAEditable = (receptor: Partial<ReceptorFacturacion> | null 
   correo: receptor?.correo ?? '',
 });
 
-export const editableAReceptor = (e: ReceptorEditable): ReceptorFacturacion => ({
-  razonSocial: e.razonSocial.trim() || null,
-  rut: normalizarRut(e.rut) ?? (e.rut.trim() || null),
-  giro: e.giro.trim() || null,
-  direccion: e.direccion.trim() || null,
-  comuna: e.comuna.trim() || null,
-  correo: e.correo.trim() || null,
-});
+/** El receptor que se guarda (`receptorAGuardar` de src/negocio/facturacion.ts). */
+export const editableAReceptor = receptorAGuardar;
 
-/** Valida formato de RUT y correo cuando tienen contenido escrito. */
-export function validarReceptorEditable(e: ReceptorEditable): { errorRut: string | null; errorCorreo: string | null } {
-  const rut = e.rut.trim();
-  const correo = e.correo.trim();
-  return {
-    errorRut: rut && !normalizarRut(rut) ? 'Revisa el RUT (ej. 76.543.210-3).' : null,
-    errorCorreo: correo && !correoElectronicoValido(correo) ? 'Revisa el correo (ej. facturas@empresa.cl).' : null,
-  };
-}
+/** Valida formato de RUT y correo cuando tienen contenido escrito (`validarReceptor` de src/negocio/facturacion.ts). */
+export const validarReceptorEditable = validarReceptor;
 
 interface Props {
   valor: ReceptorEditable;

@@ -59,8 +59,13 @@ import cl.puertasneltume.cotizador.nucleo.reglas.numeroCotizacion
 import cl.puertasneltume.cotizador.nucleo.reglas.pesos
 import cl.puertasneltume.cotizador.nucleo.reglas.receptorDesdeCliente
 import cl.puertasneltume.cotizador.nucleo.reglas.receptorTieneContenido
-import cl.puertasneltume.cotizador.cotizar.panel.errorNumeroManual
-import cl.puertasneltume.cotizador.cotizar.panel.numeroEscrito
+import cl.puertasneltume.cotizador.cotizar.operacion.CamposReceptorFacturacion
+import cl.puertasneltume.cotizador.nucleo.reglas.combinarReceptorConRegistro
+import cl.puertasneltume.cotizador.nucleo.reglas.errorNumeroManual
+import cl.puertasneltume.cotizador.nucleo.reglas.numeroEscrito
+import cl.puertasneltume.cotizador.nucleo.reglas.receptorAGuardar
+import cl.puertasneltume.cotizador.nucleo.reglas.serieDe
+import cl.puertasneltume.cotizador.nucleo.reglas.validarReceptor
 import cl.puertasneltume.cotizador.nucleo.modelo.EstadoCotizacion
 import cl.puertasneltume.cotizador.nucleo.reglas.descripcionItem
 import androidx.compose.ui.text.SpanStyle
@@ -78,10 +83,10 @@ import androidx.compose.foundation.selection.toggleable
 
 /** Los diálogos que abre el ViewModel en medio de un flujo. */
 @Composable
-fun DialogosCotizador(vm: CotizadorViewModel, e: EstadoCotizador, admin: Boolean) {
+fun DialogosCotizador(vm: CotizadorViewModel, e: EstadoCotizador, admin: Boolean, sinGuardar: Int = 0) {
     when (val d = e.dialogo) {
         is Dialogo.Confirmacion -> DialogoConfirmacion(d.titulo, d.mensaje, d.aceptar, d.detalles, d.peligro) { vm.responderConfirmacion(d, it) }
-        is Dialogo.Emision -> HojaEmision(d) { d.respuesta.complete(it) }
+        is Dialogo.Emision -> HojaEmision(d, sinGuardar) { d.respuesta.complete(it) }
         is Dialogo.Aprobacion -> HojaAprobacion(d) { d.respuesta.complete(it) }
         is Dialogo.Anulacion -> DialogoAnulacion(d) { d.respuesta.complete(it) }
         null -> {}
@@ -99,8 +104,11 @@ fun DialogoConfirmacion(titulo: String, mensaje: String, aceptar: String, detall
         title = { Text(titulo, style = MaterialTheme.typography.headlineSmall, color = c.tinta) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(mensaje, style = MaterialTheme.typography.bodyMedium, color = c.tintaSuave)
+                // Como en la web, la lista va tras el primer párrafo («Nuevo total…» de precios que cambiaron queda al final).
+                val parrafos = mensaje.split("\n\n")
+                Text(parrafos.first(), style = MaterialTheme.typography.bodyMedium, color = c.tintaSuave)
                 detalles.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall, color = c.tintaSuave) }
+                parrafos.drop(1).forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.tintaSuave) }
             }
         },
         confirmButton = { BotonPrincipal(aceptar, { responder(true) }, peligro = peligro) },
@@ -110,11 +118,11 @@ fun DialogoConfirmacion(titulo: String, mensaje: String, aceptar: String, detall
 
 /**
  * Emitir: lo que verá el cliente (cliente, productos y medidas, total) y, en administración, el número a mano con el
- * último usado y el rango, como `FormEmision` de la web. El botón conserva «Emitir» (lo usa la prueba E2E).
+ * último usado y el rango, como `FormEmision` de la web. Con datos escritos sin guardar en el panel, lo advierte.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HojaEmision(d: Dialogo.Emision, responder: (Int?) -> Unit) {
+private fun HojaEmision(d: Dialogo.Emision, sinGuardar: Int, responder: (Int?) -> Unit) {
     val c = Neltume.colores
     val q = d.q
     val api = LocalContenedor.current.api
@@ -123,7 +131,8 @@ private fun HojaEmision(d: Dialogo.Emision, responder: (Int?) -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(d.numeroManual) { if (d.numeroManual) numeracion = runCatching { api.numeracion() }.getOrNull() }
     val escrito = if (d.numeroManual) numeroEscrito(numero) else ""
-    val fueraDeRango = errorNumeroManual(escrito, numeracion)
+    val fueraDeRango = errorNumeroManual(escrito, serieDe(numeracion, "cotizacion", null))
+        ?: "El número debe ser un entero positivo.".takeIf { escrito.isNotEmpty() && escrito.toIntOrNull() == null }
     val miles = { n: Int -> NumerosCL.agruparMiles(n.toString()) }
     ModalBottomSheet({ responder(CotizadorViewModel.CANCELADO) }, sheetState = rememberModalBottomSheetState(true), containerColor = c.superficie) {
         Column(
@@ -131,6 +140,10 @@ private fun HojaEmision(d: Dialogo.Emision, responder: (Int?) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             TituloSeccion("Emitir la cotización", detalle = "Revisa los datos que verá el cliente antes de generar el documento.")
+            if (sinGuardar > 0) Aviso(
+                "Hay ${if (sinGuardar == 1) "un dato escrito" else "$sinGuardar datos escritos"} sin guardar en el detalle. Ciérralo o guárdalo antes de emitir: el documento solo incluye lo guardado.",
+                tono = TonoAviso.ATENCION,
+            )
             Text(negrita("Cliente: ", q.cliente.nombre?.takeIf { it.isNotBlank() } ?: "Sin nombre"), style = MaterialTheme.typography.bodyMedium, color = c.tinta)
             if (q.montos.lineas.isNotEmpty()) {
                 Rotulo("Productos y medidas")
@@ -180,7 +193,7 @@ private fun HojaEmision(d: Dialogo.Emision, responder: (Int?) -> Unit) {
             } else Text("Se le asignará el siguiente número disponible.", style = MaterialTheme.typography.bodyMedium, color = c.tintaSuave)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 BotonSecundario("Cancelar", { responder(CotizadorViewModel.CANCELADO) }, Modifier.weight(1f))
-                BotonPrincipal("Emitir", {
+                BotonPrincipal("Emitir y generar PDF", {
                     if (fueraDeRango != null) error = fueraDeRango
                     else responder(escrito.toIntOrNull())
                 }, Modifier.weight(1f))
@@ -215,28 +228,21 @@ private fun HojaAprobacion(d: Dialogo.Aprobacion, responder: (DatosAprobacion?) 
     var documento by remember { mutableStateOf(if (receptorTieneContenido(previa?.receptor)) TipoDocumento.FACTURA else previa?.documento) }
     var receptor by remember { mutableStateOf(previa?.receptor?.takeIf { receptorTieneContenido(it) } ?: q?.cliente?.let { receptorDesdeCliente(it) } ?: ReceptorFacturacion()) }
     var errores by remember { mutableStateOf(mapOf<String, String>()) }
-    var tocado by remember { mutableStateOf(false) }
+    var tocoDocumento by remember { mutableStateOf(false) }
+    var tocoReceptor by remember { mutableStateOf(false) }
+    // Precarga desde la ficha del cliente frecuente con ese RUT, sin pisar lo que la persona ya cambió (como la web).
     LaunchedEffect(Unit) {
         val rut = q?.cliente?.rut
-        if (!teniaPrevio && rut != null) runCatching { api.clientePorRut(rut) }.getOrNull()?.let { reg ->
-            if (!tocado) {
-                reg.documentoHabitual?.let { documento = it }
-                val base = reg.receptorFacturacion ?: ReceptorFacturacion(reg.nombre, reg.rut, reg.giro, reg.direccion, reg.comuna, reg.correo)
-                receptor = ReceptorFacturacion(
-                    base.razonSocial ?: q.cliente.nombre, base.rut ?: q.cliente.rut, base.giro ?: q.cliente.giro,
-                    base.direccion ?: q.cliente.direccion, base.comuna ?: q.cliente.comuna, base.correo ?: reg.correo,
-                )
-            }
+        if (!teniaPrevio && !rut.isNullOrBlank()) runCatching { api.clientePorRut(rut) }.getOrNull()?.let { reg ->
+            if (!tocoDocumento) reg.documentoHabitual?.let { documento = it }
+            if (!tocoReceptor) receptor = combinarReceptorConRegistro(q.cliente, reg)
         }
     }
     fun aprobar() {
         val facturacion = when (documento) {
             TipoDocumento.FACTURA -> {
-                val e = mutableMapOf<String, String>()
-                receptor.rut?.takeIf { it.isNotBlank() }?.let { if (normalizarRut(it) == null) e["rut"] = "Revisa el RUT (ej. 76.543.210-3)." }
-                receptor.correo?.takeIf { it.isNotBlank() }?.let { if (!correoValido(it)) e["correo"] = "Revisa el correo (ej. facturas@empresa.cl)." }
-                errores = e
-                if (e.isNotEmpty()) return
+                errores = validarReceptor(receptor)
+                if (errores.isNotEmpty()) return
                 buildJsonObject {
                     put("documento", "factura")
                     put("receptor", Acciones.receptorJson(receptorAGuardar(receptor)))
@@ -276,9 +282,9 @@ private fun HojaAprobacion(d: Dialogo.Aprobacion, responder: (DatosAprobacion?) 
             Divisor()
             Rotulo("Documento para el cliente (opcional)")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ChipFiltro("Aún no sabe", documento == null, { documento = null; tocado = true })
-                ChipFiltro("Boleta", documento == TipoDocumento.BOLETA, { documento = TipoDocumento.BOLETA; tocado = true })
-                ChipFiltro("Factura", documento == TipoDocumento.FACTURA, { documento = TipoDocumento.FACTURA; tocado = true })
+                ChipFiltro("Aún no sabe", documento == null, { documento = null; tocoDocumento = true; errores = emptyMap() })
+                ChipFiltro("Boleta", documento == TipoDocumento.BOLETA, { documento = TipoDocumento.BOLETA; tocoDocumento = true; errores = emptyMap() })
+                ChipFiltro("Factura", documento == TipoDocumento.FACTURA, { documento = TipoDocumento.FACTURA; tocoDocumento = true })
             }
             Text(
                 when (documento) {
@@ -289,10 +295,14 @@ private fun HojaAprobacion(d: Dialogo.Aprobacion, responder: (DatosAprobacion?) 
                 style = MaterialTheme.typography.bodySmall,
                 color = c.apagado,
             )
-            if (documento == TipoDocumento.FACTURA) CamposReceptor(
+            if (documento == TipoDocumento.FACTURA) CamposReceptorFacturacion(
                 receptor, errores,
                 nota = "Comuna y correo son opcionales. Si aún falta algún dato obligatorio (*), podrás completarlo antes de marcarla como facturada.",
-            ) { receptor = it; tocado = true }
+            ) {
+                receptor = it
+                tocoReceptor = true
+                if (errores.isNotEmpty()) errores = validarReceptor(it)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 BotonSecundario("Cancelar", { responder(null) }, Modifier.weight(1f))
                 BotonPrincipal(if (d.vencida) "Registrar aprobación de todos modos" else "Registrar aprobación", ::aprobar, Modifier.weight(1f), icono = cl.puertasneltume.cotizador.diseno.Iconos.Check)
@@ -301,34 +311,14 @@ private fun HojaAprobacion(d: Dialogo.Aprobacion, responder: (DatosAprobacion?) 
     }
 }
 
-/** RUT normalizado («12.345.678-5») y textos recortados al guardar, como `editableAReceptor` de la web. */
-fun receptorAGuardar(r: ReceptorFacturacion) = ReceptorFacturacion(
-    razonSocial = r.razonSocial?.trim()?.ifEmpty { null },
-    rut = r.rut?.let { normalizarRut(it) ?: it.trim().ifEmpty { null } },
-    giro = r.giro?.trim()?.ifEmpty { null },
-    direccion = r.direccion?.trim()?.ifEmpty { null },
-    comuna = r.comuna?.trim()?.ifEmpty { null },
-    correo = r.correo?.trim()?.ifEmpty { null },
-)
-
-/** Datos del receptor de la factura, con los rótulos y la nota de `ReceptorFacturacionCampos` (web). */
+/** Los campos del receptor sin sugerencias de clientes (la ficha del propio cliente), como `permitirAutocompletar={false}`. */
 @Composable
 fun CamposReceptor(
     r: ReceptorFacturacion,
     errores: Map<String, String>,
     nota: String? = "Comuna y correo son opcionales. La factura se emite fuera de esta app.",
     alCambiar: (ReceptorFacturacion) -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Campo(r.razonSocial ?: "", { alCambiar(r.copy(razonSocial = it)) }, "Razón social *", ayuda = "Ej. Constructora Lingue SpA", mayusculas = KeyboardCapitalization.Words, largoMaximo = 300)
-        Campo(r.rut ?: "", { alCambiar(r.copy(rut = it)) }, "RUT *", error = errores["rut"], ayuda = "76.543.210-3", mayusculas = KeyboardCapitalization.Characters, largoMaximo = 20)
-        Campo(r.giro ?: "", { alCambiar(r.copy(giro = it)) }, "Giro *", ayuda = "Ej. Construcción de obras", largoMaximo = 300)
-        Campo(r.direccion ?: "", { alCambiar(r.copy(direccion = it)) }, "Dirección *", ayuda = "Ej. Camino Villarrica Km 4", largoMaximo = 300)
-        Campo(r.comuna ?: "", { alCambiar(r.copy(comuna = it)) }, "Comuna (opcional)", ayuda = "Ej. Pucón", mayusculas = KeyboardCapitalization.Words, largoMaximo = 300)
-        Campo(r.correo ?: "", { alCambiar(r.copy(correo = it)) }, "Correo para factura (opcional)", error = errores["correo"], ayuda = "facturas@empresa.cl", teclado = KeyboardType.Email, largoMaximo = 300)
-        nota?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Neltume.colores.apagado) }
-    }
-}
+) = CamposReceptorFacturacion(r, errores, autocompletar = false, nota = nota, alCambiar = alCambiar)
 
 /** Anular: definitivo; advierte lo pagado (anular no devuelve pagos) y pide marcar que se entiende (`FormAnulacion`). */
 @Composable

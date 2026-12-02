@@ -1,5 +1,5 @@
 import type { Producto } from '../catalogo/tipos';
-import { aCentesimas, conDosDecimales } from './cifras';
+import { aCentesimas, conDosDecimales, leerPorcentaje } from './cifras';
 import { porcentaje, type ReglasComerciales, type TramoDescuento } from './precios';
 
 /**
@@ -31,6 +31,14 @@ export function siguienteTramo(tramos: readonly TramoDescuento[] | undefined, pu
   for (const t of tramos ?? [])
     if (t.desdePuertas > puertas && (!elegido || t.desdePuertas < elegido.desdePuertas)) elegido = t;
   return elegido;
+}
+
+/** Error del descuento general escrito en el panel (0 a `maximo`, hasta dos decimales), o null si sirve. */
+export function errorDescuento(v: string, maximo: number): string | null {
+  const n = leerPorcentaje(v);
+  if (!Number.isFinite(n) || n < 0 || n > maximo) return `El descuento debe estar entre 0 y ${maximo}%.`;
+  if (!conDosDecimales(n)) return 'Usa como máximo dos decimales.';
+  return null;
 }
 
 /** Porcentaje automático de una cotización con `puertas` puertas; nunca pasa del descuento máximo de sus reglas. */

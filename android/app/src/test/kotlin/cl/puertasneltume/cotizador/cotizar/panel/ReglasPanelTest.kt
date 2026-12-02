@@ -1,6 +1,5 @@
 package cl.puertasneltume.cotizador.cotizar.panel
 
-import cl.puertasneltume.cotizador.cotizar.receptorAGuardar
 import cl.puertasneltume.cotizador.nucleo.api.JsonNeltume
 import cl.puertasneltume.cotizador.nucleo.modelo.Cotizacion
 import cl.puertasneltume.cotizador.nucleo.modelo.Detalle
@@ -8,6 +7,14 @@ import cl.puertasneltume.cotizador.nucleo.modelo.EstadoCotizacion
 import cl.puertasneltume.cotizador.nucleo.modelo.Fabrica
 import cl.puertasneltume.cotizador.nucleo.modelo.Numeracion
 import cl.puertasneltume.cotizador.nucleo.modelo.ReceptorFacturacion
+import cl.puertasneltume.cotizador.nucleo.reglas.Serie
+import cl.puertasneltume.cotizador.nucleo.reglas.errorCantidadFlete
+import cl.puertasneltume.cotizador.nucleo.reglas.errorDescuento
+import cl.puertasneltume.cotizador.nucleo.reglas.errorNumeroManual
+import cl.puertasneltume.cotizador.nucleo.reglas.errorNumeroNuevo
+import cl.puertasneltume.cotizador.nucleo.reglas.errorUnitarioFlete
+import cl.puertasneltume.cotizador.nucleo.reglas.receptorAGuardar
+import cl.puertasneltume.cotizador.nucleo.reglas.serieDe
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -30,8 +37,8 @@ class ReglasPanelTest {
         assertNull(errorCantidadFlete("1"))
         assertNull(errorCantidadFlete("10000"))
         assertEquals("La cantidad debe ser un número entero entre 1 y 10.000.", errorCantidadFlete("0"))
-        assertEquals(ERROR_CANTIDAD_FLETE, errorCantidadFlete("10001"))
-        assertEquals(ERROR_CANTIDAD_FLETE, errorCantidadFlete(""))
+        assertEquals("La cantidad debe ser un número entero entre 1 y 10.000.", errorCantidadFlete("10001"))
+        assertEquals("La cantidad debe ser un número entero entre 1 y 10.000.", errorCantidadFlete(""))
     }
 
     @Test fun unitarioDelFleteAdmiteCeroYHastaCienMillones() {
@@ -40,7 +47,7 @@ class ReglasPanelTest {
         assertNull(errorUnitarioFlete("\$15.000"))
         assertNull(errorUnitarioFlete("100.000.000"))
         assertEquals("El flete debe ser un monto entero en pesos, entre \$0 y \$100.000.000.", errorUnitarioFlete("100.000.001"))
-        assertEquals(ERROR_UNITARIO_FLETE, errorUnitarioFlete("12,5"))
+        assertEquals("El flete debe ser un monto entero en pesos, entre \$0 y \$100.000.000.", errorUnitarioFlete("12,5"))
     }
 
     @Test fun modificarUnaEmitidaPorId() {
@@ -113,8 +120,8 @@ class ReglasPanelTest {
 
     @Test fun numeroNuevoConLosMensajesDeLaWeb() {
         val serie = serieDe(numeracion, "cotizacion", null)
-        assertEquals(Serie(323, 1323), serie)
-        assertEquals(Serie(577, 1577), serieDe(numeracion, "nota", Fabrica.PANGUIPULLI))
+        assertEquals(Serie(323, 324, 1323), serie)
+        assertEquals(Serie(577, 578, 1577), serieDe(numeracion, "nota", Fabrica.PANGUIPULLI))
         assertEquals("Escribe el número nuevo.", errorNumeroNuevo("", 323, serie))
         assertEquals("El número debe ser un entero positivo.", errorNumeroNuevo("0", 323, serie))
         assertEquals("El número debe ser un entero positivo.", errorNumeroNuevo("12a", 323, serie))
@@ -125,10 +132,11 @@ class ReglasPanelTest {
     }
 
     @Test fun numeroManualAlEmitir() {
-        assertNull(errorNumeroManual("", numeracion))
-        assertEquals("El N° 300 ya se usó o quedó reservado: elige uno desde el 324.", errorNumeroManual("300", numeracion))
-        assertEquals("El número puede saltar hasta 1.000 sobre el último: elige uno entre el 324 y el 1.323.", errorNumeroManual("2000", numeracion))
-        assertNull(errorNumeroManual("324", numeracion))
+        val serie = serieDe(numeracion, "cotizacion", null)
+        assertNull(errorNumeroManual("", serie))
+        assertEquals("El N° 300 ya se usó o quedó reservado: elige uno desde el 324.", errorNumeroManual("300", serie))
+        assertEquals("El número puede saltar hasta 1.000 sobre el último: elige uno entre el 324 y el 1.323.", errorNumeroManual("2000", serie))
+        assertNull(errorNumeroManual("324", serie))
         assertNull(errorNumeroManual("2000", null))
     }
 
@@ -154,5 +162,14 @@ class ReglasPanelTest {
         assertEquals("76.543.210-3", r.rut)
         assertNull(r.comuna)
         assertEquals("a@b.cl", r.correo)
+    }
+
+    @Test fun datosSinGuardarPorSeccion() {
+        val panel = EstadoPanel()
+        panel.marcarSinGuardar("cliente", 2)
+        panel.marcarSinGuardar("flete", 1)
+        assertEquals(3, panel.camposSinGuardar)
+        panel.marcarSinGuardar("cliente", 0)
+        assertEquals(1, panel.camposSinGuardar)
     }
 }

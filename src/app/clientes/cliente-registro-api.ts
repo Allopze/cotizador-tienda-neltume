@@ -1,11 +1,6 @@
-import type { Cliente } from '@/catalogo/tipos';
 import { rutCompacto } from '@/negocio/cliente';
 import type { ClienteRegistrado } from '@/negocio/cliente-registro';
-import {
-  receptorDesdeCliente,
-  receptorTieneContenido,
-  type ReceptorFacturacion,
-} from '@/negocio/facturacion';
+export { combinarReceptorConRegistro } from '@/negocio/facturacion';
 import { pedirJSON } from '../solicitud';
 
 /**
@@ -22,36 +17,4 @@ export async function buscarRegistroPorRut(
     { signal, cache: 'no-store' },
   );
   return cliente ?? null;
-}
-
-/**
- * Combina los datos propios de la cotización con la ficha registrada encontrada por RUT.
- * Si la ficha tiene un receptor de facturación configurado, respeta sus campos y completa `correo` desde la ficha.
- * Si no tiene receptor específico, precarga desde los datos de la cotización (completados con la ficha) y `correo`.
- */
-export function combinarReceptorConRegistro(
-  clienteCotizacion: Partial<Pick<Cliente, 'nombre' | 'rut' | 'giro' | 'direccion' | 'comuna'>> | null | undefined,
-  registro: ClienteRegistrado,
-): ReceptorFacturacion {
-  const regReceptor = registro.receptorFacturacion;
-  if (receptorTieneContenido(regReceptor)) {
-    return {
-      razonSocial: regReceptor!.razonSocial ?? null,
-      rut: regReceptor!.rut ?? null,
-      giro: regReceptor!.giro ?? null,
-      direccion: regReceptor!.direccion ?? null,
-      comuna: regReceptor!.comuna ?? null,
-      correo: regReceptor!.correo ?? registro.correo ?? null,
-    };
-  }
-  return receptorDesdeCliente(
-    {
-      nombre: clienteCotizacion?.nombre ?? registro.nombre,
-      rut: clienteCotizacion?.rut ?? registro.rut,
-      giro: clienteCotizacion?.giro ?? registro.giro,
-      direccion: clienteCotizacion?.direccion ?? registro.direccion,
-      comuna: clienteCotizacion?.comuna ?? registro.comuna,
-    },
-    registro.correo ?? null,
-  );
 }

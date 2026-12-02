@@ -29,7 +29,8 @@ import cl.puertasneltume.cotizador.diseno.Neltume
 import cl.puertasneltume.cotizador.nucleo.modelo.Cotizacion
 import cl.puertasneltume.cotizador.nucleo.reglas.Limites
 import cl.puertasneltume.cotizador.nucleo.reglas.aCentesimas
-import cl.puertasneltume.cotizador.nucleo.reglas.conDosDecimales
+import cl.puertasneltume.cotizador.nucleo.reglas.descuentoAutomatico
+import cl.puertasneltume.cotizador.nucleo.reglas.errorDescuento
 import cl.puertasneltume.cotizador.nucleo.reglas.contarPuertas
 import cl.puertasneltume.cotizador.nucleo.reglas.descuentoEsManual
 import cl.puertasneltume.cotizador.nucleo.reglas.ivaTexto
@@ -44,14 +45,6 @@ import cl.puertasneltume.cotizador.nucleo.reglas.textoPuertas
 import cl.puertasneltume.cotizador.nucleo.reglas.textoTramo
 import cl.puertasneltume.cotizador.nucleo.reglas.tramoAplicable
 
-/** Error del descuento escrito, el de `Totales` en src/app/panel-totales.tsx. Null si sirve. */
-fun errorDescuento(texto: String, maximo: Double): String? {
-    val n = leerPorcentaje(texto)
-    if (!n.isFinite() || n < 0 || n > maximo) return "El descuento debe estar entre 0 y ${jsTexto(maximo)}%."
-    if (!conDosDecimales(n)) return "Usa como máximo dos decimales."
-    return null
-}
-
 /**
  * Subtotal, descuento, total sin IVA, IVA y total, todos tal como los calcula el servidor (`q.montos`): la app solo
  * suma el flete al subtotal, igual que la web y el PDF. El descuento se edita aquí; su origen (tramo por cantidad o
@@ -63,7 +56,9 @@ fun Totales(q: Cotizacion, editable: Boolean, e: EstadoCotizador, vm: CotizadorV
     val m = q.montos
     val reglas = q.reglas
     val editaDescuento = editable && m.lineas.isNotEmpty()
-    var descuento by remember(q.id, q.actualizada) { mutableStateOf(if (q.descuento > 0) jsTexto(q.descuento).replace('.', ',') else "") }
+    val descuentoGuardado = if (q.descuento > 0) jsTexto(q.descuento).replace('.', ',') else ""
+    var descuento by remember(q.id, q.actualizada) { mutableStateOf(descuentoGuardado) }
+    SinGuardar("descuento", if (editaDescuento && descuento != descuentoGuardado) 1 else 0)
     var error by remember { mutableStateOf<String?>(null) }
     val (ahorro, subtotalOriginal) = resumenDescuentosItems(m)
     val puertas = contarPuertas(m.lineas)
@@ -88,7 +83,7 @@ fun Totales(q: Cotizacion, editable: Boolean, e: EstadoCotizador, vm: CotizadorV
                 val linea = if (manual) "Descuento manual: ${porcentaje(q.descuento)}"
                 else "Descuento por cantidad: ${if (tramo != null) "${textoPuertas(puertas)} → ${porcentaje(q.descuento)}" else "aún no aplica (${textoPuertas(puertas)})"}"
                 val detalle = if (manual) {
-                    val automatico = tramo?.let { minOf(aCentesimas(it.porcentaje), maximo) } ?: 0.0
+                    val automatico = reglas?.let { descuentoAutomatico(it, puertas) } ?: 0.0
                     "Automático: ${if (automatico > 0) porcentaje(automatico) else "sin descuento"} con ${textoPuertas(puertas)}"
                 } else siguienteTramo(tramos, puertas)?.let { "Siguiente tramo: ${textoTramo(it)}" }
                 Text(linea, style = MaterialTheme.typography.bodySmall, color = c.verde)

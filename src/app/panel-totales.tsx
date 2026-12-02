@@ -1,11 +1,12 @@
 'use client';
 import { useSyncExternalStore } from 'react';
 import type { Cotizacion } from '@/negocio/estado';
-import { conDosDecimales, leerPorcentaje } from '@/negocio/cifras';
+import { leerPorcentaje } from '@/negocio/cifras';
 import {
   contarPuertas,
   descuentoAutomatico,
   descuentoEsManual,
+  errorDescuento,
   siguienteTramo,
   textoPuertas,
   textoTramo,
@@ -114,14 +115,7 @@ export function Totales({ actual, editable, guardando, editar }: Props) {
               guardando={guardando === 'descuento'}
               tipo="text"
               sufijo="%"
-              validar={(v) => {
-                const n = leerPorcentaje(v);
-                const maximo = actual?.reglas?.descuentoMaximo ?? REGLAS.descuentoMaximo;
-                if (!Number.isFinite(n) || n < 0 || n > maximo)
-                  return `El descuento debe estar entre 0 y ${maximo}%.`;
-                if (!conDosDecimales(n)) return 'Usa como máximo dos decimales.';
-                return null;
-              }}
+              validar={(v) => errorDescuento(v, actual?.reglas?.descuentoMaximo ?? REGLAS.descuentoMaximo)}
               guardar={(v) => editar({ descuento: Math.round(leerPorcentaje(v) * 100) / 100 }, 'descuento')}
             />
           </div>
