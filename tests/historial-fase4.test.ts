@@ -3,7 +3,8 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { clienteVacio, type Catalogo, type Producto } from '../src/catalogo/tipos';
-import { parametros, partesCsv } from '../src/app/historial';
+import { parametros } from '../src/app/historial';
+import { partesCsv } from '../src/app/formato';
 
 // Historial (Fase 4 del plan): CSV por partes (#28), papelera paginada con búsqueda en el servidor y plazo (#27),
 // filtros por seguimiento comercial, operación y vendedora. Base propia y sesión simulada.

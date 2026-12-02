@@ -53,6 +53,9 @@ import cl.puertasneltume.cotizador.nucleo.reglas.autoria
 import cl.puertasneltume.cotizador.nucleo.reglas.avancePedido
 import cl.puertasneltume.cotizador.nucleo.reglas.estadoPago
 import cl.puertasneltume.cotizador.nucleo.reglas.etiquetaEvento
+import cl.puertasneltume.cotizador.nucleo.reglas.MAX_EXPORTACION
+import cl.puertasneltume.cotizador.nucleo.reglas.ParteCsv
+import cl.puertasneltume.cotizador.nucleo.reglas.partesCsv
 import cl.puertasneltume.cotizador.nucleo.reglas.nombreProducto
 import cl.puertasneltume.cotizador.nucleo.reglas.numeroCotizacion
 import cl.puertasneltume.cotizador.nucleo.reglas.numeroNota
@@ -60,19 +63,6 @@ import cl.puertasneltume.cotizador.nucleo.reglas.pesos
 import cl.puertasneltume.cotizador.nucleo.reglas.plural
 
 // Fila del historial y hoja de actividad, con los mismos datos y textos que `Fila` de historial.tsx y actividad.tsx.
-
-/** Filas por archivo CSV (`MAX_EXPORTACION` de src/servidor/exportar.ts). */
-internal const val MAX_EXPORTACION = 5000
-
-/** Una parte del CSV: «Parte 2: 5.001 a 7.300». */
-data class ParteCsv(val parte: Int, val desde: Int, val hasta: Int)
-
-/** Partes en que se descarga el CSV cuando el listado pasa de [MAX_EXPORTACION] filas; null si cabe en una (`partesCsv`). */
-fun partesCsv(total: Int, porParte: Int = MAX_EXPORTACION): List<ParteCsv>? {
-    val partes = maxOf(1, (total + porParte - 1) / porParte)
-    if (partes < 2) return null
-    return (0 until partes).map { i -> ParteCsv(i + 1, i * porParte + 1, minOf(total, (i + 1) * porParte)) }
-}
 
 /** «Hay 7.300 cotizaciones con estos filtros…»: el mismo texto que la web sobre los botones de las partes. */
 internal fun textoPartes(total: Int, partes: Int) =
@@ -115,12 +105,8 @@ internal fun documentoFila(r: ResumenCotizacion): String? {
 internal fun pagoFila(r: ResumenCotizacion): String? =
     estadoPago(r)?.let { p -> if ((r.pagado ?: 0) > 0) "$p · ${pesos(r.pagado!!)}" else p }
 
-/** «4 sept 2026, 11:07 p. m.»: la fecha de cada evento como `fechaHora` de actividad.tsx (es-CL, 12 horas). */
-internal fun fechaHoraActividad(iso: String): String = runCatching {
-    val f = Fechas.enChile(iso)
-    val hora = if (f.hour % 12 == 0) 12 else f.hour % 12
-    "${Fechas.corta(iso)}, ${String.format(java.util.Locale.ROOT, "%02d:%02d", hora, f.minute)} ${if (f.hour < 12) "a. m." else "p. m."}"
-}.getOrDefault(iso)
+/** «4 sept 2026, 11:07 p. m.»: la fecha de cada evento (`fechaHora` de formato.ts, en el núcleo). */
+internal fun fechaHoraActividad(iso: String): String = Fechas.fechaYHora(iso)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

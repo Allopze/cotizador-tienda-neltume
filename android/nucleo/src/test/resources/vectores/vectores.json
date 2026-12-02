@@ -385,6 +385,179 @@
    "salida": "2026-11-17"
   }
  ],
+ "fechaHora": [
+  {
+   "entrada": [
+    "2026-01-12"
+   ],
+   "salida": "11 ene 2026, 09:00 p. m."
+  },
+  {
+   "entrada": [
+    "2026-09-12T03:00:00.000Z"
+   ],
+   "salida": "12 sept 2026, 12:00 a. m."
+  },
+  {
+   "entrada": [
+    "2026-12-31T23:30:00.000Z"
+   ],
+   "salida": "31 dic 2026, 08:30 p. m."
+  },
+  {
+   "entrada": [
+    "2026-06-01T04:30:00Z"
+   ],
+   "salida": "1 jun 2026, 12:30 a. m."
+  },
+  {
+   "entrada": [
+    "2026-04-05T02:59:00.000Z"
+   ],
+   "salida": "4 abr 2026, 11:59 p. m."
+  },
+  {
+   "entrada": [
+    "2026-11-17T15:45:12.345Z"
+   ],
+   "salida": "17 nov 2026, 12:45 p. m."
+  },
+  {
+   "entrada": [
+    "2026-09-05T03:07:00Z"
+   ],
+   "salida": "4 sept 2026, 11:07 p. m."
+  },
+  {
+   "entrada": [
+    "2026-09-05T04:05:00Z"
+   ],
+   "salida": "5 sept 2026, 12:05 a. m."
+  },
+  {
+   "entrada": [
+    "2026-06-05T16:00:00Z"
+   ],
+   "salida": "5 jun 2026, 12:00 p. m."
+  },
+  {
+   "entrada": [
+    "2026-05-01T12:00:00Z"
+   ],
+   "salida": "1 may 2026, 08:00 a. m."
+  }
+ ],
+ "partesCsv": [
+  {
+   "entrada": [
+    0
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    5000
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    5001
+   ],
+   "salida": [
+    {
+     "parte": 1,
+     "desde": 1,
+     "hasta": 5000
+    },
+    {
+     "parte": 2,
+     "desde": 5001,
+     "hasta": 5001
+    }
+   ]
+  },
+  {
+   "entrada": [
+    12001
+   ],
+   "salida": [
+    {
+     "parte": 1,
+     "desde": 1,
+     "hasta": 5000
+    },
+    {
+     "parte": 2,
+     "desde": 5001,
+     "hasta": 10000
+    },
+    {
+     "parte": 3,
+     "desde": 10001,
+     "hasta": 12001
+    }
+   ]
+  },
+  {
+   "entrada": [
+    7300
+   ],
+   "salida": [
+    {
+     "parte": 1,
+     "desde": 1,
+     "hasta": 5000
+    },
+    {
+     "parte": 2,
+     "desde": 5001,
+     "hasta": 7300
+    }
+   ]
+  },
+  {
+   "entrada": [
+    5,
+    2
+   ],
+   "salida": [
+    {
+     "parte": 1,
+     "desde": 1,
+     "hasta": 2
+    },
+    {
+     "parte": 2,
+     "desde": 3,
+     "hasta": 4
+    },
+    {
+     "parte": 3,
+     "desde": 5,
+     "hasta": 5
+    }
+   ]
+  },
+  {
+   "entrada": [
+    4,
+    2
+   ],
+   "salida": [
+    {
+     "parte": 1,
+     "desde": 1,
+     "hasta": 2
+    },
+    {
+     "parte": 2,
+     "desde": 3,
+     "hasta": 4
+    }
+   ]
+  }
+ ],
  "interpretarCifra": [
   {
    "entrada": [

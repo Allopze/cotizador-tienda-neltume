@@ -136,11 +136,8 @@ internal enum class SeccionAjustes(
 /** Lee una respuesta JSON del servidor con el JSON tolerante de la app. */
 internal fun <T> leer(estrategia: DeserializationStrategy<T>, json: JsonElement): T = JsonNeltume.decodeFromJsonElement(estrategia, json)
 
-/** «14 oct 2026, 09:30 p. m.» en la hora de Chile (`fechaHoraCuenta` de cuentas.ts, es-CL en 12 horas). */
-internal fun fechaHoraCuenta(iso: String): String = runCatching {
-    val z = Fechas.enChile(iso)
-    "${Fechas.corta(iso)}, ${String.format(java.util.Locale.ROOT, "%02d:%02d", if (z.hour % 12 == 0) 12 else z.hour % 12, z.minute)} ${if (z.hour < 12) "a. m." else "p. m."}"
-}.getOrDefault(iso)
+/** «14 oct 2026, 09:30 p. m.» en la hora de Chile (`fechaHoraCuenta` de cuentas.ts, en el núcleo). */
+internal fun fechaHoraCuenta(iso: String): String = Fechas.fechaYHora(iso)
 
 // --- Marco de una sección ---------------------------------------------------------------------------------------
 

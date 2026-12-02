@@ -1,5 +1,6 @@
 package cl.puertasneltume.cotizador.historial
 
+import cl.puertasneltume.cotizador.nucleo.reglas.ParteCsv
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement

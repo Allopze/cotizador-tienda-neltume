@@ -1,5 +1,7 @@
 package cl.puertasneltume.cotizador.historial
 
+import cl.puertasneltume.cotizador.nucleo.reglas.ParteCsv
+import cl.puertasneltume.cotizador.nucleo.reglas.partesCsv
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cl.puertasneltume.cotizador.Contenedor

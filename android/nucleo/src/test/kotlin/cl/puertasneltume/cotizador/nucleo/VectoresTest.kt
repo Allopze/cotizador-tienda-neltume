@@ -20,6 +20,8 @@ import cl.puertasneltume.cotizador.nucleo.reglas.descripcionEditable
 import cl.puertasneltume.cotizador.nucleo.reglas.descripcionGenerada
 import cl.puertasneltume.cotizador.nucleo.reglas.descripcionItem
 import cl.puertasneltume.cotizador.nucleo.reglas.limpiarTermino
+import cl.puertasneltume.cotizador.nucleo.reglas.partesCsv
+import cl.puertasneltume.cotizador.nucleo.reglas.MAX_EXPORTACION
 import cl.puertasneltume.cotizador.nucleo.reglas.categoriaMargen
 import cl.puertasneltume.cotizador.nucleo.reglas.margenProducto
 import cl.puertasneltume.cotizador.nucleo.reglas.textoMargen
@@ -125,6 +127,12 @@ class VectoresTest {
         "fechaCorta" to { a -> txt(Fechas.corta(a[0].texto()!!)) },
         "fechaLarga" to { a -> txt(Fechas.larga(a[0].texto()!!)) },
         "mesAnio" to { a -> txt(Fechas.mesAnio(a[0].texto()!!)) },
+        "fechaHora" to { a -> txt(Fechas.fechaYHora(a[0].texto()!!)) },
+        "partesCsv" to { a ->
+            partesCsv(a[0].entero()!!, a.getOrNull(1)?.entero() ?: MAX_EXPORTACION)?.let { ps ->
+                JsonArray(ps.map { p -> buildJsonObject { put("parte", p.parte); put("desde", p.desde); put("hasta", p.hasta) } })
+            } ?: JsonNull
+        },
         "fechaLocal" to { a -> txt(Fechas.local(a[0].texto()!!)) },
         "interpretarCifra" to { a -> num(interpretarCifra(a[0].texto()!!)) },
         "leerPesos" to { a -> num(leerPesos(a[0].texto()!!)) },

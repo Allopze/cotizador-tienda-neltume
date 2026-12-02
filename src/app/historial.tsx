@@ -12,11 +12,11 @@ import {
 } from '@/negocio/estado';
 import { pesos } from '@/negocio/precios';
 import type { BorradorEnPapelera } from '@/servidor/almacen';
-import { MAX_EXPORTACION, partesExportacion } from '@/servidor/exportar';
+import { MAX_EXPORTACION } from '@/servidor/exportar';
 import type { Listado, Resultado } from './contrato';
 import { EncabezadoPagina } from './encabezado-pagina';
 import { guardarSesion, leerSesion } from './memoria-pantalla';
-import { SIN_CLIENTE, SIN_NUMERO, fechaCorta, limpiarTermino, mesAnio, nombreProducto, plural } from './formato';
+import { SIN_CLIENTE, SIN_NUMERO, fechaCorta, limpiarTermino, mesAnio, nombreProducto, partesCsv, plural } from './formato';
 import {
   ErrorSolicitud,
   codigoDe,
@@ -75,16 +75,7 @@ export function parametros(f: Filtros) {
   return params;
 }
 
-/** Partes en que se descarga el CSV cuando el listado pasa de `MAX_EXPORTACION` filas (null si cabe en una). */
-export function partesCsv(total: number, porParte = MAX_EXPORTACION) {
-  const partes = partesExportacion(total, porParte);
-  if (partes < 2) return null;
-  return Array.from({ length: partes }, (_, i) => ({
-    parte: i + 1,
-    desde: i * porParte + 1,
-    hasta: Math.min(total, (i + 1) * porParte),
-  }));
-}
+export { partesCsv };
 
 /** Listado paginado del servidor con búsqueda diferida; la cotizadora lo recarga tras cada acción. */
 export function useHistorial(alListar: (d: Listado) => void) {

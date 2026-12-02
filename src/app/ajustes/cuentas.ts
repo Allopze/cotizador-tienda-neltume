@@ -1,4 +1,5 @@
 // Textos y reglas de Ajustes → Usuarios, sin React: se prueban en tests/pantalla-cuentas-compartir.test.ts.
+import { fechaHora } from '../formato';
 import type { AccionCuenta } from '@/servidor/auditoria-cuentas';
 
 /** Cómo se lee cada movimiento del registro de cambios. Una acción nueva del servidor obliga a nombrarla aquí. */
@@ -18,15 +19,7 @@ export const textoAccionCuenta = (accion: string) =>
   (ACCIONES_CUENTA as Record<string, string | undefined>)[accion] ?? accion;
 
 /** Fecha y hora de un movimiento en la hora de Chile, como «14 oct 2026, 09:30 p. m.». */
-export const fechaHoraCuenta = (iso: string) =>
-  new Date(iso).toLocaleString('es-CL', {
-    timeZone: 'America/Santiago',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+export const fechaHoraCuenta = fechaHora;
 
 /**
  * ¿Hay que avisar que queda una sola administradora? Cuentan solo las cuentas activas con rol de administración: una

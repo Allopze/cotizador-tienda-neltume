@@ -45,6 +45,19 @@ private val ES_CL = java.util.Locale.forLanguageTag("es-CL")
  * «HUILO HUILO PINO OREGON 0,80 A 0,85 MT X 2,1 MT» → «Huilo Huilo Pino Oregón 0,80 a 0,85 m × 2,1 m». Lo que no
  * viene en mayúsculas (productos agregados a mano) se deja como está.
  */
+/** Filas por archivo CSV (`MAX_EXPORTACION` de src/servidor/exportar.ts). */
+const val MAX_EXPORTACION = 5000
+
+/** Una parte del CSV: «Parte 2: 5.001 a 7.300». */
+data class ParteCsv(val parte: Int, val desde: Int, val hasta: Int)
+
+/** Partes en que se descarga el CSV cuando el listado pasa de [MAX_EXPORTACION] filas; null si cabe en una (`partesCsv` de formato.ts). */
+fun partesCsv(total: Int, porParte: Int = MAX_EXPORTACION): List<ParteCsv>? {
+    val partes = maxOf(1, (total + porParte - 1) / porParte)
+    if (partes < 2) return null
+    return (0 until partes).map { i -> ParteCsv(i + 1, i * porParte + 1, minOf(total, (i + 1) * porParte)) }
+}
+
 private val PREFIJO_NUMERO = Regex("^(?:n[°º]|nro\\.?(?=\\s*\\d)|n(?=\\s*\\d))\\s*", RegexOption.IGNORE_CASE)
 
 /** Término de búsqueda del historial (formato.ts): «N° 323», «nº323», «nro. 323» o «n 323» buscan el número; «Nuñez» queda intacto. */

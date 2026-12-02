@@ -3,16 +3,8 @@ import { useEffect, useState } from 'react';
 import { etiquetaEvento, type EventoCotizacion } from '@/negocio/estado';
 import type { Detalle } from './contrato';
 import { esSilencioso, mensajeDe, pedirJSON } from './solicitud';
+import { fechaHora } from './formato';
 
-const fechaHora = (iso: string) =>
-  new Date(iso).toLocaleString('es-CL', {
-    timeZone: 'America/Santiago',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
 
 /** Registro de actividad: se carga al abrirlo y se relee cuando cambia la versión de la cotización. */
 export function Actividad({ id, version }: { id: string; version: string }) {
