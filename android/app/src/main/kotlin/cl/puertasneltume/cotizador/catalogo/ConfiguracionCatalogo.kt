@@ -403,7 +403,7 @@ internal class ConfiguracionViewModel(private val c: Contenedor) : ViewModel() {
 internal fun SeccionConfiguracion(s: SeccionCatalogo, volver: () -> Unit) {
     val vm = vm { ConfiguracionViewModel(it) }
     val alVolver = GuardiaSalida(vm.sucio, volver)
-    MarcoPantalla(s.titulo, alVolver = alVolver, subtitulo = "Catálogo") {
+    MarcoPantalla(s.encabezado, alVolver = alVolver, subtitulo = "Catálogo") {
         ConMargenLateral { lado ->
             val filas = vm.filas
             val base = vm.base
@@ -836,7 +836,7 @@ private fun CampoPalabras(
                     Row(Modifier.fillMaxWidth().padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                             if (texto.isEmpty()) Text(
-                                if (valores.isNotEmpty()) "+ otra" else "Escribe una palabra",
+                                if (valores.isNotEmpty()) "+ otra" else "Escribe y presiona Enter",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = c.apagado,
                             )

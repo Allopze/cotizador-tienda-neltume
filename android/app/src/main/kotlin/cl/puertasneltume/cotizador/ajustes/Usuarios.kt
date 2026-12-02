@@ -355,7 +355,7 @@ internal fun SeccionUsuarios() {
         vm.error?.let { ErrorCarga(it, vm::cargar) }
         when {
             usuarios == null -> if (vm.error == null) Cargando("Cargando cuentas…")
-            usuarios.isEmpty() -> EstadoVacio(Iconos.Clientes, "No hay cuentas.", "Crea la primera desde «Nueva cuenta».")
+            usuarios.isEmpty() -> EstadoVacio(Iconos.Clientes, "No hay cuentas.", "")
             else -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 usuarios.forEach { u ->
                     TarjetaUsuario(
@@ -450,8 +450,6 @@ private fun TarjetaUsuario(
             if (!(propia && u.activo)) {
                 BotonTexto(
                     when {
-                        cambiandoEstado && u.activo -> "Desactivando…"
-                        cambiandoEstado -> "Activando…"
                         u.activo -> "Desactivar"
                         else -> "Activar"
                     },
@@ -475,7 +473,7 @@ private fun FilaCambio(cambio: CambioCuenta) {
             Text(fechaHoraCuenta(cambio.fecha), style = MaterialTheme.typography.labelSmall, color = c.apagado)
         }
         if (!cambio.objetivo.isNullOrBlank()) Text(cambio.objetivo, style = MaterialTheme.typography.bodySmall, color = c.tintaSuave)
-        Text("Por ${cambio.actor ?: "—"}", style = MaterialTheme.typography.bodySmall, color = c.apagado)
+        Text(cambio.actor ?: "—", style = MaterialTheme.typography.bodySmall, color = c.apagado)
     }
 }
 
@@ -533,7 +531,7 @@ private fun HojaEdicion(vm: UsuariosVM, u: Usuario, avisos: Avisos) {
         f.errores[null]?.let { TextoError(it) }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             BotonSecundario("Cancelar", vm::cerrarEdicion, Modifier.weight(1f), habilitado = !ocupado)
-            BotonPrincipal(if (ocupado) "Guardando…" else "Guardar", { vm.guardarEdicion(avisos) }, Modifier.weight(1f), cargando = ocupado)
+            BotonPrincipal("Guardar", { vm.guardarEdicion(avisos) }, Modifier.weight(1f), cargando = ocupado)
         }
     }
 }
@@ -577,7 +575,7 @@ private fun HojaClave(vm: UsuariosVM, u: Usuario, avisos: Avisos) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             BotonSecundario("Cancelar", vm::cerrarClave, Modifier.weight(1f), habilitado = !ocupado)
             BotonPrincipal(
-                if (ocupado) "Guardando…" else "Guardar contraseña",
+                "Guardar contraseña",
                 { vm.restablecer(avisos) },
                 Modifier.weight(1.4f),
                 habilitado = f["clave"].isNotEmpty(),

@@ -329,7 +329,7 @@ internal fun SeccionGestion(s: SeccionCatalogo, volver: () -> Unit) {
     val navegador = LocalNavegador.current
     var editando by remember { mutableStateOf<ProductoGestion?>(null) }
     var eliminar by remember { mutableStateOf<ProductoGestion?>(null) }
-    MarcoPantalla(s.titulo, alVolver = volver, subtitulo = "Catálogo") {
+    MarcoPantalla(s.encabezado, alVolver = volver, subtitulo = "Catálogo") {
         ConMargenLateral { lado ->
             val productos = vm.productos
             val error = vm.error
@@ -442,7 +442,7 @@ private fun FilaGestion(p: ProductoGestion, habilitado: Boolean, editar: () -> U
             Spacer(Modifier.width(8.dp))
             Column(horizontalAlignment = Alignment.End) {
                 Text(pesos(p.precioNeto), style = MaterialTheme.typography.titleSmall, color = c.tinta)
-                Text("costo sin IVA", style = MaterialTheme.typography.labelSmall, color = c.apagado)
+                Text("Costo de fábrica sin IVA", style = MaterialTheme.typography.labelSmall, color = c.apagado)
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -458,7 +458,7 @@ private fun FilaEliminado(p: ProductoGestion, ocupado: String?, restaurar: () ->
     val c = Neltume.colores
     Tarjeta(null) {
         Text(nombreProducto(p.descripcion), style = MaterialTheme.typography.titleSmall, color = c.tinta)
-        Text("${p.medidaTexto} · ${pesos(p.precioNeto)} costo sin IVA", style = MaterialTheme.typography.bodySmall, color = c.tintaSuave)
+        Text("${p.medidaTexto} · Costo de fábrica sin IVA: ${pesos(p.precioNeto)}", style = MaterialTheme.typography.bodySmall, color = c.tintaSuave)
         Text(
             buildString {
                 append(p.codigo)

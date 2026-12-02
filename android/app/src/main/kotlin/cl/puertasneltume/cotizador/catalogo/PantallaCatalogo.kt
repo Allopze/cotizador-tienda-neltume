@@ -146,7 +146,7 @@ fun PantallaSeccionCatalogo(seccion: String) {
 private fun SeccionConsultar(s: SeccionCatalogo, volver: () -> Unit) {
     val navegador = LocalNavegador.current
     val consulta = vm { ConsultaViewModel(it) }
-    MarcoPantalla(s.titulo, alVolver = volver, subtitulo = "Catálogo") {
+    MarcoPantalla(s.encabezado, alVolver = volver, subtitulo = "Catálogo") {
         ConMargenLateral { lado ->
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp), verticalArrangement = Arrangement.Top) {
                 contenidoConsulta(consulta, lado) { navegador.agregarProducto(it.codigo) }

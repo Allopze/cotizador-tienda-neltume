@@ -136,10 +136,10 @@ internal enum class SeccionAjustes(
 /** Lee una respuesta JSON del servidor con el JSON tolerante de la app. */
 internal fun <T> leer(estrategia: DeserializationStrategy<T>, json: JsonElement): T = JsonNeltume.decodeFromJsonElement(estrategia, json)
 
-/** «14 oct 2026, 21:30» en la hora de Chile (`fechaHoraCuenta` de cuentas.ts). */
+/** «14 oct 2026, 09:30 p. m.» en la hora de Chile (`fechaHoraCuenta` de cuentas.ts, es-CL en 12 horas). */
 internal fun fechaHoraCuenta(iso: String): String = runCatching {
     val z = Fechas.enChile(iso)
-    "${Fechas.corta(iso)}, ${"%02d:%02d".format(z.hour, z.minute)}"
+    "${Fechas.corta(iso)}, ${String.format(java.util.Locale.ROOT, "%02d:%02d", if (z.hour % 12 == 0) 12 else z.hour % 12, z.minute)} ${if (z.hour < 12) "a. m." else "p. m."}"
 }.getOrDefault(iso)
 
 // --- Marco de una sección ---------------------------------------------------------------------------------------
@@ -229,7 +229,7 @@ internal fun BarraGuardar(
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    BotonSecundario("Descartar", alDescartar, Modifier.weight(1f), habilitado = sucio && !ocupado)
+                    BotonSecundario("Descartar cambios", alDescartar, Modifier.weight(1f), habilitado = sucio && !ocupado)
                     BotonPrincipal(if (ocupado) "Guardando…" else etiqueta, alGuardar, Modifier.weight(1f), habilitado = sucio, cargando = ocupado)
                 }
             }
@@ -341,7 +341,7 @@ internal fun Nota(texto: String, modifier: Modifier = Modifier, color: androidx.
 /** Aviso de solo lectura para quien no administra (`SinPermiso`): los campos desactivados solos no explican por qué. */
 @Composable
 internal fun SinPermiso(texto: String = "Solo quien administra el cotizador puede cambiar estos datos.") {
-    Aviso(texto, tono = TonoAviso.INFO, titulo = "Solo lectura")
+    Aviso(texto, tono = TonoAviso.INFO)
 }
 
 @Composable
