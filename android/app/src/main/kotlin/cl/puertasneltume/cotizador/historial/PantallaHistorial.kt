@@ -1,5 +1,6 @@
 package cl.puertasneltume.cotizador.historial
 
+import cl.puertasneltume.cotizador.nucleo.modelo.EstadoCotizacion
 import cl.puertasneltume.cotizador.nucleo.reglas.ParteCsv
 import android.content.Intent
 import androidx.compose.foundation.background
@@ -180,7 +181,7 @@ fun PantallaHistorial() {
                                     navegador.ir(cl.puertasneltume.cotizador.navegacion.Seccion.COTIZAR)
                                 },
                                 verActividad = { actividad = r },
-                                verPdf = r.pdf?.let { pdf -> { navegador.empujar(Ruta.Documento(pdf, "Cotización ${numeroCotizacion(r.numero)}", true)) } },
+                                verPdf = r.pdf?.let { pdf -> { navegador.empujar(Ruta.Documento(pdf, "Cotización ${numeroCotizacion(r.numero)}", r.estado == EstadoCotizacion.EMITIDA || r.estado == EstadoCotizacion.APROBADA)) } },
                             )
                         }
                     }
