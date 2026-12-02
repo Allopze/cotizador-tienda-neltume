@@ -25,8 +25,6 @@ import cl.puertasneltume.cotizador.cotizar.CamposLogistica
 import cl.puertasneltume.cotizador.cotizar.ListaTransportistas
 import cl.puertasneltume.cotizador.cotizar.operacion.CamposReceptorFacturacion
 import cl.puertasneltume.cotizador.cotizar.operacion.estadoFacturacion
-import cl.puertasneltume.cotizador.cotizar.operacion.receptorLimpio
-import cl.puertasneltume.cotizador.cotizar.operacion.validarReceptor
 import cl.puertasneltume.cotizador.cotizar.tituloDocumento
 import cl.puertasneltume.cotizador.diseno.Aviso
 import cl.puertasneltume.cotizador.diseno.BotonPrincipal
@@ -48,6 +46,8 @@ import cl.puertasneltume.cotizador.nucleo.modelo.ReceptorFacturacion
 import cl.puertasneltume.cotizador.nucleo.modelo.TipoDocumento
 import cl.puertasneltume.cotizador.nucleo.reglas.Fechas
 import cl.puertasneltume.cotizador.nucleo.reglas.despachoEditable
+import cl.puertasneltume.cotizador.nucleo.reglas.receptorAGuardar
+import cl.puertasneltume.cotizador.nucleo.reglas.validarReceptor
 
 // Bloques de la ficha de un pedido en Despachos. Cada acción va con la versión de la fila y, al terminar, se relee
 // solo esa fila; los errores del servidor se muestran tal cual.
@@ -133,7 +133,7 @@ internal fun FichaFacturacion(f: FilaDespacho, ocupado: Boolean, vm: DespachosVi
                 val validacion = if (documento == TipoDocumento.FACTURA) validarReceptor(receptor) else emptyMap()
                 errores = validacion
                 if (validacion.isEmpty()) vm.accion({
-                    Acciones.datosFacturacion(it.id, it.actualizada, documento, if (documento == TipoDocumento.FACTURA) receptorLimpio(receptor) else null)
+                    Acciones.datosFacturacion(it.id, it.actualizada, documento, if (documento == TipoDocumento.FACTURA) receptorAGuardar(receptor) else null)
                 }, avisar)
             }, Modifier.fillMaxWidth(), habilitado = estado.cambios && !ocupado)
         }

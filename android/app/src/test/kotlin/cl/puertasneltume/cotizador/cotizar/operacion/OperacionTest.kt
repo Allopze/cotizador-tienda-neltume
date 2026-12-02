@@ -13,6 +13,10 @@ import cl.puertasneltume.cotizador.nucleo.modelo.ReceptorFacturacion
 import cl.puertasneltume.cotizador.nucleo.modelo.TipoDocumento
 import cl.puertasneltume.cotizador.nucleo.reglas.Fechas
 import cl.puertasneltume.cotizador.nucleo.reglas.Limites
+import cl.puertasneltume.cotizador.nucleo.reglas.combinarReceptorConRegistro
+import cl.puertasneltume.cotizador.nucleo.reglas.receptorAGuardar
+import cl.puertasneltume.cotizador.nucleo.reglas.receptorDesdeSugerencia
+import cl.puertasneltume.cotizador.nucleo.reglas.validarReceptor
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -85,7 +89,7 @@ class OperacionTest {
         assertEquals("Revisa el RUT (ej. 76.543.210-3).", errores["rut"])
         assertEquals("Revisa el correo (ej. facturas@empresa.cl).", errores["correo"])
         assertTrue(validarReceptor(completo).isEmpty())
-        assertEquals("76.543.210-3", receptorLimpio(completo.copy(rut = "76543210-3")).rut)
+        assertEquals("76.543.210-3", receptorAGuardar(completo.copy(rut = "76543210-3")).rut)
     }
 
     @Test fun precargaDesdeElRegistro() {

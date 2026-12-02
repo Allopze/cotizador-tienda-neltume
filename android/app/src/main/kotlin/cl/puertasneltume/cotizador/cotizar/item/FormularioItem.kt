@@ -85,6 +85,17 @@ fun camposIniciales(q: Cotizacion, i: Int): CamposItem {
 }
 
 /**
+ * Cuántos campos del detalle difieren de lo guardado (`camposSueltos` de la web): el diálogo de emitir avisa que hay
+ * datos escritos sin guardar.
+ */
+fun camposSinGuardar(base: CamposItem, f: CamposItem): Int = listOf(
+    base.cantidad to f.cantidad, base.modelo to f.modelo, base.madera to f.madera, base.ancho to f.ancho,
+    base.alto to f.alto, base.medida to f.medida, base.descripcion to f.descripcion, base.observaciones to f.observaciones,
+    base.precio to f.precio, base.costo to f.costo, base.ganancia to f.ganancia, base.descValor to f.descValor,
+).count { (a, b) -> a.trim() != b.trim() } +
+    listOf(base.tipo != f.tipo, base.descTipo != f.descTipo, base.familiaEspecial != f.familiaEspecial).count { it }
+
+/**
  * Lo que llega del servidor mientras el detalle está abierto (una conversión, «Agregar como observación», otra
  * vendedora): pasa a los campos que la persona no tocó; lo que escribió se conserva.
  */

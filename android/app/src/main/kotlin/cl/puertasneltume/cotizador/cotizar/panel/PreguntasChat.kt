@@ -78,12 +78,14 @@ internal fun PreguntasChat(
     editable: Boolean,
     guardando: String?,
     altaGuardada: (PreguntaPendiente) -> Unit = {},
+    // Antes de `responder`, que es la lambda final: las llamadas de Chat.kt siguen igual.
+    encabezado: Boolean = true,
     responder: (PreguntaPendiente, Any) -> Unit,
 ) {
     val c = Neltume.colores
     var altaAbierta by rememberSaveable { mutableStateOf<String?>(null) }
     Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text(
+        if (encabezado) Text(
             "Faltan datos en ${plural(q.incompletos.size, "producto")}. Elige una opción o escríbelo en tu próximo mensaje.",
             style = MaterialTheme.typography.bodySmall,
             color = c.apagado,

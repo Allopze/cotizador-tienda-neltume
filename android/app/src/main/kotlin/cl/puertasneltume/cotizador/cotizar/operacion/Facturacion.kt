@@ -50,9 +50,13 @@ import cl.puertasneltume.cotizador.nucleo.reglas.Fechas
 import cl.puertasneltume.cotizador.nucleo.reglas.etiquetaFacturacion
 import cl.puertasneltume.cotizador.nucleo.reglas.faltanDatosFactura
 import cl.puertasneltume.cotizador.nucleo.reglas.rangoFechaOperacion
+import cl.puertasneltume.cotizador.nucleo.reglas.combinarReceptorConRegistro
+import cl.puertasneltume.cotizador.nucleo.reglas.mismosReceptores
+import cl.puertasneltume.cotizador.nucleo.reglas.receptorAGuardar
 import cl.puertasneltume.cotizador.nucleo.reglas.receptorDesdeCliente
 import cl.puertasneltume.cotizador.nucleo.reglas.receptorTieneContenido
 import cl.puertasneltume.cotizador.nucleo.reglas.textoCopiarFactura
+import cl.puertasneltume.cotizador.nucleo.reglas.validarReceptor
 import kotlinx.coroutines.launch
 
 /** Rótulo del documento: «Factura» o «Boleta». */
@@ -77,7 +81,7 @@ internal fun estadoFacturacion(
     receptor: ReceptorFacturacion,
     tipo: TipoDocumento,
 ): EstadoFacturacion {
-    val borrador = receptorLimpio(receptor)
+    val borrador = receptorAGuardar(receptor)
     val factura = documento == TipoDocumento.FACTURA
     val cambios = guardadoDocumento != documento ||
         (if (factura) !mismosReceptores(guardado, borrador) else receptorTieneContenido(guardado))
@@ -223,12 +227,12 @@ private fun Pendiente(
                 val validacion = if (documento == TipoDocumento.FACTURA) validarReceptor(receptor) else emptyMap()
                 errores = validacion
                 if (validacion.isEmpty()) vm.flujo({
-                    Acciones.datosFacturacion(it.id, it.actualizada, documento, if (documento == TipoDocumento.FACTURA) receptorLimpio(receptor) else null)
+                    Acciones.datosFacturacion(it.id, it.actualizada, documento, if (documento == TipoDocumento.FACTURA) receptorAGuardar(receptor) else null)
                 })
             }
             if (e.cambios) BotonPrincipal("Guardar datos de facturación", guardar, habilitado = !ocupado)
             else BotonSecundario("Guardar datos de facturación", guardar, habilitado = false)
-            if (e.copiable) BotonTexto("Copiar datos para facturar", { copiarDatos(receptorLimpio(receptor)) }, icono = Iconos.Copiar, habilitado = !ocupado)
+            if (e.copiable) BotonTexto("Copiar datos para facturar", { copiarDatos(receptorAGuardar(receptor)) }, icono = Iconos.Copiar, habilitado = !ocupado)
             if (e.cambios) Text("Cambios sin guardar", style = MaterialTheme.typography.bodySmall, color = c.ambarTexto)
         }
         Divisor()

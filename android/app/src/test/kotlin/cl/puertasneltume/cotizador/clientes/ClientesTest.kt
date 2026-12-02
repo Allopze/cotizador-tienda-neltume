@@ -1,5 +1,6 @@
 package cl.puertasneltume.cotizador.clientes
 
+import cl.puertasneltume.cotizador.nucleo.reglas.receptorAGuardar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,7 +57,7 @@ class ClientesTest {
         assertEquals(emptyMap(), erroresReceptor(ReceptorFacturacion(rut = " ", correo = "")))
         assertEquals(
             ReceptorFacturacion("Lingue", "76.543.210-3", null, null, null, "a@b.cl"),
-            receptorLimpio(ReceptorFacturacion(" Lingue ", "765432103", " ", null, "", " a@b.cl ")),
+            receptorAGuardar(ReceptorFacturacion(" Lingue ", "765432103", " ", null, "", " a@b.cl ")),
         )
     }
 

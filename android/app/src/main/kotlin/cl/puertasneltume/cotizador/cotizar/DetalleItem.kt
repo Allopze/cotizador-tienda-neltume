@@ -34,7 +34,10 @@ import cl.puertasneltume.cotizador.cotizar.item.BloqueConvertir
 import cl.puertasneltume.cotizador.cotizar.item.BloqueCotizarEspecial
 import cl.puertasneltume.cotizador.cotizar.item.BloqueDescuento
 import cl.puertasneltume.cotizador.cotizar.item.BotonVolverGanancia
+import cl.puertasneltume.cotizador.cotizar.item.PreguntasDelItem
 import cl.puertasneltume.cotizador.cotizar.item.camposIniciales
+import cl.puertasneltume.cotizador.cotizar.item.camposSinGuardar
+import cl.puertasneltume.cotizador.cotizar.panel.SinGuardar
 import cl.puertasneltume.cotizador.cotizar.item.guardarAhora
 import cl.puertasneltume.cotizador.cotizar.item.prepararCambios
 import cl.puertasneltume.cotizador.cotizar.item.puedeCotizarEspecial
@@ -92,6 +95,8 @@ fun HojaDetalleItem(q: Cotizacion, v: VistaItem, editable: Boolean, corregible: 
     }
     var errores by remember { mutableStateOf(mapOf<String, String>()) }
     var guardando by remember { mutableStateOf(false) }
+    // Lo escrito sin guardar cuenta en el aviso del diálogo de emitir, como en la web.
+    SinGuardar("item.$i", camposSinGuardar(base, f))
 
     fun guardar() {
         val p = prepararCambios(q, i, base, f, soloPedido, ocultarCostos)
@@ -119,6 +124,7 @@ fun HojaDetalleItem(q: Cotizacion, v: VistaItem, editable: Boolean, corregible: 
                 tono = TonoAviso.ATENCION,
             )
             if (!puedeEditar) Aviso("Esta cotización no admite cambios en sus ítems.")
+            PreguntasDelItem(q, i, editable, vm)
             AvisoRectificar(q, i, puedeEditar, vm)
             Column {
                 Text("Datos del producto", style = MaterialTheme.typography.titleSmall, color = c.tinta)
@@ -142,7 +148,7 @@ fun HojaDetalleItem(q: Cotizacion, v: VistaItem, editable: Boolean, corregible: 
                     Campo(f.alto, { f = f.copy(alto = it) }, "Largo", Modifier.weight(1f), error = errores["alto"], teclado = KeyboardType.Decimal, sufijo = "m", habilitado = puedeEditar, ayuda = "Hasta 6 m")
                 }
                 if (esPuerta) Column {
-                    Rotulo("La medida es de")
+                    Rotulo("La medida corresponde a")
                     Spacer(Modifier.height(6.dp))
                     HojaVano(f.tipo, puedeEditar) { f = f.copy(tipo = it) }
                 }
