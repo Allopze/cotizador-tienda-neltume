@@ -259,6 +259,11 @@ const cotizacionBaseSchema = z.looseObject({
       // Opcionales: un despacho guardado antes de tenerlos no los trae. Sin declararlos, la papelera los perdía.
       destino: z.string().nullable().optional(),
       valor: z.number().int().nonnegative().nullable().optional(),
+      // Logística de Despachos (v32).
+      fechaProgramada: z.iso.date().nullable().optional(),
+      guia: z.string().max(30).nullable().optional(),
+      seguimiento: z.string().max(60).nullable().optional(),
+      fechaSalida: z.string().nullable().optional(),
     })
     .nullable()
     .optional(),

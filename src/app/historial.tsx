@@ -2,7 +2,6 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  numeroNota,
   etiquetaComercial,
   etiquetaEstado,
   etiquetaOperativo,
@@ -13,11 +12,11 @@ import {
 } from '@/negocio/estado';
 import { pesos } from '@/negocio/precios';
 import type { BorradorEnPapelera } from '@/servidor/almacen';
-import { MAX_EXPORTACION, partesExportacion } from '@/servidor/exportar';
+import { MAX_EXPORTACION } from '@/servidor/exportar';
 import type { Listado, Resultado } from './contrato';
 import { EncabezadoPagina } from './encabezado-pagina';
 import { guardarSesion, leerSesion } from './memoria-pantalla';
-import { SIN_CLIENTE, SIN_NUMERO, estadoPago, fechaCorta, mesAnio, nombreProducto, plural } from './formato';
+import { SIN_CLIENTE, SIN_NUMERO, fechaCorta, limpiarTermino, mesAnio, nombreProducto, partesCsv, plural } from './formato';
 import {
   ErrorSolicitud,
   codigoDe,
@@ -27,8 +26,7 @@ import {
   pedirArchivo,
   pedirJSON,
 } from './solicitud';
-import { Actividad } from './actividad';
-import { PasosMini } from './linea-pasos';
+import { FilaHistorial } from './historial/fila-historial';
 
 /** Un estado, o una vista: las que vencen pronto, con saldo, por facturar o la papelera de borradores. */
 type Filtro = 'todas' | EstadoCotizacion | 'vencen' | 'saldo' | 'por_facturar' | 'papelera';
@@ -59,8 +57,6 @@ export interface Filtros {
   vendedora?: string;
 }
 const SIN_FILTROS: Filtros = { q: '', estado: 'todas', desde: '', hasta: '', comercial: '', operativo: '', vendedora: '' };
-// «N° 323», «nº323», «nro. 323» o «n 323» buscan el número; «Nuñez» queda intacto.
-const limpiarTermino = (s: string) => s.trim().replace(/^(?:n[°º]|nro\.?(?=\s*\d)|n(?=\s*\d))\s*/i, '');
 
 /** Filtros del listado como parámetros de /api/accion (los comparte la exportación). La papelera se lista aparte. */
 export function parametros(f: Filtros) {
@@ -79,16 +75,7 @@ export function parametros(f: Filtros) {
   return params;
 }
 
-/** Partes en que se descarga el CSV cuando el listado pasa de `MAX_EXPORTACION` filas (null si cabe en una). */
-export function partesCsv(total: number, porParte = MAX_EXPORTACION) {
-  const partes = partesExportacion(total, porParte);
-  if (partes < 2) return null;
-  return Array.from({ length: partes }, (_, i) => ({
-    parte: i + 1,
-    desde: i * porParte + 1,
-    hasta: Math.min(total, (i + 1) * porParte),
-  }));
-}
+export { partesCsv };
 
 /** Listado paginado del servidor con búsqueda diferida; la cotizadora lo recarga tras cada acción. */
 export function useHistorial(alListar: (d: Listado) => void) {
@@ -445,7 +432,7 @@ export function Historial({ historial, actualId, duplicar, duplicando }: Props) 
                 <h2>{titulo}</h2>
                 <ul className="history-list">
                   {qs.map((q) => (
-                    <Fila
+                    <FilaHistorial
                       key={q.id}
                       q={q}
                       actual={actualId === q.id}
@@ -667,94 +654,5 @@ function Papelera({ q }: { q: string }) {
         </div>
       )}
     </>
-  );
-}
-
-function Fila({
-  q,
-  actual,
-  duplicar,
-  duplicando,
-}: {
-  q: ResumenCotizacion;
-  actual: boolean;
-  duplicar: (id: string) => void;
-  duplicando: string | null;
-}) {
-  const autor = q.anuladaPor ?? q.aprobadaPor ?? q.emitidaPor ?? q.creadaPor;
-  const vencida = q.vencida && q.estado === 'emitida';
-  const pago = estadoPago(q);
-  return (
-    <li>
-      {/* Enlace y no botón: abre la cotización en el cotizador (también en otra pestaña). */}
-      <Link
-        href={`/?cotizacion=${encodeURIComponent(q.id)}`}
-        scroll={false}
-        className="history-fila"
-        aria-current={actual ? 'true' : undefined}
-      >
-        <span className="history-number">
-          {q.numero ? `N° ${q.numero}` : <span className="muted">{SIN_NUMERO}</span>}
-          {q.origen ? <small>Revisión de N° {q.origen}</small> : null}
-          {q.reemplazadaPor ? <small>Reemplazada por N° {q.reemplazadaPor}</small> : null}
-        </span>
-        <span className="history-client">
-          {q.cliente.nombre || SIN_CLIENTE}
-          <small>{[q.cliente.comuna || 'Sin comuna', q.cliente.proyecto].filter(Boolean).join(' · ')}</small>
-          {q.productos && <small className="history-productos">{nombreProducto(q.productos)}</small>}
-        </span>
-        <span className="history-meta">
-          {fechaCorta(q.fecha)}
-          <small>
-            {plural(q.items, 'ítem')}
-            {q.pendientes ? ` · ${plural(q.pendientes, 'pendiente')}` : ''}
-            {q.notas.length
-              ? ` · ${q.notas.length > 1 ? 'Notas' : 'Nota'} ${q.notas.map((n) => `${numeroNota(n)}${n.anulada ? ' (anulada)' : ''}`).join(', ')}`
-              : ''}
-          </small>
-          <small className="sr-only">Actualizada {fechaCorta(q.actualizada)}</small>
-          {autor && <small className="sr-only">por {autor}</small>}
-        </span>
-        <span className="history-estado">
-          <span className={`status ${q.estado}`}>{etiquetaEstado[q.estado]}</span>
-          {vencida && <span className="status vencida">Vencida</span>}
-          {q.estado === 'aprobada' && (q.facturacion?.documento ?? q.facturacion?.tipo) && (
-            <span className="status facturacion-doc">
-              {(q.facturacion?.documento ?? q.facturacion?.tipo) === 'factura' ? 'Factura' : 'Boleta'}
-            </span>
-          )}
-          {(q.estado === 'borrador' || q.estado === 'emitida' || q.estado === 'aprobada') && (
-            <PasosMini
-              datos={{
-                estado: q.estado,
-                operacion: q.estadoOperativo ?? 'sin_pedido',
-                notas: q.notas.filter((n) => !n.anulada).length,
-                pagado: q.pagado ?? 0,
-                total: q.total,
-                facturada: q.facturacion?.estado === 'facturada',
-              }}
-            />
-          )}
-          {/* El texto de cada fase sigue en la fila para el lector de pantalla; a la vista va la mini-barra. */}
-          <small className="sr-only">
-            {etiquetaComercial[q.estadoComercial ?? (q.estado === 'emitida' ? 'enviada' : 'pendiente')]}
-            {q.notas.length > 0 ? ` · ${etiquetaOperativo[q.estadoOperativo ?? 'pedido_generado']}` : ''}
-          </small>
-          {pago && <small>{pago}{q.pagado ? ` · ${pesos(q.pagado)}` : ''}</small>}
-        </span>
-        <strong>{pesos(q.total)}</strong>
-        <span aria-hidden>›</span>
-      </Link>
-      <button
-        type="button"
-        className="button secondary small history-duplicar"
-        onClick={() => duplicar(q.id)}
-        disabled={duplicando !== null}
-        aria-label={`Duplicar cotización ${q.numero ? `N° ${q.numero}` : SIN_NUMERO} de ${q.cliente.nombre || SIN_CLIENTE}`}
-      >
-        {duplicando === q.id ? 'Duplicando…' : 'Duplicar'}
-      </button>
-      <Actividad id={q.id} version={q.actualizada} />
-    </li>
   );
 }

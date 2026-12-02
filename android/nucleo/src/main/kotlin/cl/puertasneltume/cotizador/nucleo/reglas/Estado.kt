@@ -55,6 +55,7 @@ private val etiquetasEvento = mapOf(
     "pago_registrado" to "Pago registrado",
     "pago_anulado" to "Pago anulado",
     "despacho_actualizado" to "Despacho actualizado",
+    "logistica_despacho" to "Logística de despacho actualizada",
     "comentario" to "Comentario interno",
     "seguimiento" to "Seguimiento actualizado",
     "produccion" to "Producción iniciada",
@@ -135,6 +136,20 @@ const val CODIGO_FLETE = "FLETE"
 fun cantidadFlete(q: Cotizacion) = q.fleteCantidad?.takeIf { it > 0 } ?: 1
 
 fun unitarioFlete(q: Cotizacion): Long = (q.flete.toDouble() / cantidadFlete(q)).roundToLong()
+
+/** Error de la cantidad escrita del flete: entero entre 1 y 10.000 (`errorCantidadFlete` de src/negocio/flete.ts). */
+fun errorCantidadFlete(v: String): String? {
+    val n = numeroJs(v)
+    return if (n.isFinite() && n == Math.floor(n) && n >= 1 && n <= 10_000) null
+    else "La cantidad debe ser un número entero entre 1 y 10.000."
+}
+
+/** Error del unitario escrito del flete: vacío es $0; entero entre $0 y $100.000.000 (`errorUnitarioFlete`). */
+fun errorUnitarioFlete(v: String): String? {
+    val n = if (v.isEmpty()) 0.0 else leerPesos(v)
+    return if (n.isFinite() && n == Math.floor(n) && n >= 0 && n <= 100_000_000) null
+    else "El flete debe ser un monto entero en pesos, entre \$0 y \$100.000.000."
+}
 
 /** La descripción escrita o «Flete / despacho a Temuco · Starken». */
 fun descripcionFlete(q: Cotizacion): String {

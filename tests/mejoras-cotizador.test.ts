@@ -11,7 +11,7 @@ import { dimensionesEnMilimetros } from '../src/negocio/medidas';
 import { detectarTipoMedida } from '../src/negocio/items';
 import { Servicio } from '../src/servidor/servicio';
 import { Almacen, cerrarAlmacen } from '../src/servidor/almacen';
-import { descripcionAGuardar, descripcionItem } from '../src/app/cotizacion-panel';
+import { descripcionAGuardar, descripcionItem } from '../src/negocio/descripcion-item';
 import { nombreProducto } from '../src/app/formato';
 
 vi.mock('../src/servidor/pdf', () => ({

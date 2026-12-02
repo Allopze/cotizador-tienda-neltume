@@ -1,25 +1,17 @@
 package cl.puertasneltume.cotizador.catalogo
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,9 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -53,23 +43,18 @@ import cl.puertasneltume.cotizador.diseno.BotonPrincipal
 import cl.puertasneltume.cotizador.diseno.BotonSecundario
 import cl.puertasneltume.cotizador.diseno.Campo
 import cl.puertasneltume.cotizador.diseno.Dato
-import cl.puertasneltume.cotizador.diseno.FormaGlobo
-import cl.puertasneltume.cotizador.diseno.FormaGloboAsistente
 import cl.puertasneltume.cotizador.diseno.Hoja
 import cl.puertasneltume.cotizador.diseno.Iconos
 import cl.puertasneltume.cotizador.diseno.Neltume
-import cl.puertasneltume.cotizador.diseno.PuntosEspera
 import cl.puertasneltume.cotizador.diseno.Rotulo
 import cl.puertasneltume.cotizador.diseno.TituloSeccion
 import cl.puertasneltume.cotizador.diseno.TonoAviso
 import cl.puertasneltume.cotizador.nucleo.api.FalloApi
 import cl.puertasneltume.cotizador.nucleo.modelo.Producto
 import cl.puertasneltume.cotizador.nucleo.modelo.ReglasComerciales
-import cl.puertasneltume.cotizador.nucleo.reglas.CampoMedida
-import cl.puertasneltume.cotizador.nucleo.reglas.Limites
+import cl.puertasneltume.cotizador.nucleo.reglas.PrefillAlta
 import cl.puertasneltume.cotizador.nucleo.reglas.NOMBRES_CATEGORIA_MARGEN
 import cl.puertasneltume.cotizador.nucleo.reglas.decimalCampo
-import cl.puertasneltume.cotizador.nucleo.reglas.leerMedida
 import cl.puertasneltume.cotizador.nucleo.reglas.leerPesos
 import cl.puertasneltume.cotizador.nucleo.reglas.nombreProducto
 import cl.puertasneltume.cotizador.nucleo.reglas.pesos
@@ -128,7 +113,9 @@ internal enum class OcupadoAlta { ASISTENTE, REVISAR, GUARDAR }
 /** Precio de venta, ganancia y categoría con que se cotizará el producto propuesto. */
 internal data class Venta(val precio: Long, val ganancia: String, val categoria: String?)
 
-internal class AltaViewModel(private val c: Contenedor) : ViewModel() {
+/** `inicial`: el prellenado desde un ítem pendiente de una cotización («Crear en el catálogo»). */
+internal class AltaViewModel(private val c: Contenedor, inicial: PrefillAlta? = null) : ViewModel() {
+    private val inicialCampos = camposDe(inicial)
     /** Las reglas vigentes: la vista previa usa la misma ganancia por categoría que la cotización. */
     var reglas by mutableStateOf(ReglasComerciales())
         private set
@@ -136,11 +123,11 @@ internal class AltaViewModel(private val c: Contenedor) : ViewModel() {
     /** Sin asistente sigue disponible el formulario: solo se oculta la descripción asistida. */
     var asistente by mutableStateOf(true)
         private set
-    var campos by mutableStateOf(VACIO)
+    var campos by mutableStateOf(inicialCampos)
         private set
 
-    /** Lo guardado (o vacío) es el punto de partida para saber si hay algo a medias. */
-    private var base by mutableStateOf(VACIO)
+    /** Lo guardado (o lo prellenado) es el punto de partida para saber si hay algo a medias. */
+    private var base by mutableStateOf(inicialCampos)
     var avisos by mutableStateOf(emptyList<String>())
         private set
     var id by mutableStateOf<String?>(null)
@@ -367,6 +354,12 @@ internal class AltaViewModel(private val c: Contenedor) : ViewModel() {
         }
     }
 
+    /** Cerrar la hoja de «Crear en el catálogo»: descarta el borrador y vuelve al prellenado, como al desmontar en la web. */
+    fun descartar() {
+        id.takeIf { guardado == null }?.let(::cancelarBorrador)
+        limpiar(inicialCampos)
+    }
+
     /** Al salir de la sección con una propuesta a medias, se descarta el borrador del servidor. */
     override fun onCleared() {
         val pendiente = id
@@ -374,37 +367,11 @@ internal class AltaViewModel(private val c: Contenedor) : ViewModel() {
     }
 }
 
-internal class MedidasAlta(val anchoMin: Double?, val anchoMax: Double?, val largo: Double?, val errores: Map<CampoAlta, String>)
-
-/**
- * Medidas del alta con el mismo lector que el detalle y el chat (`medidasAlta`): «0,80», «80 cm», «2100 mm». Un
- * campo vacío pide el dato; uno ilegible o fuera de rango dice el rango y cómo escribirlo.
- */
-internal fun medidasAlta(c: Map<CampoAlta, String>): MedidasAlta {
-    val familia = c.getValue(CampoAlta.FAMILIA)
-    val puerta = familia == "PUERTA"
-    val errores = LinkedHashMap<CampoAlta, String>()
-    fun leer(nombre: CampoAlta, campo: CampoMedida, vacio: String): Double? {
-        val texto = c.getValue(nombre).trim()
-        if (texto.isEmpty()) {
-            errores[nombre] = vacio
-            return null
-        }
-        val valor = leerMedida(texto, familia, campo)
-        if (valor == null) errores[nombre] = Limites.errorMedida(campo, familia)
-        return valor
-    }
-    val anchoMin = if (puerta) leer(CampoAlta.ANCHO_MIN, CampoMedida.ANCHO, "Escribe el ancho mínimo.") else null
-    val anchoMax = if (puerta) leer(CampoAlta.ANCHO_MAX, CampoMedida.ANCHO, "Escribe el ancho máximo.") else null
-    val largo = leer(CampoAlta.LARGO, CampoMedida.ALTO, if (puerta) "Escribe el alto." else "Escribe el largo.")
-    return MedidasAlta(anchoMin, anchoMax, largo, errores)
-}
-
 @Composable
 internal fun SeccionAlta(s: SeccionCatalogo, volver: () -> Unit) {
     val vm = vm { AltaViewModel(it) }
     val alVolver = GuardiaSalida(vm.sucio, volver)
-    MarcoPantalla(s.titulo, alVolver = alVolver, subtitulo = "Catálogo") {
+    MarcoPantalla(s.encabezado, alVolver = alVolver, subtitulo = "Catálogo") {
         ConMargenLateral { lado ->
             val guardado = vm.guardado
             if (guardado != null) ProductoAgregado(guardado, vm, Modifier.padding(horizontal = lado))
@@ -413,38 +380,8 @@ internal fun SeccionAlta(s: SeccionCatalogo, volver: () -> Unit) {
     }
 }
 
-/** Resultado del alta: lo guardado y cómo seguir. */
 @Composable
-private fun ProductoAgregado(p: Producto, vm: AltaViewModel, modifier: Modifier) {
-    val c = Neltume.colores
-    Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Hoja(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, relleno = androidx.compose.foundation.layout.PaddingValues(24.dp)) {
-            Box(Modifier.align(Alignment.CenterHorizontally).size(64.dp).clip(CircleShape).background(c.verdeVelo), contentAlignment = Alignment.Center) {
-                Icon(Iconos.Check, null, tint = c.verde, modifier = Modifier.size(30.dp))
-            }
-            Spacer(Modifier.height(14.dp))
-            Text("Producto agregado", Modifier.align(Alignment.CenterHorizontally).semantics { heading() }, style = MaterialTheme.typography.headlineSmall, color = c.tinta)
-            Spacer(Modifier.height(4.dp))
-            Text(nombreProducto(p.descripcion), Modifier.align(Alignment.CenterHorizontally), style = MaterialTheme.typography.titleMedium, color = c.tinta)
-            Text(
-                "Código ${p.codigo} · ${if (vm.mensajes.isNotEmpty()) "Completado con el asistente y revisado por ti." else "Ingresado a mano."}",
-                Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = c.apagado,
-            )
-            Spacer(Modifier.height(20.dp))
-            BotonPrincipal("Agregar otra medida o madera de ${nombreProducto(p.modelo)}", vm::otroComoEste, Modifier.fillMaxWidth(), icono = Iconos.Mas)
-            Spacer(Modifier.height(10.dp))
-            BotonSecundario("Agregar otro producto", vm::reiniciar, Modifier.fillMaxWidth())
-        }
-    }
-}
-
-@Composable
-private fun FormularioAlta(vm: AltaViewModel, lado: androidx.compose.ui.unit.Dp) {
+internal fun FormularioAlta(vm: AltaViewModel, lado: androidx.compose.ui.unit.Dp) {
     val c = Neltume.colores
     val alcance = rememberCoroutineScope()
     val desplazamiento = rememberScrollState()
@@ -468,6 +405,7 @@ private fun FormularioAlta(vm: AltaViewModel, lado: androidx.compose.ui.unit.Dp)
     fun campo(
         nombre: CampoAlta,
         etiqueta: String,
+        placeholder: String,
         ayuda: String? = null,
         numero: Boolean = false,
         mayusculas: KeyboardCapitalization = KeyboardCapitalization.Words,
@@ -485,7 +423,7 @@ private fun FormularioAlta(vm: AltaViewModel, lado: androidx.compose.ui.unit.Dp)
         mayusculas = mayusculas,
         largoMaximo = 120,
         foco = focos.getValue(nombre),
-        prefijo = if (nombre == CampoAlta.PRECIO) "$" else null,
+        placeholder = placeholder,
     )
 
     Column(
@@ -510,12 +448,6 @@ private fun FormularioAlta(vm: AltaViewModel, lado: androidx.compose.ui.unit.Dp)
                     }
                     Spacer(Modifier.height(12.dp))
                 }
-                AnimatedVisibility(vm.ocupado == OcupadoAlta.ASISTENTE) {
-                    Row(Modifier.padding(bottom = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically) {
-                        PuntosEspera()
-                        Text("  Interpretando la descripción…", style = MaterialTheme.typography.bodySmall, color = c.apagado)
-                    }
-                }
                 Campo(
                     vm.mensaje,
                     { vm.mensaje = it },
@@ -525,7 +457,7 @@ private fun FormularioAlta(vm: AltaViewModel, lado: androidx.compose.ui.unit.Dp)
                     habilitado = !ocupado,
                     accionIme = ImeAction.Default,
                     largoMaximo = 3000,
-                    ayuda = "Ej.: puerta modelo Roble, en raulí, de 80 a 85 cm de ancho y 2,10 m de alto; precio $145.000 sin IVA",
+                    placeholder = "Ej.: puerta modelo Roble, en raulí, de 80 a 85 cm de ancho y 2,10 m de alto; precio $145.000 sin IVA",
                 )
                 Spacer(Modifier.height(10.dp))
                 BotonSecundario(
@@ -547,14 +479,16 @@ private fun FormularioAlta(vm: AltaViewModel, lado: androidx.compose.ui.unit.Dp)
                     vm.valor(CampoAlta.FAMILIA),
                     { vm.cambiar(CampoAlta.FAMILIA, it) },
                     Modifier.bringIntoViewRequester(verFamilia),
+                    vacio = "Elige el tipo de producto",
                     error = vm.errores[CampoAlta.FAMILIA],
                     habilitado = !ocupado,
                 )
-                campo(CampoAlta.MODELO, "Modelo", ayuda = "Ej.: Roble")
-                campo(CampoAlta.MADERA, "Madera", ayuda = "Ej.: Raulí")
+                campo(CampoAlta.MODELO, "Modelo", "Ej.: Roble")
+                campo(CampoAlta.MADERA, "Madera", "Ej.: Raulí")
                 campo(
                     CampoAlta.TIPO,
                     "Estilo (opcional)",
+                    "Ej.: panel, bloque",
                     ayuda = "Solo informativo. Si dice «prepintada» o «enchapada», cambia la ganancia: lo verás en la revisión.",
                     mayusculas = KeyboardCapitalization.Sentences,
                 )
@@ -562,18 +496,20 @@ private fun FormularioAlta(vm: AltaViewModel, lado: androidx.compose.ui.unit.Dp)
                     campo(
                         CampoAlta.ANCHO_MIN,
                         "Ancho mínimo",
+                        "Ej.: 0,80",
                         ayuda = "Este precio sirve para los anchos entre el mínimo y el máximo. En metros (0,80), centímetros (80 cm) o milímetros (800 mm).",
                         numero = true,
                     )
-                    campo(CampoAlta.ANCHO_MAX, "Ancho máximo", ayuda = "Si es una sola medida, repite el mínimo.", numero = true)
-                    campo(CampoAlta.LARGO, "Alto", ayuda = "En metros (2,10), centímetros (210 cm) o milímetros (2100 mm).", numero = true)
+                    campo(CampoAlta.ANCHO_MAX, "Ancho máximo", "Ej.: 0,85", ayuda = "Si es una sola medida, repite el mínimo.", numero = true)
+                    campo(CampoAlta.LARGO, "Alto", "Ej.: 2,10", ayuda = "En metros (2,10), centímetros (210 cm) o milímetros (2100 mm).", numero = true)
                 } else {
-                    campo(CampoAlta.MEDIDA, "Medida o escuadría", ayuda = "Escuadría: grosor por ancho de la pieza. Ej.: 2x4", mayusculas = KeyboardCapitalization.None)
-                    campo(CampoAlta.LARGO, "Largo", ayuda = "En metros (3,60), centímetros (360 cm) o milímetros (3600 mm).", numero = true)
+                    campo(CampoAlta.MEDIDA, "Medida o escuadría", "Ej.: 2x4", ayuda = "Escuadría: grosor por ancho de la pieza.", mayusculas = KeyboardCapitalization.None)
+                    campo(CampoAlta.LARGO, "Largo", "Ej.: 3,60", ayuda = "En metros (3,60), centímetros (360 cm) o milímetros (3600 mm).", numero = true)
                 }
                 campo(
                     CampoAlta.PRECIO,
                     "Costo de fábrica sin IVA",
+                    "Ej.: 145.000",
                     ayuda = "Lo que cobra la fábrica, sin la ganancia de venta: la revisión muestra el precio de venta.",
                     numero = true,
                     ultimo = true,
@@ -642,28 +578,14 @@ private fun FormularioAlta(vm: AltaViewModel, lado: androidx.compose.ui.unit.Dp)
             }
         }
     }
+    // Con un prellenado, el foco va al primer dato que falta (alta-producto.tsx).
+    LaunchedEffect(Unit) {
+        if (vm.campos.values.any { it.isNotEmpty() } && vm.id == null) when (val p = primeroPorCompletar(vm.campos)) {
+            null -> Unit
+            CampoAlta.FAMILIA -> verFamilia.bringIntoView()
+            else -> runCatching { focos.getValue(p).requestFocus() }
+        }
+    }
     // Una propuesta nueva se trae a la vista (también la que completa el asistente).
     LaunchedEffect(vm.propuesta?.codigo) { if (vm.propuesta != null) verRevision.bringIntoView() }
-}
-
-/** Globo de la conversación con el asistente: «TÚ» a la derecha, «NELTUME» a la izquierda. */
-@Composable
-private fun GloboAlta(m: MensajeAlta, vivo: Boolean) {
-    val c = Neltume.colores
-    val propio = m.rol == "usuario"
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = if (propio) Alignment.End else Alignment.Start) {
-        Text(if (propio) "TÚ" else "NELTUME", style = MaterialTheme.typography.labelSmall, color = c.apagado)
-        Spacer(Modifier.height(2.dp))
-        Text(
-            m.texto,
-            Modifier
-                .widthIn(max = 520.dp)
-                .clip(if (propio) FormaGlobo else FormaGloboAsistente)
-                .background(if (propio) c.verdeVelo else c.tonal)
-                .padding(horizontal = 12.dp, vertical = 8.dp)
-                .let { if (vivo && !propio) it.semantics { liveRegion = LiveRegionMode.Polite } else it },
-            style = MaterialTheme.typography.bodyMedium,
-            color = c.tinta,
-        )
-    }
 }

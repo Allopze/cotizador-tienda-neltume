@@ -34,6 +34,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import cl.puertasneltume.cotizador.diseno.BotonTexto
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
@@ -52,7 +55,6 @@ import cl.puertasneltume.cotizador.R
 import cl.puertasneltume.cotizador.comun.Avisos
 import cl.puertasneltume.cotizador.comun.LocalAvisos
 import cl.puertasneltume.cotizador.comun.vm
-import cl.puertasneltume.cotizador.diseno.BotonIcono
 import cl.puertasneltume.cotizador.diseno.BotonSecundario
 import cl.puertasneltume.cotizador.diseno.Campo
 import cl.puertasneltume.cotizador.diseno.Hoja
@@ -215,20 +217,8 @@ internal abstract class FormularioNegocioVM<B : Any>(protected val c: Contenedor
                 alLimpiarErrores()
                 avisos.mostrar(exito)
             } catch (e: FalloApi) {
-                if (e.status == 409) {
-                    val volvio = try {
-                        recibir(leer(EstadoNegocio.serializer(), c.api.obtenerJson(RUTA_NEGOCIO)), reiniciar = false)
-                    } catch (x: FalloApi) {
-                        null
-                    }
-                    error = when (volvio) {
-                        null -> e.message
-                        true -> "Otra persona cambió estos datos antes que tú. Se cargó la versión actual; vuelve a aplicar tus cambios."
-                        false -> "Otra persona guardó la configuración antes que tú. Se cargó la versión actual: revisa tus cambios y vuelve a guardar."
-                    }
-                } else {
-                    error = e.message ?: Mensajes.GENERAL
-                }
+                // Como la web: un 409 muestra el mensaje del servidor («Recarga y vuelve a aplicar tus cambios») y no pisa nada.
+                error = e.message ?: Mensajes.GENERAL
             } finally {
                 ocupado = false
             }
@@ -706,7 +696,6 @@ internal fun SeccionPrecios() {
                     val aviso = vm.avisoTramos
                     fun marcado(campo: String) = aviso != null && aviso.indice == i && aviso.campo == campo
                     Column(Modifier.padding(top = if (i == 0) 0.dp else 8.dp)) {
-                        Rotulo("Tramo ${i + 1}")
                         Row(verticalAlignment = Alignment.Top) {
                             CampoCifra(
                                 t.desde,
@@ -730,7 +719,7 @@ internal fun SeccionPrecios() {
                                 foco = foco(claveTramo(i, CAMPO_PORCENTAJE)),
                             )
                             if (editable) {
-                                BotonIcono(Iconos.Basura, "Quitar el tramo ${i + 1}", { vm.quitarTramo(i) }, Modifier.padding(top = 6.dp), habilitado = !vm.ocupado)
+                                BotonTexto("Quitar", { vm.quitarTramo(i) }, Modifier.padding(top = 6.dp).semantics { contentDescription = "Quitar el tramo ${i + 1}" }, habilitado = !vm.ocupado)
                             }
                         }
                     }
@@ -876,8 +865,6 @@ internal fun SeccionCotizaciones() {
             Intro("Rige para las cotizaciones nuevas; las existentes conservan lo que tenían.")
             if (!editable) SinPermiso()
             Hoja {
-                Ceja("Vigencia")
-                Spacer(Modifier.height(8.dp))
                 CampoCifra(
                     b.vigencia,
                     vm::cambiarVigencia,
@@ -905,10 +892,6 @@ internal fun SeccionCotizaciones() {
                     largoMaximo = 800,
                     mayusculas = KeyboardCapitalization.Words,
                 )
-                val lista = listaTransportistas(b.transportistas)
-                if (lista.isNotEmpty()) {
-                    Nota("${lista.size} ${if (lista.size == 1) "opción" else "opciones"}: ${lista.joinToString(", ")}")
-                }
             }
             if (!editable) vm.error?.let { TextoError(it) }
         }

@@ -51,6 +51,8 @@ import cl.puertasneltume.cotizador.diseno.Neltume
 import cl.puertasneltume.cotizador.diseno.Pildora
 import cl.puertasneltume.cotizador.diseno.Radios
 import cl.puertasneltume.cotizador.diseno.TituloPantalla
+import cl.puertasneltume.cotizador.navegacion.LogoEmpresa
+import cl.puertasneltume.cotizador.navegacion.esAncha
 import cl.puertasneltume.cotizador.navegacion.Ruta
 import cl.puertasneltume.cotizador.sesion.EstadoSesion
 import kotlinx.coroutines.launch
@@ -152,6 +154,8 @@ fun PantallaAjustes() {
             }
 
             Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                // El logo configurado, como el encabezado de la web: en el teléfono no hay encabezado común y va al pie de Ajustes.
+                if (!esAncha()) LogoEmpresa(c.tinta)
                 Text("NELTUME / Hecho en madera.", style = MaterialTheme.typography.labelSmall, color = c.apagado, textAlign = TextAlign.Center)
                 Text("Asistente de cotizaciones · Uso interno", style = MaterialTheme.typography.labelSmall, color = c.apagado, textAlign = TextAlign.Center)
             }

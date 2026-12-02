@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,8 +60,11 @@ import cl.puertasneltume.cotizador.diseno.EstadoVacio
 import cl.puertasneltume.cotizador.diseno.Iconos
 import cl.puertasneltume.cotizador.diseno.Neltume
 import cl.puertasneltume.cotizador.diseno.Radios
+import cl.puertasneltume.cotizador.nucleo.api.Acciones
 import cl.puertasneltume.cotizador.nucleo.api.FalloApi
 import cl.puertasneltume.cotizador.nucleo.modelo.ReferenciaItem
+import cl.puertasneltume.cotizador.nucleo.reglas.numeroCotizacion
+import cl.puertasneltume.cotizador.nucleo.reglas.numeroNota
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -135,15 +139,24 @@ fun VisorPdf(archivo: String, titulo: String, compartible: Boolean, regenerable:
             }
             is EstadoDocumento.Error -> {
                 val q = cotizador.q
-                val propio = regenerable && q != null && (q.pdf == archivo || q.notas.any { it.pdf == archivo })
-                EstadoVacio(Iconos.Archivo, if (e.perdido) "El PDF ya no está en el servidor" else "No se pudo abrir", e.mensaje) {
-                    if (e.perdido && propio && contenedor.sesion.esAdmin) BotonPrincipal("Regenerar PDF", {
-                        val nota = q!!.notas.firstOrNull { it.pdf == archivo }
-                        cotizador.regenerarPdf(if (nota != null) "nota" else "cotizacion", nota?.fabrica)
-                        navegador.volver()
-                    }, icono = Iconos.Recargar)
+                val nota = q?.notas?.firstOrNull { it.pdf == archivo }
+                val propio = regenerable && q != null && (q.pdf == archivo || nota != null)
+                val puedeRegenerar = e.perdido && propio && contenedor.sesion.esAdmin
+                val ocupado = cotizador.estado.collectAsState().value.ocupado
+                // Textos de `recuperarPdf` (cotizador.tsx): administración regenera con lo guardado al emitir.
+                val texto = when {
+                    puedeRegenerar -> "El archivo de ${if (nota != null) "la nota de pedido ${numeroNota(nota.numero, nota.fabrica)}" else "la cotización ${numeroCotizacion(q.numero)}"} ya no está en el servidor. Se puede regenerar con los mismos datos con que se emitió."
+                    e.perdido -> "No se encontró el PDF en el servidor.${if (contenedor.sesion.esAdmin) "" else " Pide a una cuenta administradora que lo regenere."}"
+                    else -> e.mensaje
+                }
+                EstadoVacio(Iconos.Archivo, if (e.perdido) "No se encontró el PDF" else "No se pudo abrir", texto) {
+                    if (puedeRegenerar) BotonPrincipal("Regenerar PDF", {
+                        cotizador.flujo(
+                            { Acciones.regenerarPdf(it.id, it.actualizada, if (nota != null) "nota" else "cotizacion", nota?.fabrica) },
+                            "PDF regenerado.",
+                        ) { ok -> if (ok) intento++ }
+                    }, icono = Iconos.Recargar, cargando = ocupado)
                     else if (!e.perdido) BotonPrincipal("Reintentar", { intento++ }, icono = Iconos.Recargar)
-                    else androidx.compose.material3.Text("Pide a una cuenta administradora que lo regenere.", color = Neltume.colores.apagado)
                 }
             }
             is EstadoDocumento.Listo -> PaginasConZoom(e.paginas)

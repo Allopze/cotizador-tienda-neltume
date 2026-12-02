@@ -1,0 +1,21 @@
+/* Etiqueta del monto y «Saldo completo» en la misma línea; si no caben, el botón baja sin correr el campo. */
+.encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 10px;
+}
+.saldo {
+  white-space: nowrap;
+}
+.saldo:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (pointer: coarse) {
+  /* Blanco táctil de 44 px, como los demás botones (tactil.css). */
+  .saldo {
+    min-height: 44px;
+  }
+}

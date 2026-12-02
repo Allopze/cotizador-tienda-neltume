@@ -74,6 +74,14 @@ test('Historial con filas reales a 320, 360 y 390 px: el cliente se lee y la fil
       await cabeEnAncho(page, enlace, `fila ${i + 1} a ${ancho} px`);
       await cabeEnAncho(page, fila.getByRole('button', { name: /^Duplicar cotización/ }), `Duplicar a ${ancho} px`);
     }
+    // «Ver PDF» (como en la app) en las emitidas, junto a «Duplicar» y dentro del ancho; el borrador no tiene PDF.
+    await expect(filas.filter({ hasText: clientes[0] }).getByRole('link', { name: /^Ver PDF/ })).toHaveCount(0);
+    for (const cliente of clientes.slice(1)) {
+      const verPdf = filas.filter({ hasText: cliente }).getByRole('link', { name: /^Ver PDF de la cotización/ });
+      await expect(verPdf).toHaveAttribute('href', /^\/api\/documento\/.+\?ver=1$/);
+      await expect(verPdf).toHaveAttribute('target', '_blank');
+      await cabeEnAncho(page, verPdf, `Ver PDF a ${ancho} px`);
+    }
   }
   await page.screenshot({ path: 'test-results/movil-historial-320.png', fullPage: false });
 });

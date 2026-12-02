@@ -1,6 +1,6 @@
 {
  "cotizacion": {
-  "id": "26bfb750-42c0-4978-afba-4560a16f462c",
+  "id": "8bf67b89-4feb-4168-83dd-e544f1521745",
   "numero": 323,
   "estado": "emitida",
   "cliente": {
@@ -14,7 +14,7 @@
   },
   "solicitudes": [
    {
-    "id": "3728a943-b9db-4c5f-89ef-78abf816d680",
+    "id": "ad35e2ef-a6f9-4406-8d7b-d4cb399af770",
     "modelo": "Huilo Huilo",
     "madera": "PINO OREGON",
     "ancho": 0.8,
@@ -30,7 +30,7 @@
     "fuente": null
    },
    {
-    "id": "576a4cb1-a45a-4def-b0fc-56087b447cd9",
+    "id": "02e295e1-c2fa-4d50-a2b5-786e1e380044",
     "modelo": "Instalación",
     "madera": null,
     "ancho": null,
@@ -133,10 +133,10 @@
     "texto": "Agregué 1 producto y actualicé los datos del cliente. Revisa el detalle y genera el PDF cuando esté listo."
    }
   ],
-  "creada": "2026-11-17T20:09:52.799Z",
-  "actualizada": "2026-11-17T20:09:53.364Z",
+  "creada": "2026-12-02T20:46:30.206Z",
+  "actualizada": "2026-12-02T20:46:30.645Z",
   "pdf": "cotizacion-323.pdf",
-  "vence": "2026-12-01",
+  "vence": "2026-12-17",
   "descuento": 0,
   "descuentoManual": false,
   "flete": 25000,
@@ -172,7 +172,7 @@
   "fechaAnulacion": null,
   "motivoAnulacion": null,
   "reemplazadaPor": null,
-  "versionCatalogo": "7e1f4dc81db845037fddcb2e514b74cabfcf960fd9ca28c4822a0739f8413bae:2026-11-17T20:09:46.488Z",
+  "versionCatalogo": "7e1f4dc81db845037fddcb2e514b74cabfcf960fd9ca28c4822a0739f8413bae:2026-12-02T20:46:18.890Z",
   "notas": [],
   "estadoComercial": "enviada",
   "estadoOperativo": "sin_pedido",
@@ -186,29 +186,29 @@
    "identificadorExterno": null,
    "fecha": null
   },
-  "fechaEmision": "2026-11-17T20:09:53.084Z"
+  "fechaEmision": "2026-12-02T20:46:30.450Z"
  },
  "eventos": [
   {
-   "fecha": "2026-11-17T20:09:52.863Z",
+   "fecha": "2026-12-02T20:46:30.265Z",
    "usuario": "Administrador de prueba",
    "tipo": "creada",
    "detalle": "Agregado: 3 × Huilo Huilo PINO OREGON 0,80 × 2,10 · Datos del cliente: nombre, comuna"
   },
   {
-   "fecha": "2026-11-17T20:09:52.906Z",
+   "fecha": "2026-12-02T20:46:30.305Z",
    "usuario": "Administrador de prueba",
    "tipo": "modificada",
    "detalle": "Modificado: 3 × Huilo Huilo PINO OREGON 0,80 × 2,10 · Flete $0 → $25.000"
   },
   {
-   "fecha": "2026-11-17T20:09:52.928Z",
+   "fecha": "2026-12-02T20:46:30.325Z",
    "usuario": "Administrador de prueba",
    "tipo": "modificada",
    "detalle": "Agregado: 1 × Instalación"
   },
   {
-   "fecha": "2026-11-17T20:09:53.364Z",
+   "fecha": "2026-12-02T20:46:30.645Z",
    "usuario": "Administrador de prueba",
    "tipo": "emitida",
    "detalle": "N° 323"

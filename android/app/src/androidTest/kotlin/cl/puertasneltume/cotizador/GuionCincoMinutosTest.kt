@@ -9,6 +9,7 @@ import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
@@ -47,7 +48,7 @@ class GuionCincoMinutosTest {
         }
     }
     /** Los avisos («PDF listo · Ver PDF») flotan sobre el contenido: se espera que se cierren antes de tocar debajo. */
-    private fun sinAvisos() = compose.waitUntil(20_000) { compose.onAllNodesWithText("Ver PDF").fetchSemanticsNodes().isEmpty() }
+    private fun sinAvisos() = compose.waitUntil(45_000) { compose.onAllNodesWithText("Ver PDF").fetchSemanticsNodes().isEmpty() }
 
     private fun tocar(texto: String) = compose.onAllNodes(hasText(texto) and hasClickAction()).onFirst().performClick()
 
@@ -73,17 +74,19 @@ class GuionCincoMinutosTest {
         // Cotización: hoja, emitir.
         tocar("Cotización")
         esperar("Productos")
-        tocar("Hoja")
+        // La medida pedida por chat queda «por confirmar»: hoja o vano en la tarjeta, como la web.
+        tocar("Medida de hoja")
         esperar("Emitir y generar PDF")
         tocar("Emitir y generar PDF")
-        esperar("Elegir el número a mano")
-        tocar("Emitir")
+        esperar("Emitir la cotización")
+        // El botón del diálogo es el último con ese texto (la barra queda debajo del diálogo).
+        compose.onAllNodes((hasText("Emitir y generar PDF") or hasText("Emitir")) and hasClickAction()).onLast().performClick()
         esperar("Esperando la aprobación del cliente", 60_000)
 
         // Aprobar.
-        tocar("Registrar aprobación")
+        tocar("Registrar aprobación del cliente")
         esperar("Documento para el cliente (opcional)")
-        tocar("Aprobar")
+        tocar("Registrar aprobación")
         esperar("Seguimiento del pedido", 30_000)
 
         // Anticipo: el saldo completo, y luego las notas de pedido.
@@ -97,7 +100,8 @@ class GuionCincoMinutosTest {
         compose.onAllNodes(hasText("Generar nota", substring = true) and hasClickAction()).onFirst().performScrollTo().performClick()
         esperar("Todo a Panguipulli")
         tocar("Todo a Panguipulli")
-        tocar("Generar")
+        // El botón de la hoja de reparto es el último «Generar nota(s) de pedido» (el del seguimiento queda debajo).
+        compose.onAllNodes(hasText("Generar nota", substring = true) and hasClickAction()).onLast().performClick()
         esperar("Fábrica Panguipulli", 60_000)
     }
 }

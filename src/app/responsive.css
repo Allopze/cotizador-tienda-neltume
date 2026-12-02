@@ -360,3 +360,12 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Cinco pantallas en la navegación (con Despachos): bajo 380 px «Ajustes» se salía 20 px por la derecha. Se quita el
+   espaciado de letras y baja un punto el texto; el alto táctil de cada enlace no cambia. */
+@media (max-width: 380px) {
+  .header-nav {
+    letter-spacing: 0;
+    font-size: var(--fs-sm);
+  }
+}

@@ -56,7 +56,6 @@ import cl.puertasneltume.cotizador.diseno.BotonPrincipal
 import cl.puertasneltume.cotizador.diseno.BotonSecundario
 import cl.puertasneltume.cotizador.diseno.Campo
 import cl.puertasneltume.cotizador.diseno.Divisor
-import cl.puertasneltume.cotizador.diseno.EstadoVacio
 import cl.puertasneltume.cotizador.diseno.Iconos
 import cl.puertasneltume.cotizador.diseno.MuestraMadera
 import cl.puertasneltume.cotizador.diseno.Neltume
@@ -139,7 +138,7 @@ internal fun SeccionModelos(s: SeccionCatalogo, volver: () -> Unit) {
     val avisos = LocalAvisos.current
     var duplicando by remember { mutableStateOf<ModeloResumen?>(null) }
     var renombrando by remember { mutableStateOf<ModeloResumen?>(null) }
-    MarcoPantalla(s.titulo, alVolver = volver, subtitulo = "Catálogo") {
+    MarcoPantalla(s.encabezado, alVolver = volver, subtitulo = "Catálogo") {
         ConMargenLateral { lado ->
             val modelos = vm.modelos
             val error = vm.error
@@ -154,8 +153,7 @@ internal fun SeccionModelos(s: SeccionCatalogo, volver: () -> Unit) {
                         Campo(
                             vm.filtro,
                             { vm.filtro = it },
-                            "Buscar modelo",
-                            ayuda = "Por ejemplo, Ranco",
+                            "Buscar modelo, por ejemplo Ranco",
                             icono = Iconos.Buscar,
                             accionIme = ImeAction.Search,
                             mayusculas = KeyboardCapitalization.None,
@@ -168,7 +166,7 @@ internal fun SeccionModelos(s: SeccionCatalogo, volver: () -> Unit) {
                     error != null -> item(key = "error") { ErrorReintento(error, vm::cargar) }
                     modelos == null -> item(key = "cargando") { Cargando("Cargando modelos…") }
                     vm.visibles.isEmpty() -> item(key = "vacio") {
-                        EstadoVacio(Iconos.Buscar, "Sin coincidencias", "Ningún modelo coincide con «${vm.filtro.trim()}».")
+                        VacioModelos(vm.filtro.trim())
                     }
                     else -> items(vm.visibles, key = { it.modelo }) { m ->
                         FichaModelo(m, duplicar = { duplicando = m }, renombrar = { renombrando = m })
@@ -285,7 +283,7 @@ private fun HojaDuplicar(m: ModeloResumen, alCerrar: () -> Unit, alCrear: (Strin
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             TituloSeccion("Duplicar ${nombreProducto(m.modelo)}")
-            Campo(nombre, { nombre = it }, "Nombre del modelo nuevo", ayuda = "Ej.: Roble", habilitado = !ocupado, mayusculas = KeyboardCapitalization.Words, largoMaximo = 100)
+            Campo(nombre, { nombre = it }, "Nombre del modelo nuevo", placeholder = "Ej.: Roble", habilitado = !ocupado, mayusculas = KeyboardCapitalization.Words, largoMaximo = 100)
             Column {
                 Rotulo("Maderas que se copian")
                 m.maderas.forEach { d ->
@@ -304,7 +302,6 @@ private fun HojaDuplicar(m: ModeloResumen, alCerrar: () -> Unit, alCrear: (Strin
                 ajuste,
                 { ajuste = it.take(6) },
                 "Ajuste del costo de fábrica (%)",
-                error = if (!ajusteValido) "El ajuste debe estar entre −50 % y +200 %." else null,
                 ayuda = "0 copia los mismos costos; 10 los sube 10 %; −5 los baja 5 %.",
                 teclado = KeyboardType.Decimal,
                 accionIme = ImeAction.Done,

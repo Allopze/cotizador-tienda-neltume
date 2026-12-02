@@ -39,6 +39,9 @@ export default async function AyudaPage() {
               <a href="#ayuda-estados">Qué significa cada estado</a>
             </li>
             <li>
+              <a href="#ayuda-despachos">Despachos</a>
+            </li>
+            <li>
               <a href="#ayuda-lineas">Líneas repetidas, copias y productos especiales</a>
             </li>
             <li>
@@ -172,6 +175,47 @@ export default async function AyudaPage() {
               </dd>
             </div>
           </dl>
+        </section>
+
+        <section className="ayuda-seccion" aria-labelledby="ayuda-despachos">
+          <h2 id="ayuda-despachos">Despachos</h2>
+          <p>
+            En <Link href="/despachos">Despachos</Link> están todos los pedidos que ya tienen nota de pedido: a dónde
+            se despachan, a quién y cómo se factura (boleta o factura), en qué etapa van y con qué transportista
+            salen. Es solo para la tienda: nada de esto va al PDF, al cliente ni a la fábrica.
+          </p>
+          <ul className="ayuda-lista">
+            <li>
+              <strong>Cómo se lee la etapa.</strong> Cada pedido tiene cinco pasos: Nota de pedido, Producción, Lista
+              para despacho, Despachada y Completada. Un punto con ✓ ya está hecho, el punto con anillo es el paso en
+              curso y los vacíos faltan. Debajo, una línea dice qué falta, por ejemplo «Producción · Santiago terminó;
+              falta Panguipulli.».
+            </li>
+            <li>
+              <strong>Las etiquetas.</strong> «Atrasado»: la fecha programada ya pasó y el pedido no ha salido. «Sin
+              guía»: falta anotar la guía de despacho. «Por facturar»: ya salió y falta registrar la factura o la
+              boleta. «Sin datos de facturación»: pide factura y faltan datos del receptor.
+            </li>
+            <li>
+              <strong>Lo que toca hacer.</strong> Toca un pedido para abrir su panel. El botón principal es el paso que
+              sigue («Iniciar producción en Panguipulli», «Marcar lista para despacho», «Registrar despacho»…); si
+              falta un pago, «Registrar pago» abre la cotización. «Volver al paso anterior» deshace el último paso y
+              pide el motivo.
+            </li>
+            <li>
+              <strong>Fecha, guía y seguimiento.</strong> En «Despacho» del panel (o en la sección Despacho de la
+              cotización) anota la «Fecha programada», el «N° de guía» y el «N° de seguimiento» del transportista y
+              pulsa «Guardar». La guía y el seguimiento se pueden anotar también después de despachar. «Registrar
+              despacho» pide el transportista y la fecha de salida (hoy, si no la cambias); la guía y el seguimiento
+              ahí son opcionales.
+            </li>
+            <li>
+              <strong>Buscar y filtrar.</strong> Busca por N°, nota, cliente, RUT, dirección o guía, y filtra por etapa,
+              fábrica, transportista, fecha programada, «Atrasados», «Sin guía» o «Por facturar». Los pedidos
+              completados se ven con «Ver completados». Los filtros quedan en la dirección de la página: puedes
+              guardarla o compartirla con tu compañera.
+            </li>
+          </ul>
         </section>
 
         <section className="ayuda-seccion" aria-labelledby="ayuda-lineas">

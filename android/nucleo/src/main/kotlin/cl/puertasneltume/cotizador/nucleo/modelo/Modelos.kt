@@ -241,16 +241,6 @@ data class Rango(val min: Double, val max: Double)
 data class Incompleto(val indice: Int, val rechazo: Rechazo, val pregunta: String = "")
 
 @Serializable
-data class Despacho(
-    val direccion: String? = null,
-    val transporte: String? = null,
-    val entregaComprometida: String? = null,
-    val destino: String? = null,
-    val valor: Long? = null,
-    val huella: String? = null,
-)
-
-@Serializable
 data class Pago(
     val id: String,
     val fecha: String,

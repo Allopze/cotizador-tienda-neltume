@@ -24,6 +24,7 @@ export { errorMedida, textoRangoMedida, type CampoMedida };
 import { metros } from '@/catalogo/resolver';
 import { estaVencida } from '@/negocio/vigencia';
 import type { CambiosCotizacion } from './contrato';
+import { MAX_EXPORTACION, partesExportacion } from '@/servidor/exportar';
 
 // Textos y formatos compartidos por todas las vistas: una sola forma de decir cada cosa.
 export const SIN_NUMERO = 'Sin número';
@@ -80,6 +81,8 @@ const ACENTOS: [RegExp, string][] = [
   [/\bOregon\b/g, 'Oregón'],
   [/\bRauli\b/g, 'Raulí'],
 ];
+/** Término de búsqueda del historial: «N° 323», «nº323», «nro. 323» o «n 323» buscan el número; «Nuñez» queda intacto. */
+export const limpiarTermino = (s: string) => s.trim().replace(/^(?:n[°º]|nro\.?(?=\s*\d)|n(?=\s*\d))\s*/i, '');
 /**
  * «HUILO HUILO PINO OREGON 0,80 A 0,85 MT X 2,1 MT» → «Huilo Huilo Pino Oregón 0,80 a 0,85 m × 2,1 m».
  * Solo para mostrar: el PDF y los códigos conservan el texto de la planilla. Lo que no viene en
@@ -338,3 +341,25 @@ export async function copiarTexto(texto: string) {
 /** Respeta "reducir movimiento" del sistema. */
 export const comportamientoScroll = (): ScrollBehavior =>
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+
+/** Fecha y hora en la hora de Chile, como «14 oct 2026, 09:30 p. m.» (actividad de la cotización y de las cuentas). */
+export const fechaHora = (iso: string) =>
+  new Date(iso).toLocaleString('es-CL', {
+    timeZone: 'America/Santiago',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
+/** Partes en que se descarga el CSV cuando el listado pasa de `MAX_EXPORTACION` filas (null si cabe en una). */
+export function partesCsv(total: number, porParte = MAX_EXPORTACION) {
+  const partes = partesExportacion(total, porParte);
+  if (partes < 2) return null;
+  return Array.from({ length: partes }, (_, i) => ({
+    parte: i + 1,
+    desde: i * porParte + 1,
+    hasta: Math.min(total, (i + 1) * porParte),
+  }));
+}

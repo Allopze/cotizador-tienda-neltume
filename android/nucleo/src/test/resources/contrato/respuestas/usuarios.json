@@ -1,29 +1,29 @@
 {
  "usuarios": [
   {
-   "id": "iQ5xOm7hdOz9Vnp9PnnpATm0Cz2GPf1J",
+   "id": "eh5shxQK93H3N7685IAlOKcwqr7U9xGn",
    "nombre": "Usuario de prueba",
    "email": "prueba@neltume.test",
    "rol": "user",
    "activo": true,
-   "creado": "2026-11-17T20:09:46.672Z",
-   "actualizado": "2026-11-17T20:09:46.672Z"
+   "creado": "2026-12-02T20:46:19.102Z",
+   "actualizado": "2026-12-02T20:46:19.102Z"
   },
   {
-   "id": "VVHd4K2w8LKDU6Z0JZ3U1AWltir9q7Om",
+   "id": "Q5iTSzl8sDVsixmd1ahqg5VIbs2oCTdZ",
    "nombre": "Administrador de prueba",
    "email": "admin@neltume.test",
    "rol": "admin",
    "activo": true,
-   "creado": "2026-11-17T20:09:46.754Z",
-   "actualizado": "2026-11-17T20:09:46.754Z"
+   "creado": "2026-12-02T20:46:19.197Z",
+   "actualizado": "2026-12-02T20:46:19.197Z"
   }
  ],
- "actual": "VVHd4K2w8LKDU6Z0JZ3U1AWltir9q7Om",
+ "actual": "Q5iTSzl8sDVsixmd1ahqg5VIbs2oCTdZ",
  "cambios": [
   {
    "id": 1,
-   "fecha": "2026-11-17T20:09:52.656Z",
+   "fecha": "2026-12-02T20:46:30.098Z",
    "actor": "admin@neltume.test",
    "objetivo": "App Android en Pruebas · IP 127.0.0.1",
    "accion": "inicio-sesion"

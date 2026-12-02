@@ -528,7 +528,7 @@ describe('registrar el despacho', () => {
     await t.operar('despachada', { despacho: { transporte: 'Starken', destino: 'Osorno' } });
     expect(t.recargada()).toMatchObject({ estadoOperativo: 'despachada', despacho: { transporte: 'Starken', destino: 'Osorno' } });
     expect(t.ultimo('despachada')!.detalle).toBe(
-      'Lista para despacho → Despachada · Transportista: Starken · Destino: Osorno',
+      'Lista para despacho → Despachada · Transportista: Starken · Destino: Osorno · Salida: 01-10-2026',
     );
   });
 
@@ -540,7 +540,7 @@ describe('registrar el despacho', () => {
       despacho: { direccion: ' Calle  Nueva 12 ', entregaComprometida: 'Semana 42', destino: 'Osorno' },
     });
     expect(t.ultimo('despachada')!.detalle).toBe(
-      'Lista para despacho → Despachada · Transportista: Starken · Destino: Osorno · Dirección: Los Carrera 450 → Calle Nueva 12 · Entrega comprometida: — → Semana 42',
+      'Lista para despacho → Despachada · Transportista: Starken · Destino: Osorno · Dirección: Los Carrera 450 → Calle Nueva 12 · Entrega comprometida: — → Semana 42 · Salida: 01-10-2026',
     );
     expect(t.recargada().despacho).toMatchObject({ direccion: 'Calle Nueva 12', entregaComprometida: 'Semana 42' });
   });
@@ -551,7 +551,7 @@ describe('registrar el despacho', () => {
     await t.ir({ tipo: 'despacho', despacho: { transporte: 'Retira el cliente' } });
     await t.operar('despachada');
     expect(t.ultimo('despachada')!.detalle).toBe(
-      'Lista para despacho → Despachada · Transportista: Retira el cliente · Destino: sin indicar',
+      'Lista para despacho → Despachada · Transportista: Retira el cliente · Destino: sin indicar · Salida: 01-10-2026',
     );
   });
 });
@@ -637,7 +637,7 @@ describe('etiquetas legibles', () => {
     await t.operar('completada');
     expect(t.ultimo('completada')!.detalle).toBe('Despachada → Completada');
     expect(t.ultimo('despachada')!.detalle).toBe(
-      'Lista para despacho → Despachada · Transportista: Starken · Destino: sin indicar',
+      'Lista para despacho → Despachada · Transportista: Starken · Destino: sin indicar · Salida: 01-10-2026',
     );
     // Ningún identificador interno compuesto (sin_pedido, en_produccion…) llega a la actividad.
     const internos = [...Object.keys(etiquetaOperativo), ...Object.keys(etiquetaComercial)].filter((id) => id.includes('_'));

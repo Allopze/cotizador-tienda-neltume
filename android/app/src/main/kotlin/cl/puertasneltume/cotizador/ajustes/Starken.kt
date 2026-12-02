@@ -328,7 +328,7 @@ private fun FormularioStarken(vm: StarkenVM, e: EstadoStarken) {
                     { vm.cambiar(f, t.copy(kg = it)) },
                     "Peso por unidad (kg)",
                     Modifier.weight(1f),
-                    ayuda = if (t.kg.isBlank()) "Estimado" else null,
+                    placeholder = "Estimado",
                     teclado = KeyboardType.Decimal,
                     habilitado = activo,
                     largoMaximo = 8,
@@ -339,7 +339,7 @@ private fun FormularioStarken(vm: StarkenVM, e: EstadoStarken) {
                     { vm.cambiar(f, t.copy(espesorCm = it)) },
                     "Espesor (cm)",
                     Modifier.weight(1f),
-                    ayuda = if (t.espesorCm.isBlank()) "Estimado" else null,
+                    placeholder = "Estimado",
                     teclado = KeyboardType.Decimal,
                     accionIme = if (f == FAMILIAS.last().first) ImeAction.Done else ImeAction.Next,
                     habilitado = activo,
@@ -375,7 +375,7 @@ private fun HojaCiudades(opciones: List<CiudadStarken>, actual: String, alCerrar
             Spacer(Modifier.height(10.dp))
             Campo(busqueda, { busqueda = it }, "Buscar ciudad o comuna", icono = Iconos.Buscar, accionIme = ImeAction.Search)
             LazyColumn(Modifier.weight(1f).navigationBarsPadding(), contentPadding = PaddingValues(vertical = 8.dp)) {
-                if (criterio.isEmpty()) item(key = "ninguna") { OpcionCiudad("Sin ciudad de origen", null, actual.isEmpty()) { elegir("") } }
+                if (criterio.isEmpty()) item(key = "ninguna") { OpcionCiudad("Seleccionar ciudad de origen", null, actual.isEmpty()) { elegir("") } }
                 if (filtradas.isEmpty()) item { Nota("No hay ciudades que coincidan con la búsqueda.", Modifier.padding(vertical = 16.dp)) }
                 items(filtradas, key = { it.codigoCiudad }) { ciudad ->
                     OpcionCiudad(

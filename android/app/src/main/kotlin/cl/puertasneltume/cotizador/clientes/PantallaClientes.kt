@@ -14,9 +14,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
@@ -24,14 +21,9 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -44,52 +36,41 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import cl.puertasneltume.cotizador.comun.LocalAvisos
 import cl.puertasneltume.cotizador.comun.LocalContenedor
 import cl.puertasneltume.cotizador.comun.LocalNavegador
-import cl.puertasneltume.cotizador.cotizar.CamposReceptor
+import cl.puertasneltume.cotizador.navegacion.Seccion
 import cl.puertasneltume.cotizador.cotizar.DialogoConfirmacion
 import cl.puertasneltume.cotizador.diseno.Aviso
 import cl.puertasneltume.cotizador.diseno.BotonPrincipal
 import cl.puertasneltume.cotizador.diseno.BotonSecundario
 import cl.puertasneltume.cotizador.diseno.BotonTexto
 import cl.puertasneltume.cotizador.diseno.Campo
-import cl.puertasneltume.cotizador.diseno.ChipFiltro
 import cl.puertasneltume.cotizador.diseno.Divisor
-import cl.puertasneltume.cotizador.diseno.EstadoVacio
+import cl.puertasneltume.cotizador.diseno.BotonIcono
 import cl.puertasneltume.cotizador.diseno.Iconos
 import cl.puertasneltume.cotizador.diseno.Neltume
 import cl.puertasneltume.cotizador.diseno.Pildora
 import cl.puertasneltume.cotizador.diseno.PildoraEstado
-import cl.puertasneltume.cotizador.diseno.Radios
-import cl.puertasneltume.cotizador.diseno.Rotulo
 import cl.puertasneltume.cotizador.diseno.Tarjeta
 import cl.puertasneltume.cotizador.diseno.TituloPantalla
-import cl.puertasneltume.cotizador.diseno.TituloSeccion
 import cl.puertasneltume.cotizador.diseno.TonoAviso
-import cl.puertasneltume.cotizador.nucleo.api.Acciones
 import cl.puertasneltume.cotizador.nucleo.api.FalloApi
 import cl.puertasneltume.cotizador.nucleo.modelo.ClienteDirectorio
-import cl.puertasneltume.cotizador.nucleo.modelo.ReceptorFacturacion
-import cl.puertasneltume.cotizador.nucleo.modelo.TipoDocumento
 import cl.puertasneltume.cotizador.nucleo.reglas.Fechas
 import cl.puertasneltume.cotizador.nucleo.reglas.SIN_CLIENTE
-import cl.puertasneltume.cotizador.nucleo.reglas.correoValido
 import cl.puertasneltume.cotizador.nucleo.reglas.etiquetaDocumentoFacturacion
-import cl.puertasneltume.cotizador.nucleo.reglas.normalizarRut
 import cl.puertasneltume.cotizador.nucleo.reglas.numeroCotizacion
 import cl.puertasneltume.cotizador.nucleo.reglas.pesos
 import cl.puertasneltume.cotizador.nucleo.reglas.plural
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** Clientes: los frecuentes y los que solo aparecen en cotizaciones, con sus cotizaciones recientes. */
+/** Clientes: los frecuentes y los que solo aparecen en cotizaciones, con sus cotizaciones recientes (pantalla-clientes.tsx). */
 @Composable
 fun PantallaClientes() {
     val c = Neltume.colores
@@ -105,17 +86,21 @@ fun PantallaClientes() {
     var total by remember { mutableIntStateOf(0) }
     var error by remember { mutableStateOf<String?>(null) }
     var recarga by remember { mutableIntStateOf(0) }
-    var editando by remember { mutableStateOf<ClienteDirectorio?>(null) }
-    var nuevo by remember { mutableStateOf(false) }
+    var modo by remember { mutableStateOf<ModoCliente?>(null) }
     var eliminar by remember { mutableStateOf<ClienteDirectorio?>(null) }
+    var eliminando by remember { mutableStateOf<String?>(null) }
     var abierto by rememberSaveable { mutableStateOf<String?>(null) }
+    var primera by remember { mutableStateOf(true) }
+    val termino = q.trim()
     val lista = rememberLazyListState()
     val cerca by remember { derivedStateOf { (lista.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= lista.layoutInfo.totalItemsCount - 4 } }
 
-    LaunchedEffect(q, pagina, recarga) {
-        if (pagina == 1) delay(300)
+    // La primera carga es inmediata; mientras se escribe, se espera 300 ms como en la web.
+    LaunchedEffect(termino, pagina, recarga) {
+        if (pagina == 1 && !primera) delay(300)
+        primera = false
         try {
-            val d = api.directorioClientes(q, pagina)
+            val d = api.directorioClientes(termino, pagina)
             clientes = if (pagina == 1) d.clientes else clientes.orEmpty() + d.clientes
             total = d.total
             error = null
@@ -124,23 +109,31 @@ fun PantallaClientes() {
         }
     }
     LaunchedEffect(cerca) { if (cerca && (clientes?.size ?: 0) < total) pagina++ }
+    fun releer() {
+        pagina = 1
+        recarga++
+    }
 
     Column(Modifier.fillMaxSize().background(c.papel)) {
-        Column(Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 16.dp, vertical = 8.dp)) {
-            TituloPantalla("Clientes", subtitulo = plural(total, "cliente")) {
-                BotonSecundario("Nuevo", { nuevo = true }, icono = Iconos.Mas)
+        Column(Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // Clientes ya no está en la barra: se abre desde Historial o desde la cotización y vuelve a donde estaba.
+            BotonIcono(Iconos.Izquierda, "Volver", { navegador.volver() }, tono = c.tinta)
+            TituloPantalla("Clientes", subtitulo = clientes?.let { plural(total, "cliente") }) {
+                BotonPrincipal("Nuevo cliente", { modo = ModoCliente.Nuevo() }, icono = Iconos.Mas)
             }
-            Spacer(Modifier.height(12.dp))
-            Campo(q, { q = it; pagina = 1 }, "Buscar nombre, RUT, comuna o teléfono", icono = Iconos.Buscar)
-            error?.let { Aviso(it, tono = TonoAviso.PELIGRO) }
+            Campo(q, { q = it; pagina = 1 }, "Buscar por nombre o RUT", icono = Iconos.Buscar, largoMaximo = 100)
+            error?.let { Aviso(it, tono = TonoAviso.PELIGRO) { BotonTexto("Reintentar", ::releer) } }
         }
         when {
-            clientes == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = c.verde) }
-            clientes!!.isEmpty() -> EstadoVacio(
-                Iconos.Clientes,
-                if (q.isBlank()) "Todavía no hay clientes" else "Sin coincidencias",
-                if (q.isBlank()) "Aparecen al cotizar con datos del cliente o al crearlos aquí." else "Prueba con otro nombre o el RUT.",
-            ) { BotonPrincipal("Crear cliente", { nuevo = true }, icono = Iconos.Mas) }
+            clientes == null -> if (error == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = c.verde) }
+            clientes!!.isEmpty() -> Text(
+                if (termino.isNotEmpty()) "Ningún cliente coincide con la búsqueda."
+                else "Agrega clientes frecuentes con «Nuevo cliente» o prepara cotizaciones para verlos aquí.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = c.apagado,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(24.dp),
+            )
             else -> LazyColumn(state = lista, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(clientes!!, key = { it.id ?: "${it.rut}|${it.nombre}" }) { cl ->
                     val clave = cl.id ?: "${cl.rut}|${cl.nombre}"
@@ -149,36 +142,50 @@ fun PantallaClientes() {
                         abierto = abierto == clave,
                         alternar = { abierto = if (abierto == clave) null else clave },
                         admin = admin,
+                        ocupado = eliminando != null && eliminando == cl.id,
                         abrirCotizacion = { navegador.abrirCotizacion(it) },
-                        editar = { editando = cl },
+                        irAlHistorial = { navegador.ir(Seccion.HISTORIAL) },
+                        editar = { modo = if (cl.registrado) ModoCliente.Editar(cl.comoRegistrado()) else ModoCliente.Nuevo(cl) },
                         eliminar = { eliminar = cl },
                     )
                 }
             }
         }
     }
-    if (nuevo || editando != null) HojaCliente(editando, alCerrar = { nuevo = false; editando = null }) {
-        nuevo = false
-        editando = null
-        pagina = 1
-        recarga++
+    modo?.let { m ->
+        HojaCliente(m, alCerrar = { modo = null }, alAbrirExistente = { modo = ModoCliente.Editar(it) }) { guardado, editado ->
+            modo = null
+            error = null
+            val nombre = guardado?.nombre ?: ""
+            avisos.mostrar(if (editado) "Cambios guardados en «$nombre»." else "Cliente frecuente «$nombre» guardado.")
+            releer()
+        }
     }
     eliminar?.let { cl ->
+        val titulo = cl.nombre?.takeIf { it.isNotEmpty() } ?: SIN_CLIENTE
         DialogoConfirmacion(
-            "Eliminar a ${cl.nombre ?: SIN_CLIENTE}",
-            "Sale de Clientes frecuentes. Sus cotizaciones no cambian: siguen en el historial con sus datos.",
+            "¿Eliminar a «$titulo»?",
+            "Dejará de aparecer en el registro de clientes frecuentes. Las cotizaciones existentes y sus PDF no se borran ni cambian.",
             "Eliminar cliente",
             peligro = true,
         ) { ok ->
             eliminar = null
-            if (ok && cl.id != null && cl.actualizado != null) alcance.launch {
+            val id = cl.id
+            if (ok && admin && cl.registrado && id != null && eliminando == null) alcance.launch {
+                eliminando = id
+                error = null
                 try {
-                    api.eliminarCliente(cl.id!!, cl.actualizado!!)
-                    avisos.mostrar("Cliente eliminado.")
-                    pagina = 1
-                    recarga++
+                    // Como la web: sin `actualizado` se envía igual y el servidor no compara la versión.
+                    api.enviarJson("api/clientes", buildJsonObject {
+                        put("id", id)
+                        cl.actualizado?.let { put("actualizado", it) }
+                    }, metodo = "DELETE")
+                    avisos.mostrar("Cliente «$titulo» eliminado del registro.")
+                    releer()
                 } catch (e: FalloApi) {
-                    avisos.mostrar(e.message ?: "", largo = true)
+                    error = e.message
+                } finally {
+                    eliminando = null
                 }
             }
         }
@@ -187,16 +194,20 @@ fun PantallaClientes() {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FilaCliente(
+internal fun FilaCliente(
     cl: ClienteDirectorio,
     abierto: Boolean,
     alternar: () -> Unit,
     admin: Boolean,
+    ocupado: Boolean,
     abrirCotizacion: (String) -> Unit,
+    irAlHistorial: () -> Unit,
     editar: () -> Unit,
     eliminar: () -> Unit,
 ) {
     val c = Neltume.colores
+    // El documento habitual solo existe en la ficha de un cliente registrado (cliente-fila.tsx).
+    val docHabitual = if (cl.registrado) etiquetaDocumentoFacturacion(null, cl.documentoHabitual, null, cl.receptorFacturacion) else null
     Tarjeta(alternar) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -205,7 +216,7 @@ private fun FilaCliente(
                     Spacer(Modifier.width(8.dp))
                     Pildora(if (cl.registrado) "Frecuente" else "Solo en cotizaciones", if (cl.registrado) c.verdeVelo else c.tonal, if (cl.registrado) c.verde else c.tintaSuave)
                 }
-                Text(listOfNotNull(cl.rut, cl.comuna, cl.telefono).joinToString(" · ").ifEmpty { "Sin RUT ni comuna" }, style = MaterialTheme.typography.bodySmall, color = c.apagado)
+                Text(listOfNotNull(cl.rut, cl.comuna, cl.telefono).filter { it.isNotBlank() }.joinToString(" · ").ifEmpty { "Sin RUT ni comuna" }, style = MaterialTheme.typography.bodySmall, color = c.apagado)
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(plural(cl.cantidad, "cotización", "cotizaciones"), style = MaterialTheme.typography.labelMedium, color = c.tintaSuave)
@@ -215,130 +226,35 @@ private fun FilaCliente(
         AnimatedVisibility(abierto) {
             Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Divisor()
-                listOf("Giro" to cl.giro, "Dirección" to cl.direccion, "Correo" to cl.correo, "Notas" to cl.notas).forEach { (k, v) ->
-                    if (!v.isNullOrBlank()) Row { Rotulo("$k  "); Text(v, style = MaterialTheme.typography.bodySmall, color = c.tinta) }
+                listOfNotNull(cl.giro, cl.direccion, cl.correo).filter { it.isNotBlank() }.joinToString(" · ").takeIf { it.isNotEmpty() }?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = c.apagado)
                 }
-                etiquetaDocumentoFacturacion(null, cl.documentoHabitual, null, cl.receptorFacturacion)?.let {
-                    Row { Rotulo("Documento habitual  "); Text(it, style = MaterialTheme.typography.bodySmall, color = c.tinta) }
+                docHabitual?.let { Text("Documento habitual: $it", style = MaterialTheme.typography.bodySmall, color = c.tinta) }
+                cl.notas?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.tinta) }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (cl.registrado) {
+                        BotonSecundario("Editar", editar, icono = Iconos.Lapiz, habilitado = !ocupado)
+                        if (admin) BotonTexto(if (ocupado) "Eliminando…" else "Eliminar cliente", eliminar, peligro = true, icono = Iconos.Basura, habilitado = !ocupado)
+                    } else BotonSecundario("Guardar como cliente", editar, icono = Iconos.Mas)
                 }
-                if (cl.cotizaciones.isNotEmpty()) {
-                    Rotulo("Cotizaciones recientes")
-                    cl.cotizaciones.forEach { q ->
-                        Row(
-                            Modifier.fillMaxWidth().clickable { abrirCotizacion(q.id) }.padding(vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(numeroCotizacion(q.numero), style = MaterialTheme.typography.titleSmall, color = c.verde)
-                            Spacer(Modifier.width(8.dp))
-                            PildoraEstado(q.estado)
-                            Spacer(Modifier.width(8.dp))
-                            Text(listOfNotNull(q.proyecto, Fechas.corta(q.actualizada)).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = c.apagado, modifier = Modifier.weight(1f))
-                            Text(pesos(q.total), style = MaterialTheme.typography.bodySmall, color = c.tinta)
-                        }
+                if (cl.cotizaciones.isEmpty()) Text("Sin cotizaciones todavía.", style = MaterialTheme.typography.bodySmall, color = c.apagado)
+                cl.cotizaciones.forEach { q ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { abrirCotizacion(q.id) }.padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(numeroCotizacion(q.numero), style = MaterialTheme.typography.titleSmall, color = c.verde)
+                        Spacer(Modifier.width(8.dp))
+                        PildoraEstado(q.estado)
+                        Spacer(Modifier.width(8.dp))
+                        Text(q.proyecto?.takeIf { it.isNotBlank() } ?: Fechas.corta(q.actualizada), style = MaterialTheme.typography.bodySmall, color = c.apagado, modifier = Modifier.weight(1f))
+                        Text(pesos(q.total), style = MaterialTheme.typography.bodySmall, color = c.tinta)
                     }
                 }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BotonSecundario(if (cl.registrado) "Editar" else "Guardar como cliente", editar, icono = if (cl.registrado) Iconos.Lapiz else Iconos.Mas)
-                    if (cl.registrado && admin) BotonTexto("Eliminar cliente", eliminar, peligro = true, icono = Iconos.Basura)
+                if (cl.cantidad > cl.cotizaciones.size) {
+                    Text("Se muestran las ${cl.cotizaciones.size} más recientes. Las demás se buscan en el Historial.", style = MaterialTheme.typography.bodySmall, color = c.apagado)
+                    BotonTexto("Historial", irAlHistorial, icono = Iconos.Historial)
                 }
-            }
-        }
-    }
-}
-
-/** Alta o edición de un cliente frecuente, con su documento habitual y el receptor de la factura. */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-@Composable
-private fun HojaCliente(base: ClienteDirectorio?, alCerrar: () -> Unit, alGuardar: () -> Unit) {
-    val c = Neltume.colores
-    val api = LocalContenedor.current.api
-    val avisos = LocalAvisos.current
-    val alcance = rememberCoroutineScope()
-    val edita = base?.registrado == true && base.id != null
-    var nombre by remember { mutableStateOf(base?.nombre ?: "") }
-    var rut by remember { mutableStateOf(base?.rut ?: "") }
-    var giro by remember { mutableStateOf(base?.giro ?: "") }
-    var telefono by remember { mutableStateOf(base?.telefono ?: "") }
-    var comuna by remember { mutableStateOf(base?.comuna ?: "") }
-    var direccion by remember { mutableStateOf(base?.direccion ?: "") }
-    var correo by remember { mutableStateOf(base?.correo ?: "") }
-    var notas by remember { mutableStateOf(base?.notas ?: "") }
-    var documento by remember { mutableStateOf(base?.documentoHabitual) }
-    var receptor by remember { mutableStateOf(base?.receptorFacturacion ?: ReceptorFacturacion()) }
-    var errores by remember { mutableStateOf(mapOf<String, String>()) }
-    var duplicado by remember { mutableStateOf<String?>(null) }
-    var guardando by remember { mutableStateOf(false) }
-    fun guardar() {
-        val e = mutableMapOf<String, String>()
-        if (nombre.isBlank()) e["nombre"] = "El nombre del cliente es obligatorio."
-        if (rut.isNotBlank() && normalizarRut(rut) == null) e["rut"] = "El RUT no es válido. Revísalo."
-        if (correo.isNotBlank() && !correoValido(correo)) e["correo"] = "El correo no es válido."
-        if (documento == TipoDocumento.FACTURA) {
-            receptor.rut?.takeIf { it.isNotBlank() }?.let { if (normalizarRut(it) == null) e["receptor.rut"] = "El RUT de facturación no es válido." }
-            receptor.correo?.takeIf { it.isNotBlank() }?.let { if (!correoValido(it)) e["receptor.correo"] = "El correo de facturación no es válido." }
-        }
-        errores = e
-        if (e.isNotEmpty()) return
-        val cuerpo = buildJsonObject {
-            if (edita) {
-                put("id", base!!.id)
-                put("actualizado", base.actualizado)
-            }
-            put("nombre", nombre.trim())
-            put("rut", rut.trim().ifEmpty { null })
-            put("giro", giro.trim().ifEmpty { null })
-            put("telefono", telefono.trim().ifEmpty { null })
-            put("direccion", direccion.trim().ifEmpty { null })
-            put("comuna", comuna.trim().ifEmpty { null })
-            put("correo", correo.trim().ifEmpty { null })
-            put("notas", notas.trim().ifEmpty { null })
-            put("documentoHabitual", documento?.clave)
-            put("receptorFacturacion", if (documento == TipoDocumento.FACTURA) Acciones.receptorJson(receptor) else JsonNull)
-        }
-        alcance.launch {
-            guardando = true
-            try {
-                if (edita) api.editarCliente(cuerpo) else api.crearCliente(cuerpo)
-                avisos.mostrar(if (edita) "Cliente actualizado." else "Cliente guardado.")
-                alGuardar()
-            } catch (x: FalloApi) {
-                if (x.codigo == "rut_duplicado") duplicado = x.message else errores = mapOf("general" to (x.message ?: ""))
-            } finally {
-                guardando = false
-            }
-        }
-    }
-    ModalBottomSheet(alCerrar, sheetState = rememberModalBottomSheetState(true), containerColor = c.superficie) {
-        Column(
-            Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            TituloSeccion(if (edita) "Editar cliente" else "Nuevo cliente frecuente")
-            Campo(nombre, { nombre = it }, "Nombre o razón social", error = errores["nombre"], mayusculas = KeyboardCapitalization.Words, largoMaximo = 300)
-            Campo(rut, { rut = it }, "RUT", error = errores["rut"], mayusculas = KeyboardCapitalization.Characters, largoMaximo = 20)
-            Campo(giro, { giro = it }, "Giro", largoMaximo = 300)
-            Campo(telefono, { telefono = it }, "Teléfono", teclado = KeyboardType.Phone, largoMaximo = 300)
-            Campo(comuna, { comuna = it }, "Ciudad / comuna", mayusculas = KeyboardCapitalization.Words, largoMaximo = 300)
-            Campo(direccion, { direccion = it }, "Dirección", largoMaximo = 300)
-            Campo(correo, { correo = it }, "Correo", error = errores["correo"], teclado = KeyboardType.Email, largoMaximo = 300)
-            Campo(notas, { notas = it }, "Notas", lineas = 2, largoMaximo = 1000)
-            Rotulo("Documento habitual")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ChipFiltro("Sin definir", documento == null, { documento = null })
-                ChipFiltro("Boleta", documento == TipoDocumento.BOLETA, { documento = TipoDocumento.BOLETA })
-                ChipFiltro("Factura", documento == TipoDocumento.FACTURA, { documento = TipoDocumento.FACTURA })
-            }
-            if (documento == TipoDocumento.FACTURA) {
-                BotonTexto("Usar los datos del cliente", {
-                    receptor = ReceptorFacturacion(nombre.ifBlank { null }, rut.ifBlank { null }, giro.ifBlank { null }, direccion.ifBlank { null }, comuna.ifBlank { null }, correo.ifBlank { null })
-                }, icono = Iconos.Copiar)
-                CamposReceptor(receptor, mapOf("rut" to (errores["receptor.rut"] ?: ""), "correo" to (errores["receptor.correo"] ?: "")).filterValues { it.isNotEmpty() }) { receptor = it }
-            }
-            duplicado?.let { Aviso(it, tono = TonoAviso.ATENCION) }
-            errores["general"]?.let { Aviso(it, tono = TonoAviso.PELIGRO) }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                BotonSecundario("Cancelar", alCerrar, Modifier.weight(1f))
-                BotonPrincipal("Guardar", ::guardar, Modifier.weight(1f), cargando = guardando)
             }
         }
     }

@@ -41,6 +41,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -72,6 +73,7 @@ import cl.puertasneltume.cotizador.diseno.TonoAviso
 import cl.puertasneltume.cotizador.nucleo.api.FalloApi
 import cl.puertasneltume.cotizador.nucleo.modelo.GrupoConsulta
 import cl.puertasneltume.cotizador.nucleo.modelo.ProductoConsulta
+import cl.puertasneltume.cotizador.nucleo.modelo.ReferenciaItem
 import cl.puertasneltume.cotizador.nucleo.modelo.RespuestaConsulta
 import cl.puertasneltume.cotizador.nucleo.modelo.TipoMedida
 import cl.puertasneltume.cotizador.nucleo.reglas.CampoMedida
@@ -102,7 +104,7 @@ private class EstadoBusqueda(textoInicial: String) {
     var texto by mutableStateOf(textoInicial)
     var familia by mutableStateOf<String?>(null)
     var grupo by mutableStateOf<GrupoConsulta?>(null)
-    var tipo by mutableStateOf(TipoMedida.HOJA)
+    var tipo by mutableStateOf(TipoMedida.NO_ESPECIFICADO)
     var agregados by mutableStateOf(listOf<String>())
     /** El producto pedido desde el catálogo se abre una sola vez: al volver se ven los resultados. */
     var inicialAbierto by mutableStateOf(false)
@@ -115,14 +117,15 @@ fun AgregarProducto(visible: Boolean, codigoInicial: String?, vm: CotizadorViewM
     val c = Neltume.colores
     var elegido by remember { mutableStateOf<ProductoConsulta?>(null) }
     var especial by rememberSaveable { mutableStateOf(false) }
+    var nombreEspecial by rememberSaveable { mutableStateOf("") }
     val estado = remember { EstadoBusqueda(codigoInicial ?: "") }
     ModalBottomSheet(alCerrar, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.superficie) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.94f).imePadding().navigationBarsPadding()) {
             AnimatedContent(Triple(elegido, especial, Unit), transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "agregar") { (p, esp, _) ->
                 when {
-                    esp -> FormEspecial(vm, estado.texto.trim(), volver = { especial = false }, alCerrar = alCerrar)
+                    esp -> FormEspecial(vm, nombreEspecial, volver = { especial = false }, alCerrar = alCerrar)
                     p != null -> FormProducto(p, vm, estado, volver = { elegido = null }, alCerrar = alCerrar)
-                    else -> Busqueda(codigoInicial, estado, elegir = { elegido = it }, especial = { especial = true }, alCerrar = alCerrar)
+                    else -> Busqueda(codigoInicial, estado, elegir = { elegido = it }, especial = { nombreEspecial = it; especial = true }, alCerrar = alCerrar)
                 }
             }
         }
@@ -131,7 +134,7 @@ fun AgregarProducto(visible: Boolean, codigoInicial: String?, vm: CotizadorViewM
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Busqueda(codigoInicial: String?, estado: EstadoBusqueda, elegir: (ProductoConsulta) -> Unit, especial: () -> Unit, alCerrar: () -> Unit) {
+private fun Busqueda(codigoInicial: String?, estado: EstadoBusqueda, elegir: (ProductoConsulta) -> Unit, especial: (String) -> Unit, alCerrar: () -> Unit) {
     val c = Neltume.colores
     val api = LocalContenedor.current.api
     var texto by estado::texto
@@ -140,7 +143,8 @@ private fun Busqueda(codigoInicial: String?, estado: EstadoBusqueda, elegir: (Pr
     var respuesta by remember { mutableStateOf<RespuestaConsulta?>(null) }
     var cargando by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(texto, familia) {
+    var reintento by remember { mutableIntStateOf(0) }
+    LaunchedEffect(texto, familia, reintento) {
         delay(250)
         cargando = true
         try {
@@ -173,20 +177,29 @@ private fun Busqueda(codigoInicial: String?, estado: EstadoBusqueda, elegir: (Pr
             BotonTexto("Listo, ver cotización", alCerrar)
         }
         Spacer(Modifier.height(12.dp))
-        Campo(texto, { texto = it; grupo = null }, "Modelo, madera o medida", icono = Iconos.Buscar, accionIme = ImeAction.Search, mayusculas = KeyboardCapitalization.None, ayuda = "Ej. «huilo oregón 80»")
+        Campo(texto, { texto = it; grupo = null }, "Busca por modelo, madera, medida o código", icono = Iconos.Buscar, accionIme = ImeAction.Search, mayusculas = KeyboardCapitalization.None, ayuda = "Ej. Ranco oregón 0,85 2,10", largoMaximo = 100)
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             FAMILIAS.forEach { (f, nombre) -> ChipFiltro(nombre, familia == f, { familia = f; grupo = null }) }
         }
         if (cargando) LinearProgressIndicator(Modifier.fillMaxWidth(), color = c.verde, trackColor = c.tonal) else Spacer(Modifier.height(4.dp))
         respuesta?.interpretacion?.let { Text("Buscando: $it", style = MaterialTheme.typography.bodySmall, color = c.apagado) }
         respuesta?.sugerencia?.let { Text("Se buscó «${bonito(it)}» en lugar de lo escrito.", style = MaterialTheme.typography.bodySmall, color = c.calidoTexto) }
-        error?.let { Aviso(it, tono = TonoAviso.PELIGRO) }
+        error?.let { Aviso(it, tono = TonoAviso.PELIGRO) { BotonTexto("Reintentar", { error = null; reintento++ }) } }
+        respuesta?.takeIf { !cargando && error == null && it.total > 0 }?.let { r ->
+            val agrupado = grupo == null && r.grupos.size > 1 && r.total > 24
+            Text(
+                if (agrupado) "${r.total} medidas en ${r.grupos.size} modelos y maderas. Elige uno, o escribe la medida (por ejemplo «0,85 2,10»)."
+                else "${r.total} ${if (r.total == 1) "resultado" else "resultados"}${if (r.total > 24) " · Mostrando los primeros 24; escribe la medida para acotar." else ""}",
+                style = MaterialTheme.typography.bodySmall,
+                color = c.apagado,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
     }
     val r = respuesta
     val productos = r?.productos.orEmpty().let { lista -> grupo?.let { g -> lista.filter { it.modelo == g.modelo && it.madera == g.madera } } ?: lista }
     LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (grupo == null && (r?.grupos?.size ?: 0) > 1 && (r?.total ?: 0) > 24) {
-            item { Rotulo("${r!!.total} productos en ${r.grupos.size} grupos: elige modelo y madera") }
             items(r!!.grupos, key = { "${it.modelo}|${it.madera}" }) { g ->
                 Row(
                     Modifier.fillMaxWidth().clip(Radios.lg).border(1.dp, c.linea, Radios.lg).clickable { grupo = g }.padding(14.dp),
@@ -204,13 +217,18 @@ private fun Busqueda(codigoInicial: String?, estado: EstadoBusqueda, elegir: (Pr
             if (grupo != null) item { BotonTexto("Todos los resultados", { grupo = null }, icono = Iconos.Izquierda) }
             items(productos, key = { it.codigo }) { p -> FilaProducto(p) { elegir(p) } }
             if (r != null && productos.isEmpty() && !cargando) item {
-                EstadoVacio(Iconos.Buscar, "Sin resultados", "Prueba con otro nombre o crea un producto especial solo para esta cotización.")
+                EstadoVacio(Iconos.Buscar, "Sin resultados", "No encontramos productos. Prueba otro modelo, madera o medida, o crea un producto especial.")
             }
         }
         item {
             Spacer(Modifier.height(8.dp))
-            BotonSecundario("Crear producto especial", especial, Modifier.fillMaxWidth(), icono = Iconos.Mas)
-            Text("Fuera de catálogo: queda solo en esta cotización, con el precio que indiques.", style = MaterialTheme.typography.bodySmall, color = c.apagado, modifier = Modifier.padding(top = 6.dp, bottom = 24.dp))
+            Text(
+                "¿No está en el catálogo (otra medida, otro espesor, un diseño del cliente) o es otro cargo, como la instalación? Agrégalo solo a esta cotización.",
+                style = MaterialTheme.typography.bodySmall,
+                color = c.apagado,
+                modifier = Modifier.padding(bottom = 6.dp),
+            )
+            BotonSecundario("Crear producto especial", { especial(if (r?.total == 0) texto.trim() else "") }, Modifier.fillMaxWidth().padding(bottom = 24.dp), icono = Iconos.Mas)
         }
     }
     }
@@ -232,7 +250,7 @@ fun FilaProducto(p: ProductoConsulta, alPulsar: () -> Unit) {
         Spacer(Modifier.width(8.dp))
         Column(horizontalAlignment = Alignment.End) {
             Text(pesos(p.unitario), style = MaterialTheme.typography.titleSmall, color = c.tinta)
-            Text("sin IVA", style = MaterialTheme.typography.labelSmall, color = c.apagado)
+            Text("unitario sin IVA de referencia", style = MaterialTheme.typography.labelSmall, color = c.apagado)
         }
     }
 }
@@ -298,7 +316,7 @@ private fun FormProducto(p: ProductoConsulta, vm: CotizadorViewModel, estado: Es
             Campo(alto, { alto = it }, if (puerta) "Alto" else "Largo", Modifier.weight(1f), teclado = KeyboardType.Decimal, sufijo = "m")
         }
         if (puerta) Column {
-            Rotulo("La medida es de")
+            Rotulo("La medida corresponde a")
             Spacer(Modifier.height(6.dp))
             HojaVano(tipo, true) { tipo = it }
         }
@@ -322,24 +340,29 @@ private fun FormEspecial(vm: CotizadorViewModel, nombreInicial: String, volver: 
     var cantidad by remember { mutableStateOf("1") }
     var ancho by remember { mutableStateOf("") }
     var alto by remember { mutableStateOf("") }
-    var tipo by remember { mutableStateOf(TipoMedida.HOJA) }
+    var tipo by remember { mutableStateOf(TipoMedida.NO_ESPECIFICADO) }
     var precio by remember { mutableStateOf("") }
     var descripcion by remember { mutableStateOf("") }
     var notas by remember { mutableStateOf("") }
     var errores by remember { mutableStateOf(mapOf<String, String>()) }
     var ocupado by remember { mutableStateOf(false) }
+    // Referencias del cliente (fotos o PDF), como `ReferenciasItem` en el formulario de la web. Mientras una se sube no
+    // se agrega: el producto quedaría sin ella y sin aviso.
+    var referencias by remember { mutableStateOf(listOf<ReferenciaItem>()) }
+    var subiendo by remember { mutableStateOf(false) }
     val libre = familia == "OTRO"
     val puerta = familia == "PUERTA"
     fun agregar() {
+        if (subiendo) return
         val e = mutableMapOf<String, String>()
         if (nombre.isBlank()) e["nombre"] = "Escribe el nombre del producto."
         if (!libre && madera.isBlank()) e["madera"] = "Indica la madera."
         val n = cantidad.toIntOrNull()
-        if (!Limites.cantidadValida(n)) e["cantidad"] = "La cantidad debe ser un número entero entre 1 y 10.000."
-        val anchoM = if (!libre && puerta && ancho.isNotBlank()) leerMedida(ancho, "PUERTA", CampoMedida.ANCHO).also { if (it == null) e["ancho"] = Limites.errorMedida(CampoMedida.ANCHO, familia) } else null
-        val altoM = if (!libre && alto.isNotBlank()) leerMedida(alto, familia).also { if (it == null) e["alto"] = Limites.errorMedida(CampoMedida.ALTO, familia) } else null
-        val p = leerPesos(precio).aPesos()?.takeIf { it > 0 }
-        if (p == null) e["precio"] = "Escribe el precio unitario en pesos, sin decimales."
+        if (!Limites.cantidadValida(n)) e["cantidad"] = "La cantidad debe ser un entero entre 1 y 10.000."
+        val anchoM = if (!libre && ancho.isNotBlank()) leerMedida(ancho, "PUERTA", CampoMedida.ANCHO).also { if (it == null) e["ancho"] = Limites.errorMedida(CampoMedida.ANCHO, familia) } else null
+        val altoM = if (!libre && alto.isNotBlank()) leerMedida(alto, familia, CampoMedida.ALTO).also { if (it == null) e["alto"] = Limites.errorMedida(CampoMedida.ALTO, familia) } else null
+        val p = leerPesos(precio).aPesos()?.takeIf { it in 1..100_000_000 }
+        if (p == null) e["precio"] = "Escribe el precio unitario sin IVA, por ejemplo 245.000."
         errores = e
         if (e.isNotEmpty()) return
         alcance.launch {
@@ -347,7 +370,7 @@ private fun FormEspecial(vm: CotizadorViewModel, nombreInicial: String, volver: 
             try {
                 vm.agregarPersonalizado(
                     nombre.trim(), familia, if (libre) "" else madera.trim(), descripcion.trim().ifEmpty { null }, anchoM, altoM,
-                    if (puerta) tipo else TipoMedida.NO_ESPECIFICADO, n!!, p!!, notas.trim().ifEmpty { null }, emptyList(),
+                    if (puerta) tipo else TipoMedida.NO_ESPECIFICADO, n!!, p!!, notas.trim().ifEmpty { null }, referencias,
                 )
                 alCerrar()
             } catch (x: FalloApi) {
@@ -358,30 +381,45 @@ private fun FormEspecial(vm: CotizadorViewModel, nombreInicial: String, volver: 
         }
     }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        BotonTexto("Volver a la búsqueda", volver, icono = Iconos.Izquierda, habilitado = !ocupado)
-        TituloSeccion("Producto especial", detalle = "Queda solo en esta cotización; nunca pasa al catálogo.")
-        Rotulo("Tipo")
+        BotonTexto("Volver al catálogo", volver, icono = Iconos.Izquierda, habilitado = !ocupado)
+        TituloSeccion(
+            "Producto especial",
+            detalle = if (libre) "Se agrega solo a esta cotización, con el precio que indiques. No va a ninguna nota de pedido."
+            else "Se agrega solo a esta cotización y va a la nota de pedido de la fábrica. No cambia el catálogo.",
+        )
+        Rotulo("Tipo de producto")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("PUERTA" to "Puerta", "MARCO" to "Marco", "MOLDURA" to "Moldura", "PIEZAS_T" to "Pieza T", "OTRO" to "Ítem libre").forEach { (f, n) ->
                 ChipFiltro(n, familia == f, { familia = f })
             }
         }
-        if (libre) Text("Lo que no es carpintería (instalación, flete especial…): nombre, cantidad y precio. No va a ninguna fábrica.", style = MaterialTheme.typography.bodySmall, color = c.apagado)
-        Campo(nombre, { nombre = it }, "Nombre", error = errores["nombre"], mayusculas = KeyboardCapitalization.Words, largoMaximo = 300)
+        if (libre) Text("Otro cargo (ítem libre: instalación, flete local…; no va a fábrica)", style = MaterialTheme.typography.bodySmall, color = c.apagado)
+        Campo(nombre, { nombre = it }, "Nombre del producto", error = errores["nombre"], mayusculas = KeyboardCapitalization.Words, largoMaximo = 300)
         if (!libre) Campo(madera, { madera = it }, "Madera", error = errores["madera"], mayusculas = KeyboardCapitalization.Words, largoMaximo = 300)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Campo(cantidad, { cantidad = it.filter(Char::isDigit) }, "Cantidad", Modifier.weight(1f), error = errores["cantidad"], teclado = KeyboardType.Number)
-            CampoPesos(precio, { precio = it }, "Precio unitario", Modifier.weight(1.5f), error = errores["precio"], ayuda = "Sin IVA")
+            CampoPesos(precio, { precio = it }, "Precio de venta sin IVA ($)", Modifier.weight(1.5f), error = errores["precio"])
         }
         if (!libre) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (puerta) Campo(ancho, { ancho = it }, "Ancho (opcional)", Modifier.weight(1f), error = errores["ancho"], teclado = KeyboardType.Decimal, sufijo = "m")
-            Campo(alto, { alto = it }, if (puerta) "Alto (opcional)" else "Largo (opcional)", Modifier.weight(1f), error = errores["alto"], teclado = KeyboardType.Decimal, sufijo = "m")
+            Campo(ancho, { ancho = it }, "Ancho (m) · opcional", Modifier.weight(1f), error = errores["ancho"], teclado = KeyboardType.Decimal, largoMaximo = 12)
+            Campo(alto, { alto = it }, if (puerta) "Alto (m) · opcional" else "Largo (m) · opcional", Modifier.weight(1f), error = errores["alto"], teclado = KeyboardType.Decimal, largoMaximo = 12)
         }
-        if (puerta) HojaVano(tipo, true) { tipo = it }
-        Campo(descripcion, { descripcion = it }, "Descripción para el documento (opcional)", largoMaximo = 300)
-        Campo(notas, { notas = it }, "Nota del ítem (opcional)", lineas = 2, largoMaximo = Limites.LARGO_OBSERVACION_ITEM)
+        if (puerta) Column {
+            Rotulo("La medida corresponde a")
+            Spacer(Modifier.height(6.dp))
+            HojaVano(tipo, true) { tipo = it }
+        }
+        Campo(descripcion, { descripcion = it }, "Descripción para el documento · opcional", largoMaximo = 300)
+        Campo(notas, { notas = it }, "Observaciones · opcional", lineas = 2, largoMaximo = Limites.LARGO_OBSERVACION_ITEM)
+        ListaReferencias(
+            referencias,
+            editable = !ocupado,
+            guardar = { referencias = it },
+            alSubir = { subiendo = it },
+            rotulo = if (referencias.isEmpty()) "Agregar imagen o dibujo de referencia" else "Agregar otra referencia",
+        )
         errores["general"]?.let { Aviso(it, tono = TonoAviso.PELIGRO) }
-        BotonPrincipal("Agregar al pedido", ::agregar, Modifier.fillMaxWidth(), cargando = ocupado)
+        BotonPrincipal(if (subiendo) "Subiendo referencia…" else "Agregar al pedido", ::agregar, Modifier.fillMaxWidth(), habilitado = !subiendo, cargando = ocupado)
         Spacer(Modifier.height(24.dp))
     }
 }

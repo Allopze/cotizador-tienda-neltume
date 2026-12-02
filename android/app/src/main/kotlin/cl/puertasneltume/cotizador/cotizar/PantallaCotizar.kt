@@ -56,6 +56,11 @@ import cl.puertasneltume.cotizador.comun.LocalAvisos
 import cl.puertasneltume.cotizador.comun.LocalContenedor
 import cl.puertasneltume.cotizador.comun.LocalNavegador
 import cl.puertasneltume.cotizador.comun.copiar
+import cl.puertasneltume.cotizador.cotizar.panel.EstadoPanel
+import cl.puertasneltume.cotizador.cotizar.panel.ofreceAnular
+import cl.puertasneltume.cotizador.cotizar.panel.ofreceCopiarResumen
+import cl.puertasneltume.cotizador.cotizar.panel.pdfCompartible
+import cl.puertasneltume.cotizador.cotizar.panel.recordarEstadoPanel
 import cl.puertasneltume.cotizador.diseno.BotonIcono
 import cl.puertasneltume.cotizador.diseno.Iconos
 import cl.puertasneltume.cotizador.diseno.Movimiento
@@ -67,6 +72,7 @@ import cl.puertasneltume.cotizador.navegacion.Ruta
 import cl.puertasneltume.cotizador.navegacion.esAncha
 import cl.puertasneltume.cotizador.nucleo.modelo.EstadoCotizacion
 import cl.puertasneltume.cotizador.nucleo.reglas.Anulable
+import cl.puertasneltume.cotizador.nucleo.reglas.esEditable
 import cl.puertasneltume.cotizador.nucleo.reglas.numeroCotizacion
 import cl.puertasneltume.cotizador.nucleo.reglas.pesos
 import cl.puertasneltume.cotizador.nucleo.reglas.plural
@@ -90,6 +96,8 @@ fun PantallaCotizar() {
     val contexto = LocalContext.current
     val paginas = rememberPagerState(initialPage = 0) { 2 }
     var agregando by rememberSaveable { mutableStateOf<String?>(null) }
+    // «Modificar» de una emitida: lo comparten el menú de arriba, el aviso y la barra del total.
+    val panel = recordarEstadoPanel()
 
     // Lo que pidieron otras pantallas: abrir una cotización, empezar una nueva o agregar un producto.
     LaunchedEffect(navegador.pedidoCotizador) {
@@ -110,12 +118,16 @@ fun PantallaCotizar() {
                 Efecto.MostrarCotizacion -> paginas.animateScrollToPage(1)
                 Efecto.MostrarPedido -> paginas.animateScrollToPage(0)
                 is Efecto.Documento -> avisos.mostrar(
-                    "PDF listo. ${ef.detalle ?: "También queda en Documentos, más abajo en la cotización."}",
+                    "PDF listo: ${ef.archivo}. ${ef.detalle ?: "También queda en Documentos, más abajo en la cotización, para verlo, descargarlo o compartirlo."}",
                     "Ver PDF",
                     largo = true,
-                ) { navegador.empujar(Ruta.Documento(ef.archivo, tituloDocumento(ef.archivo), ef.archivo.startsWith("cotizacion"))) }
+                ) { navegador.empujar(Ruta.Documento(ef.archivo, tituloDocumento(ef.archivo), pdfCompartible(vm.estado.value.cotizacion, ef.archivo))) }
                 is Efecto.Anuncio -> vista.announceForAccessibility(ef.texto)
                 is Efecto.IrAlFinal -> {}
+                is Efecto.AbrirItem -> {
+                    panel.abrirItem = ef.indice
+                    paginas.animateScrollToPage(1)
+                }
             }
         }
     }
@@ -130,19 +142,19 @@ fun PantallaCotizar() {
         eliminar = { vm.eliminar() },
         anular = { vm.anular() },
         agregarProducto = { agregando = "" },
-        verDocumento = { archivo -> navegador.empujar(Ruta.Documento(archivo, tituloDocumento(archivo), archivo.startsWith("cotizacion"))) },
+        verDocumento = { archivo -> navegador.empujar(Ruta.Documento(archivo, tituloDocumento(archivo), pdfCompartible(q, archivo))) },
         ayuda = { navegador.empujar(Ruta.Ayuda) },
     )
 
     Column(Modifier.fillMaxSize().background(Neltume.colores.papel)) {
-        BarraCotizar(e, admin, acciones, mostrarTotal = !ancha && paginas.currentPage == 0) {
+        BarraCotizar(e, admin, acciones, mostrarTotal = !ancha && paginas.currentPage == 0, panel = panel) {
             alcance.launch { paginas.animateScrollToPage(1) }
         }
         if (ancha) {
             Row(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(0.42f).fillMaxHeight()) { PanelChat(vm, e, acciones) }
                 Box(Modifier.width(1.dp).fillMaxHeight().background(Neltume.colores.linea))
-                Box(Modifier.weight(0.58f).fillMaxHeight()) { PanelCotizacion(vm, e, admin, acciones) }
+                Box(Modifier.weight(0.58f).fillMaxHeight()) { PanelCotizacion(vm, e, admin, acciones, panel) }
             }
         } else {
             SelectorVista(
@@ -155,7 +167,7 @@ fun PantallaCotizar() {
                 },
             ) { alcance.launch { paginas.animateScrollToPage(it) } }
             HorizontalPager(paginas, Modifier.fillMaxSize(), beyondViewportPageCount = 1, key = { it }) { pagina ->
-                if (pagina == 0) PanelChat(vm, e, acciones) else PanelCotizacion(vm, e, admin, acciones)
+                if (pagina == 0) PanelChat(vm, e, acciones) else PanelCotizacion(vm, e, admin, acciones, panel)
             }
         }
     }
@@ -165,7 +177,7 @@ fun PantallaCotizar() {
         vm = vm,
         alCerrar = { agregando = null },
     )
-    DialogosCotizador(vm, e, admin)
+    DialogosCotizador(vm, e, admin, panel.camposSinGuardar)
 }
 
 /** Acciones que comparten la barra, el chat y el panel. */
@@ -191,7 +203,7 @@ fun tituloDocumento(archivo: String): String {
 }
 
 @Composable
-private fun BarraCotizar(e: EstadoCotizador, admin: Boolean, acciones: AccionesCotizar, mostrarTotal: Boolean, irATotal: () -> Unit) {
+private fun BarraCotizar(e: EstadoCotizador, admin: Boolean, acciones: AccionesCotizar, mostrarTotal: Boolean, panel: EstadoPanel, irATotal: () -> Unit) {
     val c = Neltume.colores
     val q = e.cotizacion
     var menu by remember { mutableStateOf(false) }
@@ -237,14 +249,22 @@ private fun BarraCotizar(e: EstadoCotizador, admin: Boolean, acciones: AccionesC
             BotonIcono(Iconos.MasOpciones, "Más acciones", { menu = true }, habilitado = q != null)
             DropdownMenu(menu, { menu = false }, shape = Radios.lg, containerColor = c.superficie) {
                 if (q != null) {
+                    // «Modificar» / «Terminar» también aquí: a un toque desde cualquier página (lleva a la cotización).
+                    if (q.estado == EstadoCotizacion.EMITIDA && esEditable(q)) {
+                        val modificando = panel.puedeModificar(q)
+                        ItemMenu(if (modificando) "Terminar" else "Modificar", if (modificando) Iconos.Check else Iconos.Lapiz) {
+                            menu = false
+                            panel.alternarModificar(q)
+                            irATotal()
+                        }
+                    }
                     ItemMenu("Duplicar", Iconos.Duplicar) { menu = false; acciones.duplicar() }
-                    ItemMenu("Copiar resumen", Iconos.Copiar) { menu = false; acciones.copiar() }
+                    if (ofreceCopiarResumen(q)) ItemMenu("Copiar resumen", Iconos.Copiar) { menu = false; acciones.copiar() }
                     if (q.estado == EstadoCotizacion.BORRADOR && q.numero == null)
                         ItemMenu("Eliminar borrador", Iconos.Basura, peligro = true) { menu = false; acciones.eliminar() }
-                    when (val r = puedeAnular(q)) {
+                    if (ofreceAnular(q)) when (val r = puedeAnular(q)) {
                         is Anulable.Si -> ItemMenu("Anular", Iconos.Prohibido, peligro = true) { menu = false; acciones.anular() }
-                        is Anulable.No -> if (q.estado != EstadoCotizacion.BORRADOR)
-                            DropdownMenuItem(
+                        is Anulable.No -> DropdownMenuItem(
                                 text = { Column { Text("Anular", color = c.apagado); Text(r.motivo, style = MaterialTheme.typography.labelSmall, color = c.apagado) } },
                                 onClick = {},
                                 enabled = false,

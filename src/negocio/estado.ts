@@ -5,18 +5,8 @@ import type { ReceptorFacturacion, TipoDocumentoTributario } from './facturacion
 import { ANTICIPO_MINIMO, ANTICIPO_TEXTO } from './limites';
 import { fechaLocal } from './vigencia';
 import { esLibre } from './personalizados';
-export interface Mensaje {
-  rol: 'usuario' | 'asistente';
-  texto: string;
-}
-/** Turnos previos al borrador que viajan como contexto del siguiente mensaje. */
-const MAX_CHARLA = 12;
-/**
- * Mientras no hay borrador, cada intercambio (sin pedido todavía) se suma a la charla que acompaña al mensaje
- * siguiente. La usan la pantalla y las evaluaciones, para que la IA vea lo mismo en ambas.
- */
-export const sumarCharla = (charla: Mensaje[], historial: Mensaje[]) =>
-  [...charla, ...historial.slice(-2)].slice(-MAX_CHARLA);
+import type { Mensaje } from './charla';
+export { sumarCharla, type Mensaje } from './charla';
 /**
  * borrador → emitida → aprobada. Una emitida pasa a «reemplazada» cuando se emite su revisión o se
  * aprueba otra de la misma serie; «anulada» es definitiva. Solo el borrador se edita directamente.
@@ -41,6 +31,14 @@ export interface Despacho {
    * corresponde y se avisa (auditoría BUG-013).
    */
   huella?: string | null;
+  /**
+   * Logística de Despachos: día programado de salida (YYYY-MM-DD), N° de guía (solo se anota, no se emite), N° de
+   * seguimiento del transportista y salida (ISO: la fija el servidor al registrar «despachada»; se borra al volver).
+   */
+  fechaProgramada?: string | null;
+  guia?: string | null;
+  seguimiento?: string | null;
+  fechaSalida?: string | null;
 }
 export type EstadoComercial = 'pendiente' | 'enviada' | 'seguimiento' | 'aprobada' | 'rechazada' | 'vendida';
 export const etiquetaComercial: Record<EstadoComercial, string> = {
@@ -432,6 +430,7 @@ export type TipoEvento =
   | 'pago_registrado'
   | 'pago_anulado'
   | 'despacho_actualizado'
+  | 'logistica_despacho'
   | 'comentario'
   | 'seguimiento'
   | 'produccion'
@@ -457,6 +456,7 @@ export const etiquetaEvento: Record<TipoEvento, string> = {
   pago_registrado: 'Pago registrado',
   pago_anulado: 'Pago anulado',
   despacho_actualizado: 'Despacho actualizado',
+  logistica_despacho: 'Logística de despacho actualizada',
   comentario: 'Comentario interno',
   seguimiento: 'Seguimiento actualizado',
   produccion: 'Producción iniciada',

@@ -54,7 +54,6 @@ import cl.puertasneltume.cotizador.diseno.BotonPrincipal
 import cl.puertasneltume.cotizador.diseno.BotonSecundario
 import cl.puertasneltume.cotizador.diseno.BotonTexto
 import cl.puertasneltume.cotizador.diseno.Campo
-import cl.puertasneltume.cotizador.diseno.EstadoVacio
 import cl.puertasneltume.cotizador.diseno.Iconos
 import cl.puertasneltume.cotizador.diseno.MuestraMadera
 import cl.puertasneltume.cotizador.diseno.Neltume
@@ -329,7 +328,7 @@ internal fun SeccionGestion(s: SeccionCatalogo, volver: () -> Unit) {
     val navegador = LocalNavegador.current
     var editando by remember { mutableStateOf<ProductoGestion?>(null) }
     var eliminar by remember { mutableStateOf<ProductoGestion?>(null) }
-    MarcoPantalla(s.titulo, alVolver = volver, subtitulo = "Catálogo") {
+    MarcoPantalla(s.encabezado, alVolver = volver, subtitulo = "Catálogo") {
         ConMargenLateral { lado ->
             val productos = vm.productos
             val error = vm.error
@@ -345,7 +344,7 @@ internal fun SeccionGestion(s: SeccionCatalogo, volver: () -> Unit) {
                             vm.busqueda,
                             vm::buscar,
                             "Buscar por código, modelo, madera o medida",
-                            ayuda = "Ej.: MOL-O-3-A o Molco 0,80",
+                            placeholder = "Ej.: MOL-O-3-A o Molco 0,80",
                             icono = Iconos.Buscar,
                             accionIme = ImeAction.Search,
                             mayusculas = KeyboardCapitalization.None,
@@ -358,12 +357,7 @@ internal fun SeccionGestion(s: SeccionCatalogo, volver: () -> Unit) {
                     error != null -> item(key = "error") { ErrorReintento(error, { vm.listar(0) }) }
                     productos == null -> item(key = "cargando") { Cargando("Cargando productos…") }
                     productos.isEmpty() -> item(key = "vacio") {
-                        if (vm.termino.isNotEmpty()) EstadoVacio(Iconos.Buscar, "Sin resultados", "No se encontraron productos.")
-                        else EstadoVacio(
-                            Iconos.Paquete,
-                            "Sin productos agregados a mano",
-                            "Aún no hay productos agregados a mano. Busca un código, modelo, madera o medida para corregir uno de la planilla, o agrega un producto.",
-                        ) { BotonSecundario("Agregar producto", { navegador.empujar(Ruta.CatalogoSeccion("agregar")) }, icono = Iconos.Mas) }
+                        VacioGestion(vm.termino.isNotEmpty()) { navegador.empujar(Ruta.CatalogoSeccion("agregar")) }
                     }
                     else -> {
                         item(key = "conteo") {
@@ -442,7 +436,7 @@ private fun FilaGestion(p: ProductoGestion, habilitado: Boolean, editar: () -> U
             Spacer(Modifier.width(8.dp))
             Column(horizontalAlignment = Alignment.End) {
                 Text(pesos(p.precioNeto), style = MaterialTheme.typography.titleSmall, color = c.tinta)
-                Text("costo sin IVA", style = MaterialTheme.typography.labelSmall, color = c.apagado)
+                Text("Costo de fábrica sin IVA", style = MaterialTheme.typography.labelSmall, color = c.apagado)
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -458,7 +452,7 @@ private fun FilaEliminado(p: ProductoGestion, ocupado: String?, restaurar: () ->
     val c = Neltume.colores
     Tarjeta(null) {
         Text(nombreProducto(p.descripcion), style = MaterialTheme.typography.titleSmall, color = c.tinta)
-        Text("${p.medidaTexto} · ${pesos(p.precioNeto)} costo sin IVA", style = MaterialTheme.typography.bodySmall, color = c.tintaSuave)
+        Text("${p.medidaTexto} · Costo de fábrica sin IVA: ${pesos(p.precioNeto)}", style = MaterialTheme.typography.bodySmall, color = c.tintaSuave)
         Text(
             buildString {
                 append(p.codigo)
@@ -542,7 +536,6 @@ private fun EditorProducto(producto: ProductoGestion, cerrar: () -> Unit, guarda
         lineas = lineas,
         mayusculas = KeyboardCapitalization.Sentences,
         foco = focos.getValue(nombre),
-        prefijo = if (nombre == CampoGestion.PRECIO) "$" else null,
     )
 
     ModalBottomSheet({ if (!ocupado) cerrar() }, sheetState = rememberModalBottomSheetState(true), containerColor = c.superficie) {

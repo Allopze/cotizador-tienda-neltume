@@ -69,8 +69,8 @@ describe('#36 · accesibilidad', () => {
       createElement(Encabezado, { email: 'a@b.cl', nombre: 'Ana', pantalla: 'historial', navegacionBloqueada: true }),
     );
     const ids = [...html.matchAll(/aria-describedby="([^"]+)"/g)].map((m) => m[1]);
-    // Cuatro pantallas y «Cómo funciona», todos al mismo texto.
-    expect(ids).toHaveLength(5);
+    // Cinco pantallas (con Despachos) y «Cómo funciona», todos al mismo texto.
+    expect(ids).toHaveLength(6);
     expect(new Set(ids).size).toBe(1);
     const id = ids[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     expect(html).toMatch(new RegExp(`<span id="${id}" class="sr-only">Espera la respuesta del asistente o cancélala\\.</span>`));

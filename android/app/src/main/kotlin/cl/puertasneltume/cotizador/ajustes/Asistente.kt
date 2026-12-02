@@ -396,7 +396,7 @@ private fun leerDiagnostico(json: String?): Diagnostico? = runCatching {
 
 /** Texto del último diagnóstico del chat: qué modelo respondió, si fue el respaldo y cuánto tardó. */
 private fun textoDiagnostico(d: Diagnostico?, nombre: String?): String {
-    if (d == null) return "Todavía no hay mensajes del chat."
+    if (d == null) return "Todavía no hay mensajes del chat en esta pestaña."
     val modelo = d.modelo?.let { if (nombre != null && nombre != it) "$nombre ($it)" else it } ?: "sin consultar a la IA"
     val segundos = NumerosCL.formatear(d.ms / 1000, minimoDecimales = 1, maximoDecimales = 1)
     val z = d.fecha.atZone(ZoneId.systemDefault())
@@ -444,8 +444,8 @@ private fun FormularioAsistente(vm: AsistenteVM, e: EstadoIA, avisos: Avisos) {
         e.commandcodeClaveFuente == "ilegible" ->
             Aviso("La clave guardada ya no se puede leer. Vuelve a ingresarla aquí.", tono = TonoAviso.ATENCION)
         e.commandcodeClave -> Aviso(
-            if (e.commandcodeClaveFuente == "entorno") "El asistente usa la clave definida en el servidor."
-            else "El asistente tiene su clave API configurada en Ajustes.",
+            if (e.commandcodeClaveFuente == "entorno") "✓ El asistente usa la clave definida en el servidor."
+            else "✓ El asistente tiene su clave API configurada en Ajustes.",
             tono = TonoAviso.EXITO,
         )
         else -> Aviso("El asistente no está configurado. Pide a quien administra el cotizador que lo active.", tono = TonoAviso.ATENCION)
@@ -506,7 +506,7 @@ private fun FormularioAsistente(vm: AsistenteVM, e: EstadoIA, avisos: Avisos) {
         if (catalogo?.desactualizado == true) {
             Aviso("CommandCode no respondió; se muestra el último catálogo disponible.", tono = TonoAviso.ATENCION)
         }
-        if (vm.errorCatalogo != null) ErrorCarga("No se pudo cargar el catálogo. ${vm.errorCatalogo}", vm::cargarCatalogo)
+        if (vm.errorCatalogo != null) ErrorCarga("No se pudo cargar el catálogo.", vm::cargarCatalogo)
 
         if (e.editable) {
             Divisor()
@@ -567,7 +567,7 @@ private fun ClaveApi(vm: AsistenteVM, e: EstadoIA, avisos: Avisos, alQuitar: () 
             vm.apiKey,
             { vm.apiKey = it },
             "Nueva clave API",
-            ayuda = if (e.commandcodeClave) "Ingresa una clave para reemplazar la actual" else "Pega tu clave API",
+            placeholder = if (e.commandcodeClave) "Ingresa una clave para reemplazar la actual" else "Pega tu clave API",
             error = vm.errorClave,
             accionIme = ImeAction.Done,
             alAccion = { vm.guardarClave(avisos) },
@@ -635,7 +635,7 @@ private fun SelectorModelo(
     SelectorCampo(etiqueta, principal, habilitado, alPulsar) {
         TextoSelector(principal, modelo.takeIf { it.isNotEmpty() && it != principal }, apagado = modelo.isEmpty())
     }
-    if (actual == null && modelo.isNotBlank() && !cargando && modelos.isNotEmpty()) {
+    if (actual == null && modelo.isNotBlank() && !cargando) {
         Nota("El modelo guardado no aparece en el catálogo actual de CommandCode.", color = Neltume.colores.pendiente)
     }
 }

@@ -1,5 +1,8 @@
 package cl.puertasneltume.cotizador.nucleo.api
 
+import cl.puertasneltume.cotizador.nucleo.modelo.Despacho
+import cl.puertasneltume.cotizador.nucleo.modelo.Linea
+import cl.puertasneltume.cotizador.nucleo.modelo.LogisticaDespacho
 import cl.puertasneltume.cotizador.nucleo.modelo.DescuentoItem
 import cl.puertasneltume.cotizador.nucleo.modelo.Fabrica
 import cl.puertasneltume.cotizador.nucleo.modelo.Mensaje
@@ -227,12 +230,41 @@ object Acciones {
             if (fabrica != null) put("fabrica", fabrica.clave)
         }
 
-    /** `paso`: iniciar_produccion, produccion_terminada, lista_despacho, despachada o completada. */
-    fun operacion(id: String, actualizada: String, paso: String, fabrica: Fabrica? = null, despacho: JsonObject? = null) =
-        base("operacion", id, actualizada) {
-            put("paso", paso)
-            if (fabrica != null) put("fabrica", fabrica.clave)
-            if (despacho != null) put("despacho", despacho)
+    /**
+     * `paso`: iniciar_produccion, produccion_terminada, lista_despacho, despachada o completada. Con «despachada» van
+     * además el día de salida (YYYY-MM-DD; hoy si falta), la guía y el seguimiento, en el mismo evento.
+     */
+    fun operacion(
+        id: String,
+        actualizada: String,
+        paso: String,
+        fabrica: Fabrica? = null,
+        despacho: JsonObject? = null,
+        fecha: String? = null,
+        guia: String? = null,
+        seguimiento: String? = null,
+    ) = base("operacion", id, actualizada) {
+        put("paso", paso)
+        if (fabrica != null) put("fabrica", fabrica.clave)
+        if (despacho != null) put("despacho", despacho)
+        if (fecha != null) put("fecha", fecha)
+        guia?.trim()?.takeIf { it.isNotEmpty() }?.let { put("guia", it) }
+        seguimiento?.trim()?.takeIf { it.isNotEmpty() }?.let { put("seguimiento", it) }
+    }
+
+    /**
+     * Fecha programada, guía y seguimiento del despacho (`logistica_despacho`). Envía solo lo que cambia respecto de
+     * `antes`; un campo vaciado viaja como null (lo borra). Sin cambios, el cuerpo no trae ninguno de los tres.
+     */
+    fun logisticaDespacho(id: String, actualizada: String, antes: Despacho, despues: LogisticaDespacho) =
+        base("logistica_despacho", id, actualizada) {
+            fun campo(nombre: String, anterior: String?, nuevo: String?) {
+                val limpio = nuevo?.trim()?.takeIf { it.isNotEmpty() }
+                if (limpio != anterior?.trim()?.takeIf { it.isNotEmpty() }) put(nombre, limpio)
+            }
+            campo("fechaProgramada", antes.fechaProgramada, despues.fechaProgramada)
+            campo("guia", antes.guia, despues.guia)
+            campo("seguimiento", antes.seguimiento, despues.seguimiento)
         }
 
     fun facturacion(
@@ -341,6 +373,16 @@ class Cambios internal constructor(private val o: JsonObjectBuilder) {
         "personalizado",
         if (familia == null) JsonNull else buildJsonObject { put("familia", familia) },
     )
+
+    /**
+     * «Convertir en producto especial» (cotizacion-panel.tsx): el ítem de catálogo pasa a especial de su misma familia,
+     * con el precio de la línea y el costo de fábrica en pesos enteros (la planilla trae decimales; mínimo $1).
+     */
+    fun convertirEnEspecial(indice: Int, linea: Linea) {
+        personalizado(indice, linea.producto.familia)
+        itemNumero(indice, "precioUnitario", linea.precioUnitario)
+        itemNumero(indice, "costoFabrica", maxOf(1L, Math.round(linea.precioFabrica ?: linea.producto.precioNeto)))
+    }
 
     fun descuento(porcentaje: Double) = o.put("descuento", porcentaje)
 

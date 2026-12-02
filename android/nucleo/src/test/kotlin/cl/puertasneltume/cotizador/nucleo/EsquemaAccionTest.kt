@@ -3,13 +3,18 @@ package cl.puertasneltume.cotizador.nucleo
 import cl.puertasneltume.cotizador.nucleo.api.Acciones
 import cl.puertasneltume.cotizador.nucleo.modelo.Cliente
 import cl.puertasneltume.cotizador.nucleo.modelo.DescuentoItem
+import cl.puertasneltume.cotizador.nucleo.modelo.Despacho
+import cl.puertasneltume.cotizador.nucleo.modelo.LogisticaDespacho
 import cl.puertasneltume.cotizador.nucleo.modelo.Fabrica
+import cl.puertasneltume.cotizador.nucleo.modelo.Linea
+import cl.puertasneltume.cotizador.nucleo.modelo.Producto
 import cl.puertasneltume.cotizador.nucleo.modelo.Mensaje
 import cl.puertasneltume.cotizador.nucleo.modelo.ReceptorFacturacion
 import cl.puertasneltume.cotizador.nucleo.modelo.ReferenciaItem
 import cl.puertasneltume.cotizador.nucleo.modelo.TipoDocumento
 import cl.puertasneltume.cotizador.nucleo.modelo.TipoMedida
 import cl.puertasneltume.cotizador.nucleo.reglas.DatosGenerales
+import cl.puertasneltume.cotizador.nucleo.reglas.Limites
 import cl.puertasneltume.cotizador.nucleo.reglas.cuerpoRestaurarGeneral
 import com.networknt.schema.InputFormat
 import com.networknt.schema.SchemaRegistry
@@ -96,6 +101,8 @@ class EsquemaAccionTest {
             observaciones("Entregar en obra")
             fleteLinea("Flete a Temuco", 2, 15000)
         },
+        "editar convertir en especial" to Acciones.editar(id, v) { convertirEnEspecial(0, lineaCatalogo) },
+        "anular con el motivo más largo" to Acciones.anular(id, v, "x".repeat(Limites.LARGO_MOTIVO)),
         "editar automático" to Acciones.editar(id, v) {
             descuentoAutomatico()
             quitarFlete()
@@ -113,6 +120,9 @@ class EsquemaAccionTest {
         "asignar_fabricas" to Acciones.asignarFabricas(id, v, mapOf(0 to Fabrica.SANTIAGO, 1 to null)),
         "cambiar_numero" to Acciones.cambiarNumero(id, v, "nota", 600, Fabrica.PANGUIPULLI),
         "operacion" to Acciones.operacion(id, v, "iniciar_produccion", Fabrica.PANGUIPULLI),
+        "operacion despachada" to Acciones.operacion(id, v, "despachada", despacho = Acciones.despachoJson("Calle 1", "Starken", null), fecha = "2026-12-02", guia = " 12345 ", seguimiento = "PC-1"),
+        "logistica_despacho" to Acciones.logisticaDespacho(id, v, Despacho(guia = "1"), LogisticaDespacho("2026-12-09", "", " S-9 ")),
+        "logistica_despacho sin cambios" to Acciones.logisticaDespacho(id, v, Despacho(guia = "1"), LogisticaDespacho(guia = "1")),
         "facturacion" to Acciones.facturacion(id, v, "facturada", TipoDocumento.FACTURA, "1234", "2026-11-17"),
         "facturacion pendiente" to Acciones.facturacion(id, v, "pendiente"),
         "datos_facturacion" to Acciones.datosFacturacion(id, v, TipoDocumento.FACTURA, receptor),
@@ -123,6 +133,31 @@ class EsquemaAccionTest {
             DatosGenerales(Cliente(nombre = "Juan"), 0.0, false, 30000, 2, null, null, null),
         ),
     )
+
+    /** Línea de catálogo con costo de planilla con decimales (se redondea; nunca baja de $1). */
+    private val lineaCatalogo = Linea(
+        producto = Producto(codigo = "HUIL-O-3", modelo = "HUILO HUILO", familia = "PUERTA", madera = "PINO OREGON", precioNeto = 120000.4, descripcion = "HUILO"),
+        cantidad = 2, precioUnitario = 222000, precioFabrica = 118999.5, total = 444000, indice = 0,
+    )
+
+    @Test
+    fun convertirEnEspecialEnviaLoMismoQueLaWeb() {
+        // cotizacion-panel.tsx: personalizado.familia, precioUnitario de la línea y costoFabrica = max(1, round(precioFabrica ?? precioNeto)).
+        val cuerpo = Acciones.editar(id, v) { convertirEnEspecial(3, lineaCatalogo) }
+        assertEquals(
+            """[{"indice":3,"cambios":{"personalizado":{"familia":"PUERTA"},"precioUnitario":222000,"costoFabrica":119000}}]""",
+            cuerpo["items"].toString(),
+        )
+        val sinCosto = Acciones.editar(id, v) { convertirEnEspecial(0, lineaCatalogo.copy(precioFabrica = null, producto = lineaCatalogo.producto.copy(precioNeto = 0.3))) }
+        assertEquals("1", (sinCosto["items"] as kotlinx.serialization.json.JsonArray)[0].let { (it as JsonObject)["cambios"] as JsonObject }["costoFabrica"].toString())
+    }
+
+    @Test
+    fun elMotivoNoPasaDelLargoDelServidor() {
+        val largo = Acciones.anular(id, v, "x".repeat(Limites.LARGO_MOTIVO + 1))
+        val errores = esquema.validate(largo.toString(), InputFormat.JSON)
+        assert(errores.isNotEmpty()) { "El servidor acepta motivos de más de ${Limites.LARGO_MOTIVO} caracteres: ajusta Limites.LARGO_MOTIVO" }
+    }
 
     @Test
     fun cadaCuerpoCumpleElEsquemaDelServidor() {
@@ -141,5 +176,13 @@ class EsquemaAccionTest {
         val delServidor = Regex("\"const\":\\s*\"([a-z_]+)\"").findAll(javaClass.getResource("/contrato/accion.schema.json")!!.readText())
             .map { it.groupValues[1] }.toSet() - setOf("porcentaje", "monto") // el `tipo` del descuento de un ítem
         assertEquals(emptySet(), delServidor - tipos, "Tipos del servidor sin un cuerpo de prueba en la app")
+    }
+
+    @Test
+    fun `logistica_despacho envia solo lo que cambia y null para borrar`() {
+        val cuerpo = Acciones.logisticaDespacho(id, v, Despacho(guia = "1", seguimiento = "S"), LogisticaDespacho("2026-12-09", "1", ""))
+        assertEquals(setOf("tipo", "id", "actualizada", "fechaProgramada", "seguimiento"), cuerpo.keys)
+        assertEquals(JsonPrimitive("2026-12-09"), cuerpo["fechaProgramada"])
+        assertEquals(kotlinx.serialization.json.JsonNull, cuerpo["seguimiento"])
     }
 }

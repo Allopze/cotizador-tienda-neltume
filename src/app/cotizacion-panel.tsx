@@ -11,18 +11,18 @@ import {
   itemCorregible,
   pedidoGenerado,
   puedeAnular,
-  sinTransportista,
   unitarioFlete,
   type Cotizacion,
 } from '@/negocio/estado';
-import { conDescuentoItem, descripcionLinea, pesos, precioConDescuento, textoDescuentoItem } from '@/negocio/precios';
+import { conDescuentoItem, pesos, precioConDescuento, textoDescuentoItem } from '@/negocio/precios';
+import { descripcionAGuardar, descripcionEditable, descripcionItem, lineaDe } from '@/negocio/descripcion-item';
+export { descripcionItem };
 import { metros } from '@/catalogo/resolver';
 import { leerPesos } from '@/negocio/cifras';
+import { errorCantidadFlete, errorUnitarioFlete } from '@/negocio/flete';
 import { LARGO_OBSERVACION_ITEM } from '@/negocio/limites';
-import { esStarken } from '@/negocio/starken';
 import { CampoEditable } from './campo-editable';
 import { BloqueClienteCotizacion } from './clientes/bloque-cliente-cotizacion';
-import { CotizarStarken } from './cotizar-starken';
 import { PreguntasPendientes, RESUMEN_FUERA_DE_REGLA, sinExplicacionRepetida } from './preguntas-pendientes';
 import {
   etiquetaPendiente,
@@ -60,8 +60,8 @@ import { MenuAcciones } from './menu-acciones';
 import { Documento, Totales, type AccionesDocumentos } from './panel-totales';
 import { SelectorDesplegable } from './selector-desplegable';
 import { SeguimientoOperacion } from './seguimiento-operacion';
+import { DespachoCotizacion, esOtroTransportista } from './despacho-cotizacion';
 import { useCambioNumero } from './dialogos-cotizacion';
-import { esSilencioso, pedirJSON } from './solicitud';
 import { usePreferencia } from './memoria-pantalla';
 
 export type Operacion =
@@ -116,45 +116,6 @@ interface Props {
   cargando: boolean;
   /** Cuenta administradora: cambia el número de la cotización y de sus notas desde sus documentos. */
   admin?: boolean;
-}
-/** Línea valorizada que corresponde al ítem i (los incompletos no tienen línea). */
-function lineaDe(q: Cotizacion, i: number) {
-  const pendiente = q.incompletos.find((p) => p.indice === i);
-  if (pendiente) return { pendiente, linea: null };
-  const porIndice = q.montos.lineas.find((l) => l.indice === i);
-  if (porIndice) return { pendiente, linea: porIndice };
-  const index = i - q.incompletos.filter((p) => p.indice < i).length;
-  return { pendiente, linea: q.montos.lineas[index] ?? null };
-}
-export const descripcionItem = (q: Cotizacion, i: number) => {
-  const { linea } = lineaDe(q, i);
-  return nombreProducto(
-    (linea && descripcionLinea(linea)) ||
-      q.solicitudes[i]?.descripcion ||
-      q.solicitudes[i]?.modelo ||
-      'Producto por definir',
-  );
-};
-/**
- * Descripción que arma el sistema para el ítem, sin la escrita a mano. Un ítem pendiente se muestra con su modelo;
- * null si aún no tiene modelo.
- */
-function descripcionGenerada(q: Cotizacion, i: number) {
-  const { linea } = lineaDe(q, i);
-  if (!linea) return q.solicitudes[i]?.modelo || null;
-  // Un personalizado se describe con su nombre y madera (servicio.ts, `recalcular`).
-  return esPersonalizado(q.solicitudes[i])
-    ? linea.producto.descripcion
-    : descripcionLinea({ ...linea, descripcionDocumento: null });
-}
-/**
- * Descripción para el documento que se guarda: vacía o igual a la generada queda en null, así el documento
- * sigue al ítem si después cambian el modelo, la madera o las medidas.
- */
-export function descripcionAGuardar(q: Cotizacion, i: number, texto: string) {
-  const v = texto.trim();
-  const generada = descripcionGenerada(q, i);
-  return !v || (generada !== null && (v === generada || v === nombreProducto(generada))) ? null : v;
 }
 /**
  * Lo que ya se sabe de un ítem pendiente, aparte del modelo y la cantidad que muestra la fila. El largo se lee
@@ -252,12 +213,7 @@ function FilaFlete({
           min={1}
           max={10000}
           paso={1}
-          validar={(v) => {
-            const n = Number(v);
-            return Number.isInteger(n) && n >= 1 && n <= 10000
-              ? null
-              : 'La cantidad debe ser un número entero entre 1 y 10.000.';
-          }}
+          validar={errorCantidadFlete}
           guardar={(v) => editar({ fleteLinea: { cantidad: Number(v) } }, 'flete.cantidad')}
         />
       </td>
@@ -272,12 +228,7 @@ function FilaFlete({
           guardando={guardando === 'flete.unitario'}
           tipo="text"
           sufijo="$"
-          validar={(v) => {
-            const n = v ? leerPesos(v) : 0;
-            return Number.isSafeInteger(n) && n >= 0 && n <= 100_000_000
-              ? null
-              : 'El flete debe ser un monto entero en pesos, entre $0 y $100.000.000.';
-          }}
+          validar={errorUnitarioFlete}
           guardar={(v) => editar({ fleteLinea: { unitario: v ? leerPesos(v) : 0 } }, 'flete.unitario')}
         />
       </td>
@@ -303,9 +254,7 @@ function FilaFlete({
 
 export { datosClienteAnterior } from './clientes/bloque-cliente-cotizacion';
 
-/** «Otro» de la lista de transportistas no es un nombre (`sinTransportista`): pide escribirlo y no se guarda solo. */
-export const esOtroTransportista = (t: string | null | undefined) => !!t?.trim() && sinTransportista(t);
-const OPCION_OTRO = '__otro__';
+export { esOtroTransportista } from './despacho-cotizacion';
 
 function notaEstado(q: Cotizacion | null) {
   if (!q) return 'Revisa antes de compartir; tú decides cuándo emitirla.';
@@ -379,28 +328,6 @@ export function CotizacionPanel({
   const indiceArrastrado = useRef<number | null>(null);
   /** Cotización en la que se pidió «Agregar flete»: muestra la línea en $0 hasta que se guarde un valor. */
   const [agregandoFlete, setAgregandoFlete] = useState<string | null>(null);
-  /**
-   * Transportistas de Ajustes, leídos del servidor cada vez que se abre Despacho (sin copia local: un cambio en
-   * Ajustes se ve sin recargar). null: aún no se leen; 'error': no se pudieron leer.
-   */
-  const [transportistas, setTransportistas] = useState<string[] | null | 'error'>(null);
-  const cargaTransportistas = useRef<AbortController | null>(null);
-  /** Cotización en la que se eligió «Otro»: se pide el nombre y nada se guarda hasta escribirlo. */
-  const [eligiendoOtro, setEligiendoOtro] = useState<string | null>(null);
-  useEffect(() => () => cargaTransportistas.current?.abort(), []);
-  function cargarTransportistas() {
-    cargaTransportistas.current?.abort();
-    const control = new AbortController();
-    cargaTransportistas.current = control;
-    pedirJSON<{ configuracion?: { transportistas?: string[] } }>('/api/configuracion-negocio', {
-      signal: control.signal,
-      cache: 'no-store',
-    })
-      .then((d) => setTransportistas(d.configuracion?.transportistas ?? []))
-      .catch((e) => {
-        if (!esSilencioso(e) && !control.signal.aborted) setTransportistas((t) => (Array.isArray(t) ? t : 'error'));
-      });
-  }
   useEffect(() => {
     const alPresionar = (evento: KeyboardEvent) => {
       if (evento.defaultPrevented || evento.altKey || (!evento.metaKey && !evento.ctrlKey)) return;
@@ -502,10 +429,6 @@ export function CotizacionPanel({
         el?.nextElementSibling?.querySelector<HTMLElement>('summary'))?.focus({ preventScroll: true });
     });
   };
-  // Desde la aprobación y hasta registrar el despacho, los datos logísticos se editan sin crear revisión.
-  const editaDespacho = editable || (despachoEditable(actual) && !ocupado);
-  const guardarDespacho = (cambios: Despacho, campo: string) =>
-    editable ? acciones.editar({ despacho: cambios }, campo) : acciones.despacho(cambios, campo);
   const quien = [
     autoria(actual),
     actual.fechaEmision && estado !== 'borrador' && fechaLarga(actual.fechaEmision),
@@ -577,22 +500,6 @@ export function CotizacionPanel({
         ? `Incluye flete por ${pesos(actual.montos.flete)} sin IVA`
         : 'Despacho por confirmar';
   const ocurrenciasItems = new Map<string, number>();
-  // Transportista: la lista de Ajustes (sin «Otro», que se ofrece siempre al final) y, mientras se lee, el guardado.
-  const transporte = actual.despacho?.transporte ?? '';
-  const listaTransportistas = Array.isArray(transportistas) ? transportistas : null;
-  const conocidos = (listaTransportistas ?? []).filter((t) => !esOtroTransportista(t));
-  /** Escrito a mano: no está en la lista de Ajustes. «Otro» guardado literal (versiones anteriores) pide el nombre. */
-  const transporteLibre = !!transporte && !esOtroTransportista(transporte) && !!listaTransportistas && !conocidos.includes(transporte);
-  const valorTransportista =
-    eligiendoOtro === actual.id || transporteLibre || esOtroTransportista(transporte) ? OPCION_OTRO : transporte;
-  const opcionesTransportista = [
-    { value: '', label: 'Seleccionar transportista' },
-    ...conocidos.map((nombre) => ({ value: nombre, label: nombre })),
-    ...(!listaTransportistas && transporte && !esOtroTransportista(transporte)
-      ? [{ value: transporte, label: transporte }]
-      : []),
-    { value: OPCION_OTRO, label: transporteLibre ? `Otro · ${transporte}` : 'Otro' },
-  ];
   return (
     <section
       id="panel-cotizacion"
@@ -1258,9 +1165,8 @@ export function CotizacionPanel({
                                   <CampoEditable
                                     className="item-campo item-campo-descripcion"
                                     etiqueta="Descripción para el documento"
-                                    // Abre con el texto que se ve para retocarlo, también en un ítem pendiente (su
-                                    // modelo); sin modelo aún no hay descripción y se ve como campo vacío.
-                                    valor={s.descripcion || (linea || s.modelo ? descripcion : '')}
+                                    // Abre con el texto que se ve para retocarlo (regla común con la app).
+                                    valor={descripcionEditable(actual, i)}
                                     vacio="Agregar descripción"
                                     editable={editableDato}
                                     discreto
@@ -1543,127 +1449,15 @@ export function CotizacionPanel({
             </details>
           )}
           {(admiteCambios || despachoEditable(actual) || actual.despacho) && (
-            <details
-              id="despacho-details"
+            <DespachoCotizacion
               key={`despacho-${actual.id}`}
-              className="quote-details"
-              onToggle={(e) => {
-                if (e.currentTarget.open) cargarTransportistas();
-              }}
-            >
-              <summary>
-                <span>Despacho</span>
-                <small>
-                  {[
-                    actual.despacho?.destino,
-                    esOtroTransportista(transporte) ? null : transporte,
-                    actual.flete ? `${pesos(actual.flete)} sin IVA` : null,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ') || 'Destino, transporte y costo por confirmar'}
-                </small>
-              </summary>
-              <div className="quote-dispatch-fields">
-                <CampoEditable
-                  etiqueta="Destino"
-                  valor={actual.despacho?.destino ?? ''}
-                  vacio="Agregar comuna o destino"
-                  editable={editaDespacho}
-                  discreto
-                  guardando={guardando === 'despacho.destino'}
-                  maxLength={300}
-                  guardar={(v) => guardarDespacho({ destino: v || null }, 'despacho.destino')}
-                />
-                <CampoEditable
-                  etiqueta="Dirección de despacho"
-                  valor={actual.despacho?.direccion ?? ''}
-                  vacio="Agregar dirección"
-                  editable={editaDespacho}
-                  discreto
-                  guardando={guardando === 'despacho.direccion'}
-                  maxLength={300}
-                  guardar={(v) => guardarDespacho({ direccion: v || null }, 'despacho.direccion')}
-                />
-                <div className="ia-field item-select-field">
-                  <span>Transportista</span>
-                  <SelectorDesplegable
-                    ariaLabel="Transportista"
-                    value={valorTransportista}
-                    opciones={opcionesTransportista}
-                    onChange={(valor) => {
-                      // «Otro» no se guarda: primero se escribe el nombre.
-                      if (valor === OPCION_OTRO) return setEligiendoOtro(actual.id);
-                      setEligiendoOtro(null);
-                      void guardarDespacho({ transporte: valor || null }, 'despacho.transporte');
-                    }}
-                    disabled={!editaDespacho || ocupado}
-                  />
-                </div>
-                {transportistas === 'error' && (
-                  <p className="muted" role="status">
-                    No se pudo leer la lista de transportistas.{' '}
-                    <button type="button" className="enlace" onClick={cargarTransportistas}>
-                      Reintentar
-                    </button>
-                  </p>
-                )}
-                {valorTransportista === OPCION_OTRO && (
-                  <CampoEditable
-                    etiqueta="Nombre del transportista"
-                    valor={transporteLibre ? transporte : ''}
-                    vacio="Escribir el nombre del transportista"
-                    editable={editaDespacho}
-                    discreto
-                    abrirAlMontar={eligiendoOtro === actual.id && editaDespacho}
-                    alCancelar={() => {
-                      if (eligiendoOtro !== actual.id) return;
-                      setEligiendoOtro(null);
-                      requestAnimationFrame(() =>
-                        document
-                          .querySelector<HTMLButtonElement>('#despacho-details [role="combobox"][aria-label="Transportista"]')
-                          ?.focus(),
-                      );
-                    }}
-                    guardando={guardando === 'despacho.transporte'}
-                    maxLength={120}
-                    validar={(v) =>
-                      !v.trim() || esOtroTransportista(v) ? 'Escribe el nombre del transportista.' : null
-                    }
-                    guardar={async (v) => {
-                      const ok = await guardarDespacho({ transporte: v }, 'despacho.transporte');
-                      if (ok) setEligiendoOtro(null);
-                      return ok;
-                    }}
-                  />
-                )}
-                <p className="muted">
-                  Valor de despacho: {actual.flete ? `${pesos(actual.flete)} sin IVA` : 'sin flete'}. Se edita en
-                  la línea de flete del detalle del pedido.
-                </p>
-                <CampoEditable
-                  etiqueta="Entrega comprometida"
-                  valor={actual.despacho?.entregaComprometida ?? ''}
-                  vacio="Agregar fecha o compromiso"
-                  editable={editaDespacho}
-                  discreto
-                  guardando={guardando === 'despacho.entregaComprometida'}
-                  maxLength={120}
-                  guardar={(v) =>
-                    guardarDespacho({ entregaComprometida: v || null }, 'despacho.entregaComprometida')
-                  }
-                />
-                {/* `admiteCambios` y no `editable`: durante cada guardado `editable` se apaga y el bloque perdería su estado. */}
-                {admiteCambios && esStarken(actual.despacho?.transporte) && (
-                  <CotizarStarken
-                    key={actual.id}
-                    actual={actual}
-                    aplicar={(cambios) => acciones.editar(cambios, 'despacho.valor')}
-                    ocupado={ocupado}
-                    guardando={guardando === 'despacho.valor'}
-                  />
-                )}
-              </div>
-            </details>
+              actual={actual}
+              admiteCambios={admiteCambios}
+              editable={editable}
+              ocupado={ocupado}
+              guardando={guardando}
+              acciones={acciones}
+            />
           )}
         </div>
       )}

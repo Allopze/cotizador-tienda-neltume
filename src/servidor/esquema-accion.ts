@@ -44,6 +44,9 @@ const despachoSchema = z
     valor: z.number().int().min(0).max(100_000_000).nullable().optional(),
   })
   .strict();
+/** N° de la guía de despacho y de seguimiento del transportista (se limpian en el servidor; vacío los quita). */
+const guiaSchema = z.string().max(30).nullable().optional();
+const seguimientoSchema = z.string().max(60).nullable().optional();
 /** Tarifa de Starken que la persona eligió; el servicio verifica su firma y que el valor de despacho sea su neto. */
 const tarifaStarkenSchema = z
   .object({
@@ -344,6 +347,17 @@ export const accionSchema = z.discriminatedUnion('tipo', [
     paso: z.enum(['iniciar_produccion', 'produccion_terminada', 'lista_despacho', 'despachada', 'completada']),
     fabrica: z.enum(FABRICAS).optional(),
     despacho: despachoSchema.optional(),
+    // Solo con «despachada»: día de salida (hoy si falta), guía y seguimiento, en el mismo evento.
+    fecha: z.iso.date().optional(),
+    guia: guiaSchema,
+    seguimiento: seguimientoSchema,
+  }).strict(),
+  // Despachos: fecha programada, guía y seguimiento. Se editan también después de despachar (no al completar).
+  z.object({
+    tipo: z.literal('logistica_despacho'), id: z.uuid(), actualizada: version,
+    fechaProgramada: z.iso.date().nullable().optional(),
+    guia: guiaSchema,
+    seguimiento: seguimientoSchema,
   }).strict(),
   z.object({
     tipo: z.literal('facturacion'), id: z.uuid(), actualizada: version,

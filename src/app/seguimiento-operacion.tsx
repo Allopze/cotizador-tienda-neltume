@@ -19,17 +19,17 @@ import {
   type Cotizacion,
   type NotaPedido,
 } from '@/negocio/estado';
-import { leerPesos } from '@/negocio/cifras';
 import { etiquetaDocumentoFacturacion } from '@/negocio/facturacion';
 import { ANTICIPO_TEXTO } from '@/negocio/limites';
 import { esLibre } from '@/negocio/personalizados';
 import { descripcionLinea, pesos, porcentaje } from '@/negocio/precios';
-import { fechaChilena, fechaLocal } from '@/negocio/vigencia';
+import { fechaChilena } from '@/negocio/vigencia';
 import { useConfirmacion } from './dialogo';
 import { useRepartoFabricas, useRetroceso, type LineaReparto } from './dialogos-cotizacion';
 import { FacturacionOperacion } from './facturacion-operacion';
 import { fechaCorta, fechaLarga, nombreProducto, numeroCotizacion } from './formato';
 import { LineaPasos } from './linea-pasos';
+import { PagoOperacion } from './pago-operacion';
 import { pedirJSON } from './solicitud';
 
 /** Envío de una nota a la fábrica; solo lo necesario para mostrar si llegó (auditoría BUG-004). */
@@ -62,10 +62,6 @@ interface Props {
  * borradores de sus formularios, así que el panel lo monta con `key` = id de la cotización.
  */
 export function SeguimientoOperacion({ actual, ocupado, flujo, anularPago }: Props) {
-  const [errorPago, setErrorPago] = useState('');
-  const [montoPago, setMontoPago] = useState('');
-  const [fechaPago, setFechaPago] = useState(() => fechaLocal(new Date()));
-  const [observacionPago, setObservacionPago] = useState('');
   const [comentario, setComentario] = useState('');
   const [confirmar, confirmacion] = useConfirmacion();
   const [pedirRetroceso, dialogoRetroceso] = useRetroceso();
@@ -117,18 +113,6 @@ export function SeguimientoOperacion({ actual, ocupado, flujo, anularPago }: Pro
             ? `Completa la fecha ${de}.`
             : '',
     );
-  async function registrarPago(evento: React.FormEvent<HTMLFormElement>) {
-    evento.preventDefault();
-    const monto = leerPesos(montoPago);
-    if (ocupado) return;
-    const error = !Number.isSafeInteger(monto) ? 'Escribe un monto en pesos, sin decimales.' : monto <= 0 ? 'Escribe un monto mayor que cero.' : monto > saldo ? `Máximo ${pesos(saldo)}.` : '';
-    setErrorPago(error);
-    if (error) return;
-    if (await flujo({ tipo: 'pago', monto, fecha: fechaPago || undefined, observacion: observacionPago || null })) {
-      setMontoPago('');
-      setObservacionPago('');
-    }
-  }
   async function guardarComentario(evento: React.FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     if (!comentario.trim() || ocupado) return;
@@ -460,14 +444,7 @@ export function SeguimientoOperacion({ actual, ocupado, flujo, anularPago }: Pro
           </p>
         )}
         {aprobada && saldo > 0 && (
-          // Sin noValidate: una fecha a medio escribir llega vacía y el servidor pondría la de hoy; el navegador la frena.
-          <form className="workflow-payment" onSubmit={registrarPago}>
-            <label className="ia-field"><span>Monto recibido (máx. {pesos(saldo)})</span><input id="monto-recibido" inputMode="numeric" value={montoPago} onChange={(e) => { setMontoPago(e.target.value); setErrorPago(''); }} aria-invalid={errorPago ? true : undefined} aria-describedby={errorPago ? 'monto-recibido-error' : undefined} onBlur={() => { const n = leerPesos(montoPago); if (Number.isSafeInteger(n) && n > 0) setMontoPago(n.toLocaleString('es-CL')); }} placeholder="0" disabled={ocupado || saldo <= 0} /></label>
-            <label className="ia-field"><span>Fecha del pago</span><input type="date" value={fechaPago} min={rangoFecha.min ?? undefined} max={rangoFecha.max} onInvalid={(e) => explicarFecha(e.currentTarget, 'del pago')} onChange={(e) => { e.currentTarget.setCustomValidity(''); setFechaPago(e.target.value); }} disabled={ocupado || saldo <= 0} /></label>
-            <label className="ia-field"><span>Observación</span><input value={observacionPago} onChange={(e) => setObservacionPago(e.target.value)} maxLength={500} placeholder="Transferencia, anticipo…" disabled={ocupado || saldo <= 0} /></label>
-            <button type="submit" className="button secondary" disabled={ocupado || saldo <= 0 || leerPesos(montoPago) <= 0}>Registrar pago</button>
-            {errorPago && <small id="monto-recibido-error" className="campo-error" role="alert">{errorPago}</small>}
-          </form>
+          <PagoOperacion saldo={saldo} ocupado={ocupado} rangoFecha={rangoFecha} explicarFecha={explicarFecha} flujo={flujo} />
         )}
         {pagosRegistrados.length > 0 && (
           <ul className="workflow-ledger">

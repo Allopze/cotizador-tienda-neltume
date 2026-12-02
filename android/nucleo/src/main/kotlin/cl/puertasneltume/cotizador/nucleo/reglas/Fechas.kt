@@ -62,6 +62,14 @@ object Fechas {
         enChile(iso).format(DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm"))
     }.getOrDefault(iso)
 
+    /** «14 oct 2026, 09:30 p. m.» en la hora de Chile (`fechaHora` de formato.ts: es-CL, 12 horas). */
+    fun fechaYHora(iso: String): String = runCatching {
+        // Como `new Date(iso)` de JavaScript: una fecha sin hora es la medianoche UTC.
+        val z = (if (iso.length == 10) instante("${iso}T00:00:00Z") else instante(iso)).atZone(ZONA)
+        val hora = if (z.hour % 12 == 0) 12 else z.hour % 12
+        "${z.dayOfMonth} ${MESES_CORTOS[z.monthValue - 1]} ${z.year}, ${String.format(java.util.Locale.ROOT, "%02d:%02d", hora, z.minute)} ${if (z.hour < 12) "a. m." else "p. m."}"
+    }.getOrDefault(iso)
+
     /** «25-10-2026» desde «2026-10-25» (`fechaChilena`). */
     fun chilena(fecha: String): String {
         val partes = fecha.take(10).split('-')

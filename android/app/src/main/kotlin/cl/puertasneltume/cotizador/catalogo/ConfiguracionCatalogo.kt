@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -35,10 +34,14 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -403,7 +406,7 @@ internal class ConfiguracionViewModel(private val c: Contenedor) : ViewModel() {
 internal fun SeccionConfiguracion(s: SeccionCatalogo, volver: () -> Unit) {
     val vm = vm { ConfiguracionViewModel(it) }
     val alVolver = GuardiaSalida(vm.sucio, volver)
-    MarcoPantalla(s.titulo, alVolver = alVolver, subtitulo = "Catálogo") {
+    MarcoPantalla(s.encabezado, alVolver = alVolver, subtitulo = "Catálogo") {
         ConMargenLateral { lado ->
             val filas = vm.filas
             val base = vm.base
@@ -487,7 +490,7 @@ private fun EditorConfiguracion(vm: ConfiguracionViewModel, filas: Filas, base: 
                     filas.maderas.forEachIndexed { i, madera ->
                         val nombre = madera.nombre.trim().ifEmpty { "nueva" }
                         Bandeja(Modifier.fillMaxWidth()) {
-                            CabeceraFila("Fila ${i + 1}", "Quitar madera $nombre", editable) {
+                            CabeceraFila("Quitar madera $nombre", editable) {
                                 quitar(Grupo.MADERAS, i, madera, madera.nombre.isNotBlank() || madera.codigo.isNotBlank() || madera.alias.isNotEmpty(), "la madera $nombre", Filas::maderas) { f, l -> f.copy(maderas = l) }
                             }
                             Campo(
@@ -549,7 +552,7 @@ private fun EditorConfiguracion(vm: ConfiguracionViewModel, filas: Filas, base: 
                     filas.modelos.forEachIndexed { i, fila ->
                         val nombre = fila.modelo.trim().ifEmpty { "el modelo nuevo" }
                         Bandeja(Modifier.fillMaxWidth()) {
-                            CabeceraFila("Fila ${i + 1}", "Quitar palabras de $nombre", editable) {
+                            CabeceraFila("Quitar palabras de $nombre", editable) {
                                 quitar(Grupo.MODELOS, i, fila, fila.modelo.isNotBlank() || fila.alias.isNotEmpty() || fila.posibles.isNotEmpty(), "las palabras de $nombre", Filas::modelos) { f, l -> f.copy(modelos = l) }
                             }
                             Campo(
@@ -603,7 +606,7 @@ private fun EditorConfiguracion(vm: ConfiguracionViewModel, filas: Filas, base: 
                     filas.familias.forEachIndexed { i, fila ->
                         val nombre = fila.modelo.trim()
                         Bandeja(Modifier.fillMaxWidth()) {
-                            CabeceraFila("Fila ${i + 1}", "Quitar familia de ${nombre.ifEmpty { "modelo nuevo" }}", editable) {
+                            CabeceraFila("Quitar familia de ${nombre.ifEmpty { "modelo nuevo" }}", editable) {
                                 quitar(Grupo.FAMILIAS, i, fila, true, "la familia de ${nombre.ifEmpty { "un modelo" }}", Filas::familias) { f, l -> f.copy(familias = l) }
                             }
                             Campo(
@@ -689,37 +692,10 @@ private fun EditorConfiguracion(vm: ConfiguracionViewModel, filas: Filas, base: 
 
 /** «Fila N» con el botón para quitarla (los errores nombran las filas por su número). */
 @Composable
-private fun CabeceraFila(texto: String, descripcionQuitar: String, habilitado: Boolean, quitar: () -> Unit) {
+private fun CabeceraFila(descripcionQuitar: String, habilitado: Boolean, quitar: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Rotulo(texto, Modifier.weight(1f))
+        Spacer(Modifier.weight(1f)) // sin «Fila N»: la web no rotula las filas
         BotonIcono(Iconos.Basura, descripcionQuitar, quitar, habilitado = habilitado)
-    }
-}
-
-/** Prueba lo que el asistente reconocería con el borrador actual, antes de guardar. */
-@Composable
-private fun ProbarReconocimiento(config: ConfiguracionCatalogo, modelos: List<String>) {
-    val c = Neltume.colores
-    var texto by rememberSaveable { mutableStateOf("") }
-    val resultado = remember(texto, config, modelos) { probarReconocimiento(texto, config, modelos) }
-    Hoja(Modifier.fillMaxWidth(), color = c.panel) {
-        Campo(
-            texto,
-            { texto = it },
-            "Probar: escribe una madera o modelo como lo diría un cliente",
-            ayuda = "Ej.: raulí, willow",
-            icono = Iconos.Buscar,
-            accionIme = ImeAction.Done,
-            mayusculas = KeyboardCapitalization.None,
-            largoMaximo = 80,
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            resultado,
-            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (normalizarCatalogo(texto).isEmpty()) c.apagado else c.tinta,
-        )
     }
 }
 
@@ -817,6 +793,10 @@ private fun CampoPalabras(
                     .widthIn(min = 140.dp)
                     .heightIn(min = 40.dp)
                     .focusRequester(foco)
+                    // Borrar con el campo vacío quita la última palabra, como `teclear` de la web (teclado físico o IME que la envíe).
+                    .onPreviewKeyEvent { e ->
+                        (e.key == Key.Backspace && e.type == KeyEventType.KeyDown && texto.isEmpty() && valores.isNotEmpty()).also { if (it) cambiar(valores.dropLast(1)) }
+                    }
                     .onFocusChanged {
                         enfocado = it.isFocused
                         if (!it.isFocused && texto.isNotBlank()) agregar(texto)
@@ -836,7 +816,7 @@ private fun CampoPalabras(
                     Row(Modifier.fillMaxWidth().padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                             if (texto.isEmpty()) Text(
-                                if (valores.isNotEmpty()) "+ otra" else "Escribe una palabra",
+                                if (valores.isNotEmpty()) "+ otra" else "Escribe y presiona Enter",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = c.apagado,
                             )

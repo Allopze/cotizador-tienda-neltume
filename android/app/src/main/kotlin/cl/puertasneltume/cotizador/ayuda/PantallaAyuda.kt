@@ -70,7 +70,7 @@ import kotlinx.coroutines.launch
 private const val DIAS_PAPELERA = 30
 
 private val PASOS = listOf(
-    "**Escribe el pedido o agrega productos.** En [Cotizar](cotizar), cuenta en el chat lo que pide el cliente: modelo, madera, medidas, cantidad y, si los tienes, sus datos. Por ejemplo: «3 Huilo Huilo en oregón de 80 × 2,10 para Juan Pérez, Temuco». También puedes elegirlos del catálogo con «Agregar producto» (en el teléfono, «+ Producto»). La cotización se arma al lado; en el teléfono, en la pestaña «Cotización».",
+    "**Escribe el pedido o agrega productos.** En [Cotizar](cotizar), cuenta en el chat lo que pide el cliente: modelo, madera, medidas, cantidad y, si los tienes, sus datos. Por ejemplo: «3 Huilo Huilo en oregón de 80 × 2,10 para Juan Pérez, Temuco». También puedes elegirlos del catálogo con «+ Producto», sobre la lista de productos. La cotización se arma en la pestaña «Cotización», junto a «Pedido» (en una tablet, al lado del chat).",
     "**Revisa y completa lo pendiente.** Un producto marcado «Incompleto · no suma al total» necesita un dato, por ejemplo la medida o la madera. Respóndelo en el chat o directamente en el detalle. Si una medida no dice si es de _hoja_ (la puerta misma) o de _vano_ (el hueco del muro donde va instalada), el cotizador te lo pregunta.",
     "**Emite la cotización.** Con todo completo, pulsa «Emitir y generar PDF». Recibe su número (N°) y el PDF para el cliente, que puedes descargar o, en el teléfono, compartir.",
     "**Registra la aprobación cuando el cliente acepta.** Pulsa «Registrar aprobación del cliente». Desde ahí la cotización ya no se edita y aparece el «Seguimiento del pedido». Si el cliente ya sabe si quiere **Boleta** o **Factura**, puedes elegirlo ahí (con los datos a quien facturar) o dejarlo en «Aún no sabe» para completarlo después.",
@@ -79,6 +79,15 @@ private val PASOS = listOf(
     "**Producción.** Pulsa «Iniciar producción» cuando el pedido entra a fábrica y «Marcar producción terminada» cuando fábrica lo termina. Con notas para las dos fábricas, cada una se marca por separado y el pedido sigue a despacho cuando terminan todas.",
     "**Despacho.** Con el total pagado, pulsa «Marcar lista para despacho», indica el transportista en «Despacho» y registra la salida con «Registrar despacho». Al cerrar, «Completar operación».",
     "**Facturación.** En «Facturación» indica si pide boleta o factura; si pide **Factura**, guarda los datos del receptor (razón social, RUT, giro, dirección y opcionales comuna y correo) y usa «Copiar datos para facturar» para llevarlos con un clic a tu facturador externo. **El cotizador no emite documentos tributarios ni se conecta con el SII:** una vez emitida afuera, anota el documento, su número y fecha, y pulsa «Marcar como facturada».",
+)
+
+private val DESPACHOS = listOf(
+    "**Qué muestra.** [Despachos](despachos) reúne los pedidos que ya tienen nota de pedido: a dónde van, a quién y cómo se factura (boleta o factura), el transportista, la guía y la fecha de salida. Es solo para la tienda.",
+    "**En qué va cada pedido.** Los cinco puntos son Nota de pedido, Producción, Lista para despacho, Despachada y Completada; al lado se lee lo que falta, por ejemplo «Falta pagar el saldo». Los chips avisan lo que necesita atención: «Atrasado», «Sin guía», «Por facturar» o «Sin datos de facturación».",
+    "**Lo que toca ahora.** Toca un pedido para abrir su ficha: el botón principal hace el siguiente paso (iniciar o terminar la producción en cada fábrica, marcarlo listo para despacho, registrar el despacho o completarlo). «Registrar pago» abre la cotización para anotar el pago. Si marcaste un paso por error, «Volver al paso anterior» te pide el motivo.",
+    "**Programar la salida.** En «Despacho», anota la «Fecha programada», el «N° de guía» y el «N° de seguimiento» y pulsa «Guardar». Si la fecha pasa sin despachar, el pedido queda «Atrasado». La guía y el seguimiento se pueden anotar también después de despachar.",
+    "**Registrar el despacho.** «Registrar despacho» pide el transportista, la fecha de salida (hoy por omisión) y, si los tienes, la guía y el seguimiento. Sin guía, el pedido muestra «Sin guía» hasta que la anotes.",
+    "**Buscar y filtrar.** Busca por N°, nota, cliente, RUT, dirección o guía, y filtra por etapa, fábrica, transportista, fecha programada, «Atrasados», «Sin guía» o «Por facturar». Los pedidos completados se ven con «Ver completados».",
 )
 
 private val ESTADOS = listOf(
@@ -108,10 +117,10 @@ private val ESTADOS = listOf(
 
 private val LINEAS = listOf(
     "**Varias puertas iguales en líneas separadas:** agrégalas una por una, o pídeselo al asistente («4 Ranco pino oregón: 0,85, 1,00, 0,85 y 1,00, todas de 2,20»). Cada línea es independiente: cambiar una no toca las otras.",
-    "**Una copia para modificar:** el botón de copiar en la fila de un producto la duplica justo debajo, con su precio, descuento, observaciones y fotos, y abre la copia para que cambies lo que la hace distinta. Al asistente: «duplica la Ranco y que la copia sea vidriada».",
-    "**Una puerta con algo que el catálogo no tiene** (vidrio, otro espesor): en «Editar detalles», «Convertir en producto especial». Conserva el precio de partida y después puedes cambiar el nombre, la descripción o el precio sin que la línea quede pendiente.",
-    "**Algo que no está en el catálogo:** «Agregar producto» → «Crear producto especial». Queda solo en esta cotización; el catálogo no cambia. Si lo fabrica Neltume, elige su tipo de producto y va a la nota de pedido. Si es otro cargo (instalación, flete local), elige «Otro cargo»: no va a fábrica.",
-    "**Varios productos seguidos a mano:** en «Agregar producto», «Agregar y seguir» te deja en la búsqueda para elegir el siguiente sin cerrar la ventana.",
+    "**Una copia para modificar:** en el menú «⋮» de un producto, «Duplicar línea» la copia justo debajo, con su precio, descuento, observaciones y fotos; abre la copia con «Editar detalles» para cambiar lo que la hace distinta. Al asistente: «duplica la Ranco y que la copia sea vidriada».",
+    "**Una puerta con algo que el catálogo no tiene** (vidrio, otro espesor): en el menú «⋮» del producto, «Editar detalles» → «Convertir en producto especial». Conserva el precio de partida y después puedes cambiar el nombre, la descripción o el precio sin que la línea quede pendiente.",
+    "**Algo que no está en el catálogo:** «+ Producto» → «Crear producto especial». Queda solo en esta cotización; el catálogo no cambia. Si lo fabrica Neltume, elige su tipo de producto y va a la nota de pedido. Si es otro cargo (instalación, flete local), elige «Otro cargo»: no va a fábrica.",
+    "**Varios productos seguidos a mano:** en «+ Producto», «Agregar y seguir» te deja en la búsqueda para elegir el siguiente sin cerrar la hoja.",
 )
 
 private val CATALOGO = listOf(
@@ -136,7 +145,7 @@ private val PALABRAS = listOf(
 )
 
 private val DESHACER = listOf(
-    "**Un cambio en la cotización:** «Deshacer» en el detalle de la cotización (o Ctrl/⌘ + Z) revierte los últimos cambios mientras sigas en esa cotización: productos, datos del cliente, descuento, flete, ganancia y observaciones. El despacho se corrige escribiéndolo de nuevo.",
+    "**Un cambio en la cotización:** el botón «Deshacer» (la flecha junto a «Productos», en la pestaña «Cotización») revierte los últimos cambios mientras sigas en esa cotización: productos, datos del cliente, descuento, flete, ganancia y observaciones. El despacho se corrige escribiéndolo de nuevo.",
     "**Un borrador eliminado:** en [Historial](historial), filtro «Papelera», pulsa «Restaurar». Los borradores eliminados se guardan $DIAS_PAPELERA días en la papelera; después se borran para siempre y ya no se pueden restaurar.",
     "**Una aprobación registrada por error:** «Deshacer aprobación» en el seguimiento, mientras no haya pagos, nota de pedido ni factura.",
     "**Un paso de la operación marcado por error:** «Volver al paso anterior», bajo «Siguiente acción». Te pide anotar el motivo. En fábrica deshace el último inicio o término registrado, en la fábrica donde se marcó.",
@@ -156,6 +165,7 @@ private val CONTACTO = listOf(
 /** Secciones de la guía, en orden; el índice lleva a cada una. */
 private val INDICE = listOf(
     "Los pasos de una cotización",
+    "Despachos",
     "Qué significa cada estado",
     "Líneas repetidas, copias y productos especiales",
     "El catálogo en 5 minutos",
@@ -200,6 +210,7 @@ private fun irA(navegador: Navegador, destino: String) {
     when (destino) {
         "cotizar" -> navegador.ir(Seccion.COTIZAR)
         "historial" -> navegador.ir(Seccion.HISTORIAL)
+        "despachos" -> navegador.ir(Seccion.DESPACHOS)
         "cuenta" -> {
             navegador.ir(Seccion.AJUSTES)
             navegador.empujar(Ruta.AjustesSeccion("cuenta"))
@@ -264,8 +275,10 @@ fun PantallaAyuda() {
                     }
                 }
 
+                item { SeccionGuia(INDICE[1]) { DESPACHOS.forEach { Vineta(rico(it, c, ir)) } } }
+
                 item {
-                    SeccionGuia(INDICE[1]) {
+                    SeccionGuia(INDICE[2]) {
                         ESTADOS.forEach { (estado, vencida, texto) ->
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 PildoraEstado(estado, vencida = vencida)
@@ -275,12 +288,12 @@ fun PantallaAyuda() {
                     }
                 }
 
-                item { SeccionGuia(INDICE[2]) { LINEAS.forEach { Vineta(rico(it, c, ir)) } } }
+                item { SeccionGuia(INDICE[3]) { LINEAS.forEach { Vineta(rico(it, c, ir)) } } }
 
-                item { SeccionGuia(INDICE[3]) { CATALOGO.forEach { Vineta(rico(it, c, ir)) } } }
+                item { SeccionGuia(INDICE[4]) { CATALOGO.forEach { Vineta(rico(it, c, ir)) } } }
 
                 item {
-                    SeccionGuia(INDICE[4]) {
+                    SeccionGuia(INDICE[5]) {
                         PALABRAS.forEach { (palabra, definicion) ->
                             Column(Modifier.semantics(mergeDescendants = true) {}) {
                                 Text(palabra, style = MaterialTheme.typography.titleMedium, color = c.tinta)
@@ -290,9 +303,9 @@ fun PantallaAyuda() {
                     }
                 }
 
-                item { SeccionGuia(INDICE[5]) { DESHACER.forEach { Vineta(rico(it, c, ir)) } } }
+                item { SeccionGuia(INDICE[6]) { DESHACER.forEach { Vineta(rico(it, c, ir)) } } }
 
-                item { SeccionGuia(INDICE[6]) { CONTACTO.forEach { Vineta(rico(it, c, ir)) } } }
+                item { SeccionGuia(INDICE[7]) { CONTACTO.forEach { Vineta(rico(it, c, ir)) } } }
 
                 item {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {

@@ -15,6 +15,20 @@ import cl.puertasneltume.cotizador.nucleo.modelo.TramoDescuento
 import cl.puertasneltume.cotizador.nucleo.reglas.Anulable
 import cl.puertasneltume.cotizador.nucleo.reglas.CampoMedida
 import cl.puertasneltume.cotizador.nucleo.reglas.Fechas
+import cl.puertasneltume.cotizador.nucleo.reglas.descripcionAGuardar
+import cl.puertasneltume.cotizador.nucleo.reglas.descripcionEditable
+import cl.puertasneltume.cotizador.nucleo.reglas.descripcionGenerada
+import cl.puertasneltume.cotizador.nucleo.reglas.descripcionItem
+import cl.puertasneltume.cotizador.nucleo.reglas.limpiarTermino
+import cl.puertasneltume.cotizador.nucleo.reglas.partesCsv
+import cl.puertasneltume.cotizador.nucleo.reglas.MAX_EXPORTACION
+import cl.puertasneltume.cotizador.nucleo.reglas.categoriaMargen
+import cl.puertasneltume.cotizador.nucleo.reglas.margenProducto
+import cl.puertasneltume.cotizador.nucleo.reglas.textoMargen
+import cl.puertasneltume.cotizador.nucleo.reglas.errorDescuentoItem
+import cl.puertasneltume.cotizador.nucleo.reglas.descuentoEscrito
+import cl.puertasneltume.cotizador.nucleo.reglas.SIN_CATALOGO
+import cl.puertasneltume.cotizador.nucleo.reglas.OrigenMargen
 import cl.puertasneltume.cotizador.nucleo.reglas.autoria
 import cl.puertasneltume.cotizador.nucleo.reglas.avancePedido
 import cl.puertasneltume.cotizador.nucleo.reglas.decimalCampo
@@ -26,6 +40,12 @@ import cl.puertasneltume.cotizador.nucleo.reglas.errorTramos
 import cl.puertasneltume.cotizador.nucleo.reglas.estadoPago
 import cl.puertasneltume.cotizador.nucleo.reglas.etiquetaDocumentoFacturacion
 import cl.puertasneltume.cotizador.nucleo.reglas.etiquetaEvento
+import cl.puertasneltume.cotizador.nucleo.reglas.lugarReceptorFila
+import cl.puertasneltume.cotizador.nucleo.reglas.textoBajoDespacho
+import cl.puertasneltume.cotizador.nucleo.reglas.textoFacturacionFila
+import cl.puertasneltume.cotizador.nucleo.reglas.textoFacturada
+import cl.puertasneltume.cotizador.nucleo.reglas.textoNotaFila
+import cl.puertasneltume.cotizador.nucleo.reglas.textoSalida
 import cl.puertasneltume.cotizador.nucleo.reglas.etiquetaFacturacion
 import cl.puertasneltume.cotizador.nucleo.reglas.faltanDatosFactura
 import cl.puertasneltume.cotizador.nucleo.reglas.interpretarCifra
@@ -53,6 +73,22 @@ import cl.puertasneltume.cotizador.nucleo.reglas.sinMedida
 import cl.puertasneltume.cotizador.nucleo.reglas.tamanoReferencia
 import cl.puertasneltume.cotizador.nucleo.reglas.textoCopiarFactura
 import cl.puertasneltume.cotizador.nucleo.reglas.textoTramo
+import cl.puertasneltume.cotizador.nucleo.reglas.Serie
+import cl.puertasneltume.cotizador.nucleo.reglas.descuentoAutomatico
+import cl.puertasneltume.cotizador.nucleo.reglas.errorCantidadFlete
+import cl.puertasneltume.cotizador.nucleo.reglas.errorDescuento
+import cl.puertasneltume.cotizador.nucleo.reglas.errorNumeroManual
+import cl.puertasneltume.cotizador.nucleo.reglas.errorNumeroNuevo
+import cl.puertasneltume.cotizador.nucleo.reglas.errorUnitarioFlete
+import cl.puertasneltume.cotizador.nucleo.reglas.receptorAGuardar
+import cl.puertasneltume.cotizador.nucleo.reglas.serieDe
+import cl.puertasneltume.cotizador.nucleo.reglas.validarReceptor
+import cl.puertasneltume.cotizador.nucleo.reglas.mismosReceptores
+import cl.puertasneltume.cotizador.nucleo.reglas.combinarReceptorConRegistro
+import cl.puertasneltume.cotizador.nucleo.reglas.receptorDesdeSugerencia
+import cl.puertasneltume.cotizador.nucleo.modelo.Cliente
+import cl.puertasneltume.cotizador.nucleo.modelo.Fabrica
+import cl.puertasneltume.cotizador.nucleo.modelo.Numeracion
 import cl.puertasneltume.cotizador.nucleo.reglas.validez
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonArray
@@ -103,6 +139,11 @@ class VectoresTest {
 
     private fun cotizacionDe(e: JsonElement): Cotizacion = e.como()
 
+    private fun receptorJson(r: ReceptorFacturacion) = buildJsonObject {
+        put("razonSocial", r.razonSocial); put("rut", r.rut); put("giro", r.giro)
+        put("direccion", r.direccion); put("comuna", r.comuna); put("correo", r.correo)
+    }
+
     private val funciones: Map<String, (JsonArray) -> JsonElement> = mapOf(
         "pesos" to { a -> txt(pesos(a[0].largo()!!)) },
         "porcentaje" to { a -> txt(porcentaje(a[0].doble()!!)) },
@@ -113,6 +154,12 @@ class VectoresTest {
         "fechaCorta" to { a -> txt(Fechas.corta(a[0].texto()!!)) },
         "fechaLarga" to { a -> txt(Fechas.larga(a[0].texto()!!)) },
         "mesAnio" to { a -> txt(Fechas.mesAnio(a[0].texto()!!)) },
+        "fechaHora" to { a -> txt(Fechas.fechaYHora(a[0].texto()!!)) },
+        "partesCsv" to { a ->
+            partesCsv(a[0].entero()!!, a.getOrNull(1)?.entero() ?: MAX_EXPORTACION)?.let { ps ->
+                JsonArray(ps.map { p -> buildJsonObject { put("parte", p.parte); put("desde", p.desde); put("hasta", p.hasta) } })
+            } ?: JsonNull
+        },
         "fechaLocal" to { a -> txt(Fechas.local(a[0].texto()!!)) },
         "interpretarCifra" to { a -> num(interpretarCifra(a[0].texto()!!)) },
         "leerPesos" to { a -> num(leerPesos(a[0].texto()!!)) },
@@ -123,6 +170,23 @@ class VectoresTest {
             val campo = if (a[2].texto() == "ancho") CampoMedida.ANCHO else CampoMedida.ALTO
             num(leerMedida(a[0].texto()!!, a[1].texto()!!, campo))
         },
+        "categoriaMargen" to { a -> txt(categoriaMargen(a[0].como())) },
+        "margenProducto" to { a ->
+            val r = a[1].jsonObject
+            val margenes = (r["margenes"] as? JsonObject)?.mapValues { it.value.doble()!! }
+            num(margenProducto(a[0].como(), r["ajuste"]!!.doble()!!, margenes))
+        },
+        "textoMargen" to { a -> txt(textoMargen(a[0].doble()!!, a[1].doble()!!, OrigenMargen.valueOf(a[2].texto()!!.uppercase()))) },
+        "errorDescuentoItem" to { a -> txt(errorDescuentoItem(a[0].texto()!!, a[1].texto()!!, a[2].largo()!!)) },
+        "descuentoEscrito" to { a ->
+            descuentoEscrito(a[0].texto()!!, a[1].texto()!!)?.let { d -> buildJsonObject { put("tipo", d.tipo); put("valor", num(d.valor)) } } ?: JsonNull
+        },
+        "SIN_CATALOGO" to { _ -> JsonArray(SIN_CATALOGO.sorted().map { JsonPrimitive(it) }) },
+        "descripcionItem" to { a -> txt(descripcionItem(cotizacionDe(a[0]), a[1].entero()!!)) },
+        "descripcionGenerada" to { a -> txt(descripcionGenerada(cotizacionDe(a[0]), a[1].entero()!!)) },
+        "descripcionEditable" to { a -> txt(descripcionEditable(cotizacionDe(a[0]), a[1].entero()!!)) },
+        "descripcionAGuardar" to { a -> txt(descripcionAGuardar(cotizacionDe(a[0]), a[1].entero()!!, a[2].texto()!!)) },
+        "limpiarTermino" to { a -> txt(limpiarTermino(a[0].texto()!!)) },
         "normalizarRut" to { a -> txt(normalizarRut(a[0].texto()!!)) },
         "nombreProducto" to { a -> txt(nombreProducto(a[0].texto()!!)) },
         "sinMedida" to { a -> txt(sinMedida(a[0].texto()!!)) },
@@ -203,6 +267,12 @@ class VectoresTest {
         "descripcionFlete" to { a -> txt(descripcionFlete(cotizacionDe(a[0]))) },
         "etiquetaFacturacion" to { a -> txt(etiquetaFacturacion(a.getOrNull(0)?.takeIf { it !is JsonNull }?.como<Facturacion>())) },
         "etiquetaEvento" to { a -> txt(etiquetaEvento(a[0].texto()!!)) },
+        "textoFacturacionFila" to { a -> txt(textoFacturacionFila(a[0].como())) },
+        "textoFacturada" to { a -> txt(textoFacturada(a[0].como())) },
+        "lugarReceptorFila" to { a -> txt(lugarReceptorFila(a[0].como())) },
+        "textoSalida" to { a -> txt(textoSalida(a[0].como())) },
+        "textoBajoDespacho" to { a -> txt(textoBajoDespacho(a[0].como())) },
+        "textoNotaFila" to { a -> txt(textoNotaFila(a[0].como())) },
         "textoCopiarFactura" to { a -> txt(textoCopiarFactura(a[0].takeIf { it !is JsonNull }?.como<ReceptorFacturacion>())) },
         "faltanDatosFactura" to { a ->
             buildJsonArray { faltanDatosFactura(a[0].takeIf { it !is JsonNull }?.como()).forEach { add(JsonPrimitive(it)) } }
@@ -216,6 +286,30 @@ class VectoresTest {
                 o["receptor"]?.takeIf { it !is JsonNull }?.como<ReceptorFacturacion>(),
             ))
         },
+        "errorCantidadFlete" to { a -> txt(errorCantidadFlete(a[0].texto()!!)) },
+        "errorUnitarioFlete" to { a -> txt(errorUnitarioFlete(a[0].texto()!!)) },
+        "errorNumeroManual" to { a -> txt(errorNumeroManual(a[0].texto()!!, a[1].takeIf { it !is JsonNull }?.como<Serie>())) },
+        "serieDe" to { a ->
+            val fabrica = a[2].takeIf { it !is JsonNull }?.como<Fabrica>()
+            serieDe(a[0].takeIf { it !is JsonNull }?.como<Numeracion>(), a[1].texto()!!, fabrica)?.let { se ->
+                buildJsonObject { put("ultimo", se.ultimo); put("siguiente", se.siguiente); put("tope", se.tope) }
+            } ?: JsonNull
+        },
+        "errorNumeroNuevo" to { a -> txt(errorNumeroNuevo(a[0].texto()!!, a[1].entero()!!, a[2].takeIf { it !is JsonNull }?.como<Serie>())) },
+        "errorDescuento" to { a -> txt(errorDescuento(a[0].texto()!!, a[1].doble()!!)) },
+        "descuentoAutomatico" to { a -> num(descuentoAutomatico(a[0].como(), a[1].entero()!!)) },
+        "receptorAGuardar" to { a -> receptorJson(receptorAGuardar(a[0].como())) },
+        "validarReceptor" to { a ->
+            val e = validarReceptor(a[0].como())
+            buildJsonObject { put("errorRut", e["rut"]); put("errorCorreo", e["correo"]) }
+        },
+        "mismosReceptores" to { a ->
+            JsonPrimitive(mismosReceptores(a[0].takeIf { it !is JsonNull }?.como(), a[1].takeIf { it !is JsonNull }?.como()))
+        },
+        "combinarReceptorConRegistro" to { a ->
+            receptorJson(combinarReceptorConRegistro(a[0].takeIf { it !is JsonNull }?.como<Cliente>(), a[1].como()))
+        },
+        "receptorDesdeSugerencia" to { a -> receptorJson(receptorDesdeSugerencia(a[0].como())) },
         "textoTramo" to { a -> txt(textoTramo(a[0].como())) },
         "errorTramos" to { a ->
             txt(errorTramos(JsonNeltume.decodeFromJsonElement(ListSerializer(TramoDescuento.serializer()), a[0]), a[1].doble()!!))

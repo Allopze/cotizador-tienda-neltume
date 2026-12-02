@@ -110,6 +110,8 @@ sealed interface Efecto {
     data class Documento(val archivo: String, val detalle: String? = null) : Efecto
     data class Anuncio(val texto: String) : Efecto
     data class IrAlFinal(val indice: Int) : Efecto
+    /** Abrir el detalle de un ítem (la copia recién duplicada). */
+    data class AbrirItem(val indice: Int) : Efecto
 }
 
 data class EstadoCotizador(
@@ -631,14 +633,12 @@ class CotizadorViewModel(private val c: Contenedor) : ViewModel() {
             avisar("Ítem quitado.", "Deshacer") { deshacer() }
     }
 
-    fun reordenar(desde: Int, hasta: Int) = lanzar {
-        val actual = q ?: return@lanzar
-        ejecutar(Operacion.EDITAR, Acciones.reordenar(actual.id, actual.actualizada, desde, hasta), actual)
-    }
+    fun reordenar(desde: Int, hasta: Int) = lanzar { q?.let { ejecutar(Operacion.EDITAR, Acciones.reordenar(it.id, it.actualizada, desde, hasta), it) } }
 
+    /** Como la web, la copia queda abierta para cambiar lo que la distingue (medida, descripción, precio). */
     fun duplicarLinea(indice: Int) = lanzar {
         val actual = q ?: return@lanzar
-        ejecutar(Operacion.EDITAR, Acciones.duplicarItem(actual.id, actual.actualizada, indice), actual)
+        if (ejecutar(Operacion.EDITAR, Acciones.duplicarItem(actual.id, actual.actualizada, indice), actual)) efectos.send(Efecto.AbrirItem(indice + 1))
     }
 
     fun deshacer() = aplicarHistorial(true)
@@ -854,15 +854,11 @@ class CotizadorViewModel(private val c: Contenedor) : ViewModel() {
         if (ejecutar(Operacion.FLUJO, cuerpo(actual), actual) && exito != null) avisar(exito)
     }
 
-    /** Regenera un PDF que ya no está en el servidor (solo administración). */
+    /** Regenera un PDF que ya no está en el servidor (solo administración), con los textos de `recuperarPdf` (web). */
     fun regenerarPdf(documento: String, fabrica: Fabrica?) = lanzar {
         val actual = q ?: return@lanzar
-        val ok = confirmar(
-            "Regenerar PDF",
-            "El archivo ya no está en el servidor. Se vuelve a generar con los mismos datos con que se emitió y queda «PDF regenerado» en la actividad.",
-            "Regenerar PDF",
-        )
-        if (ok) ejecutar(Operacion.FLUJO, Acciones.regenerarPdf(actual.id, actual.actualizada, documento, fabrica), actual)
+        val ok = confirmar("No se encontró el PDF", cl.puertasneltume.cotizador.cotizar.panel.textoPdfPerdido(actual, documento, fabrica), "Regenerar PDF")
+        if (ok && ejecutar(Operacion.FLUJO, Acciones.regenerarPdf(actual.id, actual.actualizada, documento, fabrica), actual)) avisar("PDF regenerado.")
     }
 
     override fun onCleared() {
