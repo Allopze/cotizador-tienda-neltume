@@ -59,13 +59,15 @@ export function PanelDespacho({ fila, transportistas, alCambiar, alCerrar, avisa
     const r = await pedirJSON<RespuestaDespachos>(`/api/despachos?id=${encodeURIComponent(id)}`, { cache: 'no-store' });
     if (r.filas[0]) alCambiar(r.filas[0]);
   }, [id, alCambiar]);
+  // Al abrir se releen la cotización y la fila: otra persona pudo avanzar el pedido desde la última carga del listado.
   useEffect(() => {
     const control = new AbortController();
     leerCotizacion(control.signal).catch((e) => {
       if (!esSilencioso(e)) setError(mensajeDe(e));
     });
+    leerFila().catch(() => {});
     return () => control.abort();
-  }, [leerCotizacion]);
+  }, [leerCotizacion, leerFila]);
 
   /** Una acción sobre el pedido con su versión; el error del servidor se muestra tal cual. */
   async function ejecutar(accion: Record<string, unknown>) {

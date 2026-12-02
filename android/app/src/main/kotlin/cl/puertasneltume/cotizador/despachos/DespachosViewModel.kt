@@ -116,9 +116,10 @@ class DespachosViewModel(private val c: Contenedor) : ViewModel() {
 
     // --- Ficha de un pedido -------------------------------------------------------------------------------------
 
+    /** Abre la ficha con la fila del listado y la relee: otra persona pudo avanzar el pedido desde la última carga. */
     fun abrir(fila: FilaDespacho) {
         _estado.update { it.copy(abierta = fila.id, seleccionada = fila, detalle = null) }
-        leerDetalle(fila.id)
+        refrescarFila(fila.id)
     }
 
     fun cerrar() {

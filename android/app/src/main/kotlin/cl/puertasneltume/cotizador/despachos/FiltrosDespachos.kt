@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -47,7 +48,7 @@ import cl.puertasneltume.cotizador.nucleo.reglas.nombreFabrica
 /** Chips de etapa con su conteo («Producción 3») y «Ver completados», en una fila que se desliza. */
 @Composable
 fun ChipsEtapa(e: EstadoDespachos, vm: DespachosViewModel, modifier: Modifier = Modifier) {
-    LazyRow(modifier, contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyRow(modifier.testTag("chips-etapa"), contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(EtapaFiltro.entries) { etapa ->
             ChipFiltro(etapa.etiqueta, etapa in e.filtros.etapa, { vm.alternarEtapa(etapa) }, contador = e.conteos[etapa] ?: 0)
         }

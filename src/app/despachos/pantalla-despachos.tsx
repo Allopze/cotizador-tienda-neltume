@@ -76,6 +76,14 @@ export function PantallaDespachos({ email, nombre }: { email: string; nombre: st
   const transportistas = useTransportistas();
   const tarjetas = useSyncExternalStore(suscribirAncho, conTarjetas, () => false);
   const [abierta, setAbierta] = useState<FilaDespacho | null>(null);
+  /** La fila releída (al abrir el panel o después de una acción) reemplaza a la del listado. Estable: el panel la usa en un efecto. */
+  const alCambiarFila = useCallback(
+    (f: FilaDespacho) => {
+      setAbierta(f);
+      reemplazar(f);
+    },
+    [reemplazar],
+  );
   const vigentes = useRef(filtros);
   useEffect(() => {
     vigentes.current = filtros;
@@ -204,10 +212,7 @@ export function PantallaDespachos({ email, nombre }: { email: string; nombre: st
         <PanelDespacho
           fila={abierta}
           transportistas={transportistas}
-          alCambiar={(f) => {
-            setAbierta(f);
-            reemplazar(f);
-          }}
+          alCambiar={alCambiarFila}
           alCerrar={() => {
             setAbierta(null);
             recargar();

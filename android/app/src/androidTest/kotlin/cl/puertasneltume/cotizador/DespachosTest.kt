@@ -9,6 +9,8 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -151,7 +153,7 @@ class DespachosTest {
         val cliente = "Despachos E2E $sello"
         val razon = "Constructora Despachos $sello SpA"
         var q = accion(Acciones.agregarProducto("HUIL-O-3-B", 1, 0.8, 2.1, TipoMedida.HOJA, nuevoId = idNuevo()))
-        q = accion(Acciones.agregarProducto("HUIL-EM-085-240", 1, 0.85, 2.4, TipoMedida.HOJA, id = q.id, actualizada = q.actualizada))
+        q = accion(Acciones.agregarProducto("HUIL-O-2-B", 1, 0.7, 2.1, TipoMedida.HOJA, id = q.id, actualizada = q.actualizada))
         q = accion(Acciones.editar(q.id, q.actualizada) {
             cliente("nombre", cliente)
             cliente("rut", "76.543.210-3")
@@ -248,6 +250,8 @@ class DespachosTest {
         esperar("Completada · ")
         cerrarFicha()
         esperar("Ningún pedido coincide con los filtros.")
+        // «Ver completados» es el último chip de una fila que se desliza: se desliza hasta él, como haría la persona.
+        compose.onNodeWithTag("chips-etapa").performScrollToNode(hasText("Ver completados"))
         tocar("Ver completados")
         esperarNodo(hasText("N° $numero"), "N° $numero")
 
