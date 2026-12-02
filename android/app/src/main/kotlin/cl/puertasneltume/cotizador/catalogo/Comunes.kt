@@ -145,10 +145,13 @@ internal fun SelectorFamilia(
     etiqueta: String = "Tipo de producto",
     error: String? = null,
     habilitado: Boolean = true,
+    /** Lo que dice el selector sin tipo elegido (`vacio` de selector-familia.tsx). */
+    vacio: String? = null,
 ) {
     val c = Neltume.colores
     Column(modifier) {
         Rotulo(etiqueta, color = if (error != null) c.peligro else c.apagado)
+        if (vacio != null && valor.isEmpty()) Text(vacio, style = MaterialTheme.typography.bodySmall, color = c.apagado)
         Spacer(Modifier.height(6.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FAMILIAS_CATALOGO.forEach { (f, nombre) ->

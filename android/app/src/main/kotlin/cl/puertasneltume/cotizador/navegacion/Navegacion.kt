@@ -321,18 +321,17 @@ private fun RielLateral(navegador: Navegador) {
 
 /**
  * El logo configurado en Ajustes (`GET /api/logo`, con la sesión, como el encabezado web) sobre una placa clara; mientras
- * carga o si no llega, el de Neltume.
+ * carga o si no llega, el de Neltume con `tinte` (claro sobre el riel; oscuro sobre el papel de Ajustes en el teléfono).
  */
 @Composable
-private fun LogoEmpresa() {
-    val c = Neltume.colores
+internal fun LogoEmpresa(tinte: Color = Neltume.colores.bosqueTinta.copy(alpha = 0.92f)) {
     val url = LocalContenedor.current.api.http.ruta("api/logo").toString()
     var fallo by remember { mutableStateOf(false) }
     val respaldo = @Composable {
         Image(
             painterResource(R.drawable.logo_neltume),
             contentDescription = "Neltume",
-            colorFilter = ColorFilter.tint(c.bosqueTinta.copy(alpha = 0.92f)),
+            colorFilter = ColorFilter.tint(tinte),
             modifier = Modifier.size(36.dp, 41.dp),
         )
     }
