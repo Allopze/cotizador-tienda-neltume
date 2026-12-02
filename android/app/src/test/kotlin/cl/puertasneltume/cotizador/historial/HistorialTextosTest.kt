@@ -1,5 +1,6 @@
 package cl.puertasneltume.cotizador.historial
 
+import cl.puertasneltume.cotizador.comun.textoBotonParte
 import cl.puertasneltume.cotizador.nucleo.reglas.ParteCsv
 import cl.puertasneltume.cotizador.nucleo.reglas.partesCsv
 import cl.puertasneltume.cotizador.nucleo.api.JsonNeltume

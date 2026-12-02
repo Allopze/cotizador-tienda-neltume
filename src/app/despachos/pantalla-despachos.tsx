@@ -5,7 +5,9 @@ import type { FilaDespacho, OrdenDespachos, RespuestaDespachos } from '@/negocio
 import { Avisos, useAvisos } from '../avisos';
 import { Encabezado } from '../encabezado';
 import { EncabezadoPagina } from '../encabezado-pagina';
+import { AvisoPartesCsv, useExportacionCsv } from '../exportacion-csv';
 import { plural } from '../formato';
+import { MAX_EXPORTACION } from '@/servidor/exportar';
 import { esSilencioso, mensajeDe, pedirJSON } from '../solicitud';
 import { FilaDespachoTabla, TarjetaDespacho } from './fila-despacho';
 import { COLUMNAS_ORDEN, SIN_FILTROS, hayFiltros, leerFiltros, parametrosFiltros, siguienteOrden, urlListado, type ColumnaOrden, type FiltrosPantalla } from './filtros';
@@ -101,6 +103,19 @@ export function PantallaDespachos({ email, nombre }: { email: string; nombre: st
   const filtrado = hayFiltros(filtros);
   const filas = datos?.filas ?? [];
   const paginas = datos ? Math.max(1, Math.ceil(datos.total / datos.porPagina)) : 1;
+  // El CSV lleva los filtros y el orden de la pantalla, sin la página (`GET /api/despachos?formato=csv`).
+  const filtrosCsv = parametrosFiltros({ ...filtros, pagina: 1 });
+  const exportacion = useExportacionCsv({
+    url: (parte) => {
+      const p = new URLSearchParams(filtrosCsv);
+      p.set('formato', 'csv');
+      if (parte !== undefined) p.set('parte', String(parte));
+      return `/api/despachos?${p}`;
+    },
+    clave: filtrosCsv.toString(),
+    total: datos?.total ?? 0,
+    nombre: 'despachos.csv',
+  });
 
   const cabecera = (titulo: (typeof COLUMNAS)[number]) => {
     const columna = (COLUMNAS_ORDEN as Record<string, ColumnaOrden | undefined>)[titulo];
@@ -128,10 +143,28 @@ export function PantallaDespachos({ email, nombre }: { email: string; nombre: st
           <span className="heading-meta" aria-live="polite">
             {datos && !cargando ? plural(datos.total, 'pedido') : ''}
           </span>
+          <button
+            type="button"
+            className="button secondary"
+            onClick={() => void exportacion.exportar()}
+            disabled={exportacion.exportando !== null || cargando || !datos?.total}
+            title="Descarga los pedidos del listado, con los filtros aplicados, para abrir en Excel"
+          >
+            {exportacion.exportando === 0 ? 'Exportando…' : 'Exportar CSV'}
+          </button>
         </EncabezadoPagina>
         <p className="desp-bajada">Pedidos con nota de pedido: despacho, facturación y estado. Solo para la tienda.</p>
         <section className="desp-listado superficie" aria-labelledby="despachos-titulo" aria-busy={cargando}>
           <FiltrosDespachos filtros={filtros} cambiar={cambiar} conteos={datos?.conteos ?? null} transportistas={transportistas} />
+          {exportacion.error && (
+            <p className="desp-vacio campo-error" role="alert">
+              {exportacion.error}
+            </p>
+          )}
+          <AvisoPartesCsv
+            exportacion={exportacion}
+            texto={`Hay ${exportacion.totalPartes.toLocaleString('es-CL')} pedidos con estos filtros y un archivo CSV admite ${MAX_EXPORTACION.toLocaleString('es-CL')}. Descárgalos en ${exportacion.partes?.length ?? 0} partes, en el orden del listado, o acota «Programada desde» y «Programada hasta» para un archivo por período.`}
+          />
           {error && (
             <div className="desp-vacio" role="alert">
               <p>No se pudo cargar Despachos.</p>

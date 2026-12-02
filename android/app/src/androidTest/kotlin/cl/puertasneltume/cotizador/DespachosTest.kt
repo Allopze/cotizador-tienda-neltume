@@ -1,5 +1,6 @@
 package cl.puertasneltume.cotizador
 
+import cl.puertasneltume.cotizador.nucleo.api.FiltrosDespachos
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -242,6 +243,12 @@ class DespachosTest {
         tocar(hasTestTag("guardar-logistica"))
         esperar("Logística guardada.")
         cerrarFicha()
+        // El CSV que descarga «Exportar CSV» (mismos filtros de la pantalla, sin página): el servidor lo acepta y trae
+        // el pedido buscado. Se pide por la API: el botón abre el menú de compartir de Android, fuera de la app.
+        val csv = runBlocking { api.exportarDespachosCsv(FiltrosDespachos(q = guia)) }
+        assertTrue("Nombre del CSV: ${csv.nombre}", csv.nombre?.matches(Regex("""despachos-\d{4}-\d{2}-\d{2}\.csv""")) == true)
+        val lineasCsv = csv.bytes.toString(Charsets.UTF_8).removePrefix("\uFEFF").split("\r\n").filter { it.isNotEmpty() }
+        assertTrue("CSV con un pedido: $lineasCsv", lineasCsv.size == 2 && lineasCsv[1].contains(guia) && lineasCsv[0].startsWith("Pedido;Cliente"))
         buscarYAbrir(guia, numero)
 
         // 12. Completar: sale de la vista por omisión y vuelve con «Ver completados».

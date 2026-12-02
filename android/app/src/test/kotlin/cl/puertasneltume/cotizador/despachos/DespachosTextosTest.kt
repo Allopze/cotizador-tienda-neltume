@@ -47,6 +47,12 @@ class DespachosTextosTest {
         assertEquals(null, textoFacturada(FacturacionDespacho()))
     }
 
+    @Test fun partesDelCsv() = assertEquals(
+        "Hay 7.300 pedidos con estos filtros y un archivo CSV admite 5.000. Descárgalos en 2 partes, en el orden del listado, " +
+            "o acota «Programada desde» y «Programada hasta» para un archivo por período.",
+        textoPartesDespachos(7300, 2),
+    )
+
     @Test fun limpiarFiltrosCuentaVerCompletados() {
         assertEquals(false, FiltrosDespachos(orden = "salida").activos)
         assertEquals(true, FiltrosDespachos(completados = true).activos)

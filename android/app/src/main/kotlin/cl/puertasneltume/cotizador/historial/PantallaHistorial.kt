@@ -1,8 +1,8 @@
 package cl.puertasneltume.cotizador.historial
 
+import cl.puertasneltume.cotizador.comun.AvisoPartesCsv
+import cl.puertasneltume.cotizador.comun.compartirCsv
 import cl.puertasneltume.cotizador.nucleo.modelo.EstadoCotizacion
-import cl.puertasneltume.cotizador.nucleo.reglas.ParteCsv
-import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,7 +47,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cl.puertasneltume.cotizador.comun.LocalNavegador
 import cl.puertasneltume.cotizador.comun.vm
@@ -68,17 +67,13 @@ import cl.puertasneltume.cotizador.diseno.TituloPantalla
 import cl.puertasneltume.cotizador.diseno.TituloSeccion
 import cl.puertasneltume.cotizador.diseno.TonoAviso
 import cl.puertasneltume.cotizador.navegacion.Ruta
-import cl.puertasneltume.cotizador.nucleo.api.Descarga
 import cl.puertasneltume.cotizador.nucleo.modelo.ResumenCotizacion
 import cl.puertasneltume.cotizador.nucleo.reglas.Fechas
 import cl.puertasneltume.cotizador.nucleo.reglas.etiquetaComercial
 import cl.puertasneltume.cotizador.nucleo.reglas.etiquetaOperativo
 import cl.puertasneltume.cotizador.nucleo.reglas.numeroCotizacion
 import cl.puertasneltume.cotizador.nucleo.reglas.plural
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.File
 
 /** Historial de cotizaciones: buscar, filtrar, abrir, duplicar, ver la actividad y exportar. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -97,19 +92,7 @@ fun PantallaHistorial() {
     val cerca by remember { derivedStateOf { (lista.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= lista.layoutInfo.totalItemsCount - 5 } }
     LaunchedEffect(cerca, e.items.size) { if (cerca) vm.cargarMas() }
 
-    fun entregarCsv(d: Descarga) = alcance.launch {
-        val nombre = d.nombre ?: "historial.csv"
-        val archivo = withContext(Dispatchers.IO) {
-            File(File(contexto.cacheDir, "exportaciones").apply { mkdirs() }, nombre).apply { writeBytes(d.bytes) }
-        }
-        val uri = FileProvider.getUriForFile(contexto, "${contexto.packageName}.archivos", archivo)
-        contexto.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
-            type = "text/csv"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }, "Guardar o enviar el CSV"))
-    }
-    fun exportar(parte: Int? = null) = alcance.launch { vm.exportar(parte)?.let { entregarCsv(it) } }
+    fun exportar(parte: Int? = null) = alcance.launch { vm.exportar(parte)?.let { compartirCsv(contexto, it, "historial.csv") } }
 
     Column(Modifier.fillMaxSize().background(c.papel)) {
         Column(Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -141,14 +124,7 @@ fun PantallaHistorial() {
         }
         e.errorExportar?.let { Aviso(it, Modifier.padding(horizontal = 16.dp, vertical = 6.dp), TonoAviso.PELIGRO) }
         e.partesCsv?.let { partes ->
-            Aviso(textoPartes(e.totalCsv ?: e.total, partes.size), Modifier.padding(horizontal = 16.dp, vertical = 6.dp), TonoAviso.ATENCION) {
-                FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    partes.forEach { p ->
-                        BotonSecundario(if (e.exportandoParte == p.parte) "Exportando…" else textoBotonParte(p), { exportar(p.parte) }, habilitado = !e.exportando)
-                    }
-                    BotonTexto("Cerrar", vm::cerrarPartes)
-                }
-            }
+            AvisoPartesCsv(textoPartes(e.totalCsv ?: e.total, partes.size), partes, e.exportandoParte, { exportar(it) }, vm::cerrarPartes, Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
         }
         e.error?.let { error ->
             Aviso(error, Modifier.padding(horizontal = 16.dp, vertical = 6.dp), TonoAviso.PELIGRO) {
