@@ -156,7 +156,7 @@ type FilaCotizacion = ColumnasDespacho & {
   reglas_json: string | null;
 };
 
-const receptorDesdeFila = (
+export const receptorDesdeFila = (
   f: Pick<
     FilaCotizacion,
     | 'facturacion_razon_social'

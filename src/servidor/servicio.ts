@@ -34,23 +34,17 @@ import {
   cantidadFlete,
   despachoEditable,
   etiquetaComercial,
-  etiquetaEtapa,
   etiquetaOperativo,
-  etapaProduccion,
   FABRICAS,
-  fabricaDeNota,
   facturacionPendiente,
   nombreFabrica,
   numeroNota,
   numerosNotas,
   operacionDe,
-  operacionPorProduccion,
   pagoAnulable,
-  retrocesoOperativo,
   textoNotas,
   puedeAnular,
   rangoFechaOperacion,
-  sinTransportista,
   totalPagado,
   type Cotizacion,
   type Despacho,
@@ -99,11 +93,11 @@ import {
 } from './edicion';
 import { ErrorConflicto, ErrorNoEncontrado, ErrorUsuario, registrarError, VERSION_OBSOLETA } from './errores';
 import { actualizarLogistica } from './logistica-despacho';
+import { cambiarEstadoOperativo, retrocederOperacion, type ContextoOperacion } from './operacion';
 import {
   actualizarFacturacionCotizacion,
   ejecutarDatosFacturacion,
   prepararFacturacionEnAprobacion,
-  type ContextoFacturacion,
 } from './facturacion';
 import { prepararFeriados } from './feriados-sync';
 import { generarPdf, plantilla, prepararPdf, type DocumentoPdf } from './pdf';
@@ -755,30 +749,7 @@ export class Servicio {
       }
       case 'desaprobar':
       case 'retroceder_operacion':
-        return this.almacen.transaccion((u) => {
-          const q = this.obtener(u, accion.id);
-          this.verificarVersion(q, accion.actualizada);
-          this.exigirAprobada(q);
-          let retroceso = '';
-          if (accion.tipo === 'desaprobar') {
-            if (q.notas.length || q.pagos?.length || q.facturacion?.estado === 'facturada') throw new ErrorConflicto('Solo puedes quitar la aprobación sin nota, pagos ni factura.', 'estado_invalido');
-            q.estado = 'emitida'; q.estadoComercial = 'enviada'; q.aprobadaPor = null; delete q.fechaAprobacion;
-          } else {
-            if (!accion.motivo.trim()) throw new ErrorUsuario('Indica el motivo del retroceso.');
-            const previo = retrocesoOperativo(q);
-            if (!previo) throw new ErrorConflicto('No hay un paso operativo anterior disponible.', 'estado_invalido');
-            // En fábrica se deshace el último inicio o término registrado, en la nota de esa fábrica.
-            const nota = previo.nota && q.notas.find((n) => !n.anulada && (n.fabrica ?? null) === previo.nota!.fabrica);
-            if (nota) nota[previo.nota!.campo] = null;
-            q.estadoOperativo = previo.destino;
-            this.estadoPorPagos(q);
-            // Con varias fábricas, la actividad dice en cuál se deshizo el paso.
-            if (nota && q.notas.filter((n) => !n.anulada).length > 1) retroceso = ` · ${previo.desde} → ${previo.hasta}`;
-          }
-          q.actualizada = marca(q.actualizada); u.guardar(q);
-          u.registrarEvento(q.id, 'modificada', this.autor, accion.tipo === 'desaprobar' ? 'Aprobación retirada' : `Paso operativo anterior: ${accion.motivo}${retroceso}`);
-          return { cotizacion: q };
-        });
+        return retrocederOperacion(this.contexto(), accion);
       case 'anular_pago':
         return this.anularPago(accion);
       case 'despacho':
@@ -788,13 +759,13 @@ export class Servicio {
       case 'comercial':
         return this.cambiarEstadoComercial(accion);
       case 'operacion':
-        return this.cambiarEstadoOperativo(accion);
+        return cambiarEstadoOperativo(this.contexto(), accion);
       case 'facturacion':
-        return actualizarFacturacionCotizacion(this.contextoFacturacion(), accion);
+        return actualizarFacturacionCotizacion(this.contexto(), accion);
       case 'datos_facturacion':
-        return ejecutarDatosFacturacion(this.contextoFacturacion(), accion);
+        return ejecutarDatosFacturacion(this.contexto(), accion);
       case 'logistica_despacho':
-        return actualizarLogistica(this.contextoFacturacion(), accion);
+        return actualizarLogistica(this.contexto(), accion);
       case 'nueva':
         return this.almacen.transaccion((u) => {
           if (accion.nuevoId) {
@@ -1716,94 +1687,13 @@ export class Servicio {
     });
   }
 
-  private async cambiarEstadoOperativo(accion: Extract<Accion, { tipo: 'operacion' }>): Promise<Resultado> {
-    return this.almacen.transaccion((u): Resultado => {
-      const q = this.obtener(u, accion.id);
-      this.exigirAprobada(q);
-      this.verificarVersion(q, accion.actualizada);
-      const pagado = totalPagado(q);
-      const paso = accion.paso;
-      const produccion = paso === 'iniciar_produccion' || paso === 'produccion_terminada';
-      if (accion.fabrica && !produccion)
-        throw new ErrorUsuario('Solo el inicio y el término de producción se registran por fábrica.');
-      // Cada fábrica inicia y termina su nota por separado; sin fábrica, el paso va a todas las que corresponda.
-      const notas = q.notas.filter((n) => !n.anulada && (!accion.fabrica || n.fabrica === accion.fabrica));
-      if (accion.fabrica && !notas.length)
-        throw new ErrorConflicto(`La cotización no tiene una nota de pedido para ${nombreFabrica[accion.fabrica]}.`, 'estado_invalido');
-      const etapa = paso === 'iniciar_produccion' ? 'pendiente' : 'en_produccion';
-      let objetivo = produccion ? notas.filter((n) => etapaProduccion(n) === etapa) : [];
-      // Un pedido «En producción» sin fechas por fábrica (datos de antes de llevarlas) termina en todas sus notas.
-      if (paso === 'produccion_terminada' && q.estadoOperativo === 'en_produccion' && !objetivo.length && q.notas.every((n) => !n.inicioProduccion))
-        objetivo = notas;
-      const esPasoValido =
-        (paso === 'iniciar_produccion' && (q.estadoOperativo === 'pedido_generado' || q.estadoOperativo === 'en_produccion') && objetivo.length > 0) ||
-        (paso === 'produccion_terminada' && q.estadoOperativo === 'en_produccion' && objetivo.length > 0) ||
-        (paso === 'lista_despacho' && q.estadoOperativo === 'pagada' && pagado >= q.montos.total) ||
-        (paso === 'despachada' && q.estadoOperativo === 'lista_despacho') ||
-        (paso === 'completada' && q.estadoOperativo === 'despachada');
-      if (!esPasoValido) throw new ErrorConflicto('Esta acción no está disponible para el estado actual.', 'estado_invalido');
-      // Anular un pago después de la nota puede dejar el pedido bajo el anticipo: la producción lo exige de nuevo.
-      if (produccion && pagado < anticipoMinimo(q.montos.total))
-        throw new ErrorConflicto(
-          `La producción se habilita con al menos ${ANTICIPO_TEXTO} pagado (${pesos(anticipoMinimo(q.montos.total))}); hay ${pesos(pagado)} registrados.`,
-          'estado_invalido',
-        );
-      const anterior = q.estadoOperativo!;
-      let despacho: Despacho | undefined;
-      let logistica = '';
-      if (paso === 'despachada') {
-        const editado = this.despachoEditado(q, accion.despacho ?? {});
-        despacho = editado.despacho;
-        if (sinTransportista(despacho.transporte))
-          throw new ErrorUsuario('Indica el transportista antes de registrar el despacho.');
-        q.despacho = despacho;
-        // Transportista y destino vigentes; dirección y entrega solo si este paso las cambió.
-        logistica = [
-          '',
-          `Transportista: ${despacho.transporte}`,
-          `Destino: ${despacho.destino ?? 'sin indicar'}`,
-          ...editado.cambiados.filter((c) => c.campo === 'direccion' || c.campo === 'entregaComprometida').map((c) => c.texto),
-        ].join(' · ');
-      }
-      if (produccion) {
-        const fecha = new Date().toISOString();
-        for (const n of objetivo) {
-          if (paso === 'produccion_terminada') n.inicioProduccion ??= fecha;
-          n[paso === 'iniciar_produccion' ? 'inicioProduccion' : 'terminoProduccion'] = fecha;
-        }
-        q.estadoOperativo = operacionPorProduccion(q.notas, pagado, q.montos.total);
-        // Con varias fábricas, la actividad dice cuál avanzó.
-        if (q.notas.filter((n) => !n.anulada).length > 1)
-          logistica = ` · ${objetivo.map((n) => `${fabricaDeNota(n)} (nota ${numeroNota(n)}): ${etiquetaEtapa[etapaProduccion(n)]}`).join(' · ')}`;
-      } else
-        q.estadoOperativo = ({
-          lista_despacho: 'lista_despacho',
-          despachada: 'despachada',
-          completada: 'completada',
-        } as const)[paso];
-      q.actualizada = marca(q.actualizada);
-      u.guardar(q);
-      const evento: Record<typeof paso, 'produccion' | 'produccion_terminada' | 'lista_despacho' | 'despachada' | 'completada'> = {
-        iniciar_produccion: 'produccion',
-        produccion_terminada: 'produccion_terminada',
-        lista_despacho: 'lista_despacho',
-        despachada: 'despachada',
-        completada: 'completada',
-      };
-      u.registrarEvento(
-        q.id,
-        evento[paso],
-        this.autor,
-        `${etiquetaOperativo[anterior]} → ${etiquetaOperativo[q.estadoOperativo]}${logistica}`,
-      );
-      return { cotizacion: q };
-    });
-  }
-
-  private contextoFacturacion(): ContextoFacturacion {
+  private contexto(): ContextoOperacion {
     return {
       almacen: this.almacen,
       autor: this.autor,
+      admin: this.admin,
+      despachoEditado: (q, cambios) => this.despachoEditado(q, cambios),
+      estadoPorPagos: (q) => this.estadoPorPagos(q),
       obtener: (u, id, mensaje) => this.obtener(u, id, mensaje),
       exigirAprobada: (q, sinAprobar) => this.exigirAprobada(q, sinAprobar),
       verificarVersion: (q, actualizada) => this.verificarVersion(q, actualizada),

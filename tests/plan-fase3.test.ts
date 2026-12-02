@@ -399,7 +399,11 @@ describe('3.6 · caminos de vuelta', () => {
       expect(t.eventos(q.id).at(-1)).toMatchObject({
         tipo: 'modificada',
         usuario: 'Paula',
-        detalle: `Paso operativo anterior: ${motivo}`,
+        // Volver desde «Despachada» borra la fecha de salida y la actividad la recuerda (Despachos).
+        detalle:
+          q.estadoOperativo === 'lista_despacho'
+            ? expect.stringMatching(new RegExp(`^Paso operativo anterior: ${motivo} · Fecha de salida borrada \\(\\d{2}-\\d{2}-\\d{4}\\)$`))
+            : `Paso operativo anterior: ${motivo}`,
       });
     }
     expect(pasos).toEqual(['despachada', 'lista_despacho', 'pagada', 'en_produccion', 'pedido_generado']);
