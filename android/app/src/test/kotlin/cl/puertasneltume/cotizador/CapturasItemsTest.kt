@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -37,6 +38,7 @@ import cl.puertasneltume.cotizador.comun.Avisos
 import cl.puertasneltume.cotizador.comun.LocalAvisos
 import cl.puertasneltume.cotizador.comun.LocalContenedor
 import cl.puertasneltume.cotizador.comun.LocalNavegador
+import cl.puertasneltume.cotizador.cotizar.AgregarProducto
 import cl.puertasneltume.cotizador.cotizar.CotizadorViewModel
 import cl.puertasneltume.cotizador.cotizar.HojaDetalleItem
 import cl.puertasneltume.cotizador.cotizar.LocalCotizador
@@ -51,6 +53,7 @@ import cl.puertasneltume.cotizador.nucleo.api.JsonNeltume
 import cl.puertasneltume.cotizador.nucleo.modelo.Cotizacion
 import cl.puertasneltume.cotizador.nucleo.modelo.Detalle
 import cl.puertasneltume.cotizador.nucleo.modelo.EstadoCotizacion
+import cl.puertasneltume.cotizador.nucleo.modelo.Personalizado
 import cl.puertasneltume.cotizador.nucleo.reglas.descripcionItem
 import cl.puertasneltume.cotizador.nucleo.reglas.itemCorregible
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
@@ -159,5 +162,58 @@ class CapturasItemsTest {
         compose.onNodeWithText("Se creará un nuevo borrador; el PDF emitido se conserva.", substring = true).assertExists()
         compose.onNode(hasText("Quitar ítem") and hasClickAction()).assertExists()
         captureScreenRoboImage("build/capturas/items-quitar-360.png")
+    }
+
+    /** Dos puertas sin hoja ni vano (la segunda es copia de la primera) y el ítem libre. */
+    private fun puertasSinTipo(): Cotizacion {
+        val q = cotizacion("detalle-borrador")
+        val s0 = q.solicitudes[0].copy(tipoMedida = null)
+        val l0 = q.montos.lineas.first { it.indice == 0 }.copy(tipoMedida = null)
+        return q.copy(
+            solicitudes = listOf(s0, q.solicitudes[1], s0.copy(id = "copia")),
+            montos = q.montos.copy(lineas = listOf(l0, q.montos.lineas.first { it.indice == 1 }, l0.copy(indice = 2))),
+        )
+    }
+
+    @Test fun faltaConfirmarLaMedida() {
+        mostrar(puertasSinTipo(), editable = true)
+        compose.onAllNodesWithText("Falta confirmar la medida").assertCountEquals(2)
+        compose.onAllNodesWithText("¿La medida solicitada corresponde a la hoja o al vano?")[0].assertIsDisplayed()
+        compose.onAllNodesWithText("Hoja: la puerta misma. Vano: el hueco del muro donde va instalada.")[0].assertIsDisplayed()
+        compose.onAllNodes(hasText("Medida de hoja") and hasClickAction()).assertCountEquals(2)
+        compose.onAllNodes(hasText("Medida de vano") and hasClickAction()).assertCountEquals(2)
+        compose.onNodeWithText("Las 2 puertas pendientes:").assertIsDisplayed()
+        compose.onNode(hasText("todas de hoja") and hasClickAction()).assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/capturas/items-medida-sin-tipo-360.png")
+    }
+
+    @Test fun sinModificarLaMedidaSoloSeAvisa() {
+        mostrar(puertasSinTipo(), editable = false)
+        compose.onAllNodesWithText("Tipo de medida no especificado en esta cotización.").assertCountEquals(2)
+        compose.onAllNodes(hasText("Medida de hoja") and hasClickAction()).assertCountEquals(0)
+    }
+
+    @Test fun elEspecialSeTitulaConSuNombre() {
+        val q = cotizacion("detalle-borrador").let { b ->
+            b.copy(solicitudes = b.solicitudes.mapIndexed { i, s ->
+                if (i == 0) s.copy(personalizado = Personalizado("PUERTA"), modelo = "Puerta vidriada", madera = "Roble", descripcion = "Con vidrio templado") else s
+            })
+        }
+        mostrar(q, editable = true)
+        compose.onNodeWithText("Puerta vidriada").assertIsDisplayed()
+        compose.onNodeWithText("Producto especial · fuera de catálogo · Roble").assertIsDisplayed()
+        compose.onNodeWithText("Con vidrio templado").assertIsDisplayed()
+        compose.onNodeWithText("Otro cargo · no va a fábrica").assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/capturas/items-especial-360.png")
+    }
+
+    @Test fun elProductoEspecialLlevaReferencias() {
+        compose.setContent { Marco { AgregarProducto(true, null, LocalCotizador.current) {} } }
+        compose.onNode(hasText("Crear producto especial") and hasClickAction()).performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Agregar imagen o dibujo de referencia").performScrollTo().assertIsDisplayed()
+        compose.onNode(hasText("Galería") and hasClickAction()).performScrollTo().assertIsDisplayed()
+        compose.onNode(hasText("Agregar al pedido") and hasClickAction()).assertIsEnabled()
+        captureScreenRoboImage("build/capturas/items-especial-referencias-360.png")
     }
 }
