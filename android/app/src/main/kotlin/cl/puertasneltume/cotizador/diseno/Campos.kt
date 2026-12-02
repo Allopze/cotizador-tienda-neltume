@@ -60,6 +60,8 @@ fun Campo(
     final: (@Composable () -> Unit)? = null,
     largoMaximo: Int? = null,
     foco: androidx.compose.ui.focus.FocusRequester? = null,
+    /** Ejemplo que se ve con el campo vacío (el `placeholder` de la web), en vez de una ayuda fija. */
+    placeholder: String? = null,
 ) {
     val c = Neltume.colores
     Column(modifier) {
@@ -67,6 +69,7 @@ fun Campo(
             value = valor,
             onValueChange = { nuevo -> alCambiar(if (largoMaximo != null) nuevo.take(largoMaximo) else nuevo) },
             label = { Text(etiqueta) },
+            placeholder = placeholder?.let { { Text(it, color = c.apagado) } },
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 52.dp)
