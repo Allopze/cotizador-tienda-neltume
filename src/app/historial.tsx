@@ -17,7 +17,7 @@ import { MAX_EXPORTACION, partesExportacion } from '@/servidor/exportar';
 import type { Listado, Resultado } from './contrato';
 import { EncabezadoPagina } from './encabezado-pagina';
 import { guardarSesion, leerSesion } from './memoria-pantalla';
-import { SIN_CLIENTE, SIN_NUMERO, estadoPago, fechaCorta, mesAnio, nombreProducto, plural } from './formato';
+import { SIN_CLIENTE, SIN_NUMERO, estadoPago, fechaCorta, limpiarTermino, mesAnio, nombreProducto, plural } from './formato';
 import {
   ErrorSolicitud,
   codigoDe,
@@ -59,8 +59,6 @@ export interface Filtros {
   vendedora?: string;
 }
 const SIN_FILTROS: Filtros = { q: '', estado: 'todas', desde: '', hasta: '', comercial: '', operativo: '', vendedora: '' };
-// «N° 323», «nº323», «nro. 323» o «n 323» buscan el número; «Nuñez» queda intacto.
-const limpiarTermino = (s: string) => s.trim().replace(/^(?:n[°º]|nro\.?(?=\s*\d)|n(?=\s*\d))\s*/i, '');
 
 /** Filtros del listado como parámetros de /api/accion (los comparte la exportación). La papelera se lista aparte. */
 export function parametros(f: Filtros) {

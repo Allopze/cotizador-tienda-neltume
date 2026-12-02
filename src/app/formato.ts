@@ -80,6 +80,8 @@ const ACENTOS: [RegExp, string][] = [
   [/\bOregon\b/g, 'Oregón'],
   [/\bRauli\b/g, 'Raulí'],
 ];
+/** Término de búsqueda del historial: «N° 323», «nº323», «nro. 323» o «n 323» buscan el número; «Nuñez» queda intacto. */
+export const limpiarTermino = (s: string) => s.trim().replace(/^(?:n[°º]|nro\.?(?=\s*\d)|n(?=\s*\d))\s*/i, '');
 /**
  * «HUILO HUILO PINO OREGON 0,80 A 0,85 MT X 2,1 MT» → «Huilo Huilo Pino Oregón 0,80 a 0,85 m × 2,1 m».
  * Solo para mostrar: el PDF y los códigos conservan el texto de la planilla. Lo que no viene en

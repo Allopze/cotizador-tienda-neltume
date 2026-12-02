@@ -805,6 +805,80 @@
    "salida": 0.5
   }
  ],
+ "limpiarTermino": [
+  {
+   "entrada": [
+    "N° 323"
+   ],
+   "salida": "323"
+  },
+  {
+   "entrada": [
+    "nº323"
+   ],
+   "salida": "323"
+  },
+  {
+   "entrada": [
+    "nro. 323"
+   ],
+   "salida": "323"
+  },
+  {
+   "entrada": [
+    "Nro 323"
+   ],
+   "salida": "323"
+  },
+  {
+   "entrada": [
+    "n 323"
+   ],
+   "salida": "323"
+  },
+  {
+   "entrada": [
+    "Nuñez"
+   ],
+   "salida": "Nuñez"
+  },
+  {
+   "entrada": [
+    "  Juan  "
+   ],
+   "salida": "Juan"
+  },
+  {
+   "entrada": [
+    "nro"
+   ],
+   "salida": "nro"
+  },
+  {
+   "entrada": [
+    "N°"
+   ],
+   "salida": ""
+  },
+  {
+   "entrada": [
+    "323"
+   ],
+   "salida": "323"
+  },
+  {
+   "entrada": [
+    "n"
+   ],
+   "salida": "n"
+  },
+  {
+   "entrada": [
+    "NRO.12"
+   ],
+   "salida": "12"
+  }
+ ],
  "normalizarRut": [
   {
    "entrada": [

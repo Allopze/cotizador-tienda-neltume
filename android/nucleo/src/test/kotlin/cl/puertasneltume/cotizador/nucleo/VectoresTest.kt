@@ -19,6 +19,7 @@ import cl.puertasneltume.cotizador.nucleo.reglas.descripcionAGuardar
 import cl.puertasneltume.cotizador.nucleo.reglas.descripcionEditable
 import cl.puertasneltume.cotizador.nucleo.reglas.descripcionGenerada
 import cl.puertasneltume.cotizador.nucleo.reglas.descripcionItem
+import cl.puertasneltume.cotizador.nucleo.reglas.limpiarTermino
 import cl.puertasneltume.cotizador.nucleo.reglas.autoria
 import cl.puertasneltume.cotizador.nucleo.reglas.avancePedido
 import cl.puertasneltume.cotizador.nucleo.reglas.decimalCampo
@@ -131,6 +132,7 @@ class VectoresTest {
         "descripcionGenerada" to { a -> txt(descripcionGenerada(cotizacionDe(a[0]), a[1].entero()!!)) },
         "descripcionEditable" to { a -> txt(descripcionEditable(cotizacionDe(a[0]), a[1].entero()!!)) },
         "descripcionAGuardar" to { a -> txt(descripcionAGuardar(cotizacionDe(a[0]), a[1].entero()!!, a[2].texto()!!)) },
+        "limpiarTermino" to { a -> txt(limpiarTermino(a[0].texto()!!)) },
         "normalizarRut" to { a -> txt(normalizarRut(a[0].texto()!!)) },
         "nombreProducto" to { a -> txt(nombreProducto(a[0].texto()!!)) },
         "sinMedida" to { a -> txt(sinMedida(a[0].texto()!!)) },

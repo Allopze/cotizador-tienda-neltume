@@ -45,6 +45,11 @@ private val ES_CL = java.util.Locale.forLanguageTag("es-CL")
  * «HUILO HUILO PINO OREGON 0,80 A 0,85 MT X 2,1 MT» → «Huilo Huilo Pino Oregón 0,80 a 0,85 m × 2,1 m». Lo que no
  * viene en mayúsculas (productos agregados a mano) se deja como está.
  */
+private val PREFIJO_NUMERO = Regex("^(?:n[°º]|nro\\.?(?=\\s*\\d)|n(?=\\s*\\d))\\s*", RegexOption.IGNORE_CASE)
+
+/** Término de búsqueda del historial (formato.ts): «N° 323», «nº323», «nro. 323» o «n 323» buscan el número; «Nuñez» queda intacto. */
+fun limpiarTermino(s: String): String = s.trim().replaceFirst(PREFIJO_NUMERO, "")
+
 fun nombreProducto(s: String): String {
     if (s.contains(", ")) return s.split(", ").joinToString(", ") { nombreProducto(it) }
     val base = s.replace(Regex("""\([^)]*\)"""), "")

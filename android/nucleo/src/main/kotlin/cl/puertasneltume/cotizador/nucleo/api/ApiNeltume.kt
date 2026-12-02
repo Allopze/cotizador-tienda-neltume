@@ -1,5 +1,6 @@
 package cl.puertasneltume.cotizador.nucleo.api
 
+import cl.puertasneltume.cotizador.nucleo.reglas.limpiarTermino
 import cl.puertasneltume.cotizador.nucleo.modelo.ClienteDirectorio
 import cl.puertasneltume.cotizador.nucleo.modelo.ClienteRegistrado
 import cl.puertasneltume.cotizador.nucleo.modelo.Detalle
@@ -40,7 +41,7 @@ data class FiltrosHistorial(
     val vendedora: String? = null,
 ) {
     fun parametros(pagina: Int, porPagina: Int): Map<String, String?> = buildMap {
-        if (q.isNotBlank()) put("q", q.trim())
+        limpiarTermino(q).takeIf { it.isNotEmpty() }?.let { put("q", it) }
         if (estado != null) put("estado", estado)
         if (vencenPronto) put("vencenPronto", "true")
         if (saldoPendiente) put("saldoPendiente", "true")
@@ -194,7 +195,7 @@ class ApiNeltume(val http: ClienteHttp) {
     suspend fun papelera(q: String, pagina: Int, porPagina: Int = 30): Papelera = http.obtener(
         Papelera.serializer(),
         "api/accion",
-        mapOf("papelera" to "1", "q" to q.trim().ifEmpty { null }, "pagina" to "$pagina", "porPagina" to "$porPagina"),
+        mapOf("papelera" to "1", "q" to limpiarTermino(q).ifEmpty { null }, "pagina" to "$pagina", "porPagina" to "$porPagina"),
     )
 
     suspend fun numeracion(): Numeracion = http.obtener(Numeracion.serializer(), "api/accion", mapOf("numeracion" to "1"))
