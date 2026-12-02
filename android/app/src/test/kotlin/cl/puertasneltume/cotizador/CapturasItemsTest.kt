@@ -41,6 +41,7 @@ import cl.puertasneltume.cotizador.comun.LocalNavegador
 import cl.puertasneltume.cotizador.cotizar.AgregarProducto
 import cl.puertasneltume.cotizador.cotizar.CotizadorViewModel
 import cl.puertasneltume.cotizador.cotizar.HojaDetalleItem
+import cl.puertasneltume.cotizador.cotizar.ListaReferencias
 import cl.puertasneltume.cotizador.cotizar.LocalCotizador
 import cl.puertasneltume.cotizador.cotizar.TarjetaItem
 import cl.puertasneltume.cotizador.cotizar.vistaItems
@@ -54,12 +55,15 @@ import cl.puertasneltume.cotizador.nucleo.modelo.Cotizacion
 import cl.puertasneltume.cotizador.nucleo.modelo.Detalle
 import cl.puertasneltume.cotizador.nucleo.modelo.EstadoCotizacion
 import cl.puertasneltume.cotizador.nucleo.modelo.Personalizado
+import cl.puertasneltume.cotizador.nucleo.modelo.ReferenciaItem
 import cl.puertasneltume.cotizador.nucleo.reglas.descripcionItem
 import cl.puertasneltume.cotizador.nucleo.reglas.itemCorregible
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import org.junit.Rule
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -215,5 +219,21 @@ class CapturasItemsTest {
         compose.onNode(hasText("Galería") and hasClickAction()).performScrollTo().assertIsDisplayed()
         compose.onNode(hasText("Agregar al pedido") and hasClickAction()).assertIsEnabled()
         captureScreenRoboImage("build/capturas/items-especial-referencias-360.png")
+    }
+
+    @Test fun quitarUnaReferenciaPideConfirmacion() {
+        val plano = ReferenciaItem("abc.pdf", "plano.pdf", "application/pdf", 1000)
+        var guardadas: List<ReferenciaItem>? = null
+        compose.setContent { Marco { Column(Modifier.padding(16.dp)) { ListaReferencias(listOf(plano), true, { guardadas = it }) } } }
+        compose.onNodeWithContentDescription("Quitar plano.pdf").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(
+            "Se quitará «plano.pdf» de este producto. Las cotizaciones emitidas, revisiones o duplicados que ya la tengan la conservan.",
+        ).assertExists()
+        assertNull(guardadas)
+        captureScreenRoboImage("build/capturas/items-eliminar-referencia-360.png")
+        compose.onNode(hasText("Eliminar referencia") and hasClickAction()).performClick()
+        compose.waitForIdle()
+        assertEquals(emptyList(), guardadas)
     }
 }
