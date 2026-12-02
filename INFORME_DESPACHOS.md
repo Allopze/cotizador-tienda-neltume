@@ -237,6 +237,41 @@ Ningún archivo grande creció.
 - **Ícono.** Despachos usa el ícono de camión que ya existía. `diseno/Iconos.kt` se genera con `android/scripts/iconos-lucide.mjs`; si se quiere un ícono propio, se agrega ahí.
 - **CSV.** El servidor ya lo entrega (`/api/despachos?formato=csv`), pero no hay botón en la web ni en la app: el texto no estaba en la tabla. Para agregarlo basta un botón «Exportar CSV» en las dos.
 
+## 8. Paridad de Despachos entre la web y la app (cierre)
+
+Después del informe se comparó Despachos de la web con el de la app, pantalla por pantalla. Se trajo `feat/paridad-app-web` a esta rama con un merge sin conflictos. Ese merge además arregla la ficha, que importaba de `cotizar/operacion` dos reglas del receptor que la paridad había llevado al núcleo. Luego se cerraron nueve diferencias, todas en la app; la web solo cambió para compartir dos textos.
+
+| # | Diferencia | Ahora |
+|---|---|---|
+| 1 | La ficha no tenía «Actividad» (web: `src/app/despachos/panel-despacho.tsx:205`) | «Actividad» plegada al final, con los eventos del detalle que la ficha ya lee (`despachos/HojaGestionDespacho.kt`) |
+| 2 | Los indicadores no se veían en la ficha (web: `etapa-gestion.tsx:63-69`) | Chips bajo la etapa (`HojaGestionDespacho.kt`) |
+| 3 | El receptor de la factura partía vacío (web: `facturacion-despacho.tsx:43-45`) | Parte con los datos del cliente (`receptorDesdeCliente`). El botón «Guardar datos de facturación» aparece solo con cambios, con «Cambios sin guardar», y la regla de cambios es la de la web. Se quitó el aviso «Faltan datos para facturar», que la web no tiene en Despachos (`despachos/FichaSecciones.kt`) |
+| 4 | Ya facturada, la ficha no mostraba el receptor | «Facturada N° …» y el receptor guardado (`ResumenReceptor`) |
+| 5 | A la tarjeta le faltaban la entrega comprometida y la dirección del receptor | `textoBajoDespacho` y `lugarReceptorFila` (`despachos/TarjetaDespacho.kt`). Las notas se separan con « · », como en la web |
+| 6 | Ya facturada, la tarjeta cambiaba «Factura · razón social · RUT» por «Facturada N° …» | Muestra las dos líneas, como la web |
+| 7 | «Limpiar filtros» dejaba «Ver completados» encendido | Lo apaga, como `SIN_FILTROS`. «Ver completados» cuenta como filtro y el botón de la hoja aparece solo con algún filtro (`DespachosViewModel.kt`, `nucleo/api/FiltrosDespachos.kt`) |
+| 8 | Con el pedido completado, la logística mostraba campos deshabilitados | Se lee como texto, o no aparece si no hay nada (`cotizar/LogisticaDespacho.kt`, también en la sección Despacho de la cotización) |
+| 9 | Los textos de la fila estaban copiados a mano en `despachos/Textos.kt`, sin vectores | `textoFacturacionFila`, `textoFacturada`, `lugarReceptorFila`, `textoBajoDespacho`, `textoSalida` y `textoNotaFila` salen de `src/negocio/despachos.ts`, están en `nucleo/reglas/Despachos.kt` y los cubren los vectores de paridad (`tests/vectores-movil.test.ts`) |
+
+Siguen distintas, por decisión: la paginación continua de la app, el orden en la hoja de filtros en vez de en los encabezados, el transportista escrito a mano en el filtro, las notas de la tarjeta sin enlace (el PDF se abre desde la ficha) y «N° de seguimiento X» en la tarjeta. El CSV sigue sin botón en las dos.
+
+La E2E de la app (`DespachosTest`) ahora también comprueba tres cosas: que la logística de un pedido completado ya no se edita, que «Limpiar filtros» apaga «Ver completados» y que «Actividad» muestra el retroceso con su motivo.
+
+Pruebas, completas y sin filtros, sobre el cierre:
+
+| Suite | Resultado |
+|---|---|
+| `npm run typecheck` | Sin errores |
+| `npm run lint` | 0 errores, los 2 avisos de siempre |
+| `npm test` (vitest) | 123 archivos, 1796 pruebas, todas pasan |
+| E2E web (`npm run test:e2e:paralelo`) | flujos-1: 22, flujos-2: 76, aceptación: 14 y 1 omitida |
+| `./gradlew :nucleo:test :app:testDebugUnitTest :app:assemblePruebaR8` | núcleo 12, app 122, 0 fallas; BUILD SUCCESSFUL |
+| `sh android/scripts/e2e.sh` | 3/3 (`DespachosTest`, `GuionCincoMinutosTest`, `ParidadAppWebTest`), más el PDF de la revisión |
+
+La E2E web necesitó tres corridas:
+- Dos no llegaron a empezar porque `next dev` se detuvo para mostrar el aviso de seguridad de Next.js (§7).
+- En una, `tests/reparto-fabricas.e2e.ts:93` recibió la descarga anterior («N° 64 Santiago») en vez de la de «N° 950 Panguipulli». Es una carrera entre dos descargas en un flujo que esta rama no toca, y en la corrida siguiente pasó.
+
 ## Para Alejandro
 
 ### Preguntas para Neltume (con el supuesto aplicado)
@@ -253,10 +288,10 @@ La barra inferior admite 5 secciones y quedó **Cotizar · Historial · Despacho
 En el repo no queda registro de la última versión publicada. El APK local es 1.0.0 (código 1). Antes de publicar, revisa `version.json` en `/app/data/app` del servidor y usa el código siguiente. Si la última es 1.0.0 (1):
 
 ```
-sh android/scripts/publicar.sh 1.1.0 2 "Nueva sección Despachos: estado, guía y transporte de cada pedido. Clientes se abre desde Historial."
+sh android/scripts/publicar.sh 1.1.0 2 "Nueva sección Despachos: estado, guía y transporte de cada pedido. Además, la app hace lo mismo que la página: cambiar el nombre de un producto, agregar flete y modificar una cotización emitida. Clientes se abre desde Historial."
 ```
 
-Va sin `minimo`: la app anterior sigue funcionando con el servidor nuevo, porque los campos nuevos son opcionales y las rutas que ya usa no cambiaron. Hay que desplegar el servidor antes de publicar la app: sin el servidor nuevo, la sección Despachos de la app no carga.
+Esta rama ya incluye la paridad (`feat/paridad-app-web`), así que se publica **una sola versión** con las dos cosas; el comando de `PARIDAD_APP_WEB.md` queda reemplazado por este. Va sin `minimo`: la app anterior sigue funcionando con el servidor nuevo, porque los campos nuevos son opcionales y las rutas que ya usa no cambiaron. Hay que desplegar el servidor antes de publicar la app: sin el servidor nuevo, la sección Despachos de la app no carga.
 
 ### Mensaje para Paula y Paulette
 

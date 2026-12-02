@@ -465,7 +465,7 @@ Ningún archivo nuevo o modificado pasa de 500 líneas, salvo los que ya pasaban
 
 **1. Versión en los teléfonos (H1).** ¿Qué versión aparece en Ajustes (al pie) en los teléfonos de Paula y Paulette? ¿Y cuál publica el servidor? Se ve con sesión en `https://<servidor>/api/app/version` (`versionName` y `versionCode`). El APK de la raíz del repo es 1.0.0 (código 1), y la app no había cambiado desde entonces. Si los teléfonos muestran 1.0.0, la causa de lo que vio la encargada no era una versión vieja: era que el flete y «Modificar» estaban escondidos y que faltaba editar el nombre.
 
-**2. Publicar esta versión.** Si la publicada es 1.0.0 (código 1), el comando es el de abajo; si es otra, sube el código en uno. No hace falta `mínimo`: el servidor no cambió y la app anterior sigue funcionando.
+**2. Publicar esta versión.** Nota: esta paridad quedó integrada en `feat/despachos`, que se publica como una sola versión junto con Despachos; el comando vigente está en `INFORME_DESPACHOS.md` («Publicar la app»). El de abajo vale solo si se publicara esta rama sola. Si la publicada es 1.0.0 (código 1), el comando es el de abajo; si es otra, sube el código en uno. No hace falta `mínimo`: el servidor no cambió y la app anterior sigue funcionando.
 
 ```sh
 sh android/scripts/publicar.sh 1.1.0 2 "Ahora la app hace lo mismo que la página: cambiar el nombre de un producto con «Editar detalles», convertir una puerta en producto especial, agregar flete con «Agregar flete» y modificar una cotización emitida con «Modificar» junto al total."
