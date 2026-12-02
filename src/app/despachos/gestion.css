@@ -1,0 +1,165 @@
+/* Despachos: panel de gestión de un pedido (lateral en escritorio, a pantalla completa en el teléfono) y los
+   formularios de logística, despacho y registro de la salida. LogisticaDespacho lo importa también en la sección
+   Despacho de la cotización. */
+.dialogo.desp-panel {
+  width: min(600px, 100vw);
+  /* Sin el tope del navegador para un <dialog> modal (100% − 2em − 6px): ocupa todo el alto y, en el teléfono, el ancho. */
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0 0 0 auto;
+  border: 0;
+  border-left: 1px solid var(--line);
+  box-shadow: none;
+}
+.desp-panel .dialogo-cuerpo {
+  min-height: 100%;
+}
+.desp-panel-cuerpo {
+  display: grid;
+}
+.desp-error {
+  margin-top: 14px;
+}
+.desp-seccion {
+  display: grid;
+  gap: 12px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+.desp-seccion h3 {
+  margin: 0;
+  font: 400 1.125rem / 1.2 var(--serif);
+  letter-spacing: -0.01em;
+}
+.desp-pasos {
+  margin: 4px 0 0;
+}
+.desp-falta {
+  font-size: var(--fs-sm);
+}
+.desp-falta b {
+  font-weight: 600;
+}
+.desp-acciones,
+.desp-form-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.desp-logistica,
+.desp-datos,
+.desp-registrar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+.desp-campo-ancho,
+.desp-ayuda,
+.desp-logistica .desp-form-acciones,
+.desp-datos .desp-form-acciones,
+.desp-registrar .desp-form-acciones {
+  grid-column: 1 / -1;
+}
+.desp-registrar {
+  padding: 14px;
+  background: var(--panel);
+}
+.desp-ayuda {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.desp-guardado {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.desp-logistica-leida {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+.desp-logistica-leida dt {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.desp-logistica-leida dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+.desp-facturacion {
+  display: grid;
+  gap: 12px;
+}
+.desp-lista-notas,
+.desp-comentarios {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.desp-lista-notas li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line-soft);
+}
+.desp-lista-notas li:first-child,
+.desp-comentarios li:first-child {
+  border-top: 0;
+}
+.desp-lista-notas strong {
+  display: block;
+  font-weight: 500;
+}
+.desp-lista-notas small {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.desp-comentarios li {
+  display: grid;
+  gap: 2px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line-soft);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+.desp-comentarios small {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.desp-comentar {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.desp-comentar label,
+.desp-comentar textarea {
+  width: 100%;
+}
+.desp-comentar textarea {
+  min-height: 64px;
+  padding: 10px 11px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-md);
+  resize: vertical;
+}
+.desp-panel-pie {
+  padding: 18px 0 4px;
+}
+@media (max-width: 639px) {
+  .dialogo.desp-panel {
+    width: 100vw;
+    border-left: 0;
+  }
+  .desp-panel .dialogo-cuerpo {
+    padding: 16px;
+  }
+}

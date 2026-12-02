@@ -19,6 +19,7 @@ interface Props {
 const PANTALLAS = [
   ['cotizar', '/', 'Cotizar'],
   ['historial', '/historial', 'Historial'],
+  ['despachos', '/despachos', 'Despachos'],
   ['catalogo', '/catalogo', 'Catálogo'],
   ['ajustes', '/ajustes', 'Ajustes'],
 ] as const;
