@@ -11,6 +11,7 @@ import cl.puertasneltume.cotizador.nucleo.modelo.Fabrica
 import cl.puertasneltume.cotizador.nucleo.modelo.Facturacion
 import cl.puertasneltume.cotizador.nucleo.modelo.ReceptorFacturacion
 import cl.puertasneltume.cotizador.nucleo.modelo.TipoDocumento
+import cl.puertasneltume.cotizador.nucleo.reglas.Fechas
 import cl.puertasneltume.cotizador.nucleo.reglas.Limites
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -29,8 +30,10 @@ class OperacionTest {
 
     @Test fun detallesBajoCadaPaso() {
         val d = detallesPasos(aprobada)
-        assertEquals("17 nov 2026", d["Emitida"])
-        assertEquals("17 nov 2026", d["Aprobada"])
+        // La fecha es la del contrato regenerado (`npm run movil:contrato`); su formato lo cubren los vectores.
+        assertEquals(Fechas.corta(aprobada.fechaEmision!!), d["Emitida"])
+        assertEquals(Fechas.corta(aprobada.fechaAprobacion!!), d["Aprobada"])
+        assertTrue(Regex("""\d{1,2} [a-z]{3} \d{4}""").matches(d["Emitida"]!!))
         assertEquals("50 %", d["Anticipo"])
         assertEquals("N° 577", d["Notas"])
         assertEquals("En producción", d["Producción"])

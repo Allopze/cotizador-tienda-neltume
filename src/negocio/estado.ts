@@ -5,18 +5,8 @@ import type { ReceptorFacturacion, TipoDocumentoTributario } from './facturacion
 import { ANTICIPO_MINIMO, ANTICIPO_TEXTO } from './limites';
 import { fechaLocal } from './vigencia';
 import { esLibre } from './personalizados';
-export interface Mensaje {
-  rol: 'usuario' | 'asistente';
-  texto: string;
-}
-/** Turnos previos al borrador que viajan como contexto del siguiente mensaje. */
-const MAX_CHARLA = 12;
-/**
- * Mientras no hay borrador, cada intercambio (sin pedido todavía) se suma a la charla que acompaña al mensaje
- * siguiente. La usan la pantalla y las evaluaciones, para que la IA vea lo mismo en ambas.
- */
-export const sumarCharla = (charla: Mensaje[], historial: Mensaje[]) =>
-  [...charla, ...historial.slice(-2)].slice(-MAX_CHARLA);
+import type { Mensaje } from './charla';
+export { sumarCharla, type Mensaje } from './charla';
 /**
  * borrador → emitida → aprobada. Una emitida pasa a «reemplazada» cuando se emite su revisión o se
  * aprueba otra de la misma serie; «anulada» es definitiva. Solo el borrador se edita directamente.
@@ -41,13 +31,13 @@ export interface Despacho {
    * corresponde y se avisa (auditoría BUG-013).
    */
   huella?: string | null;
-  /** Día en que se planea que salga (YYYY-MM-DD). */
+  /**
+   * Logística de Despachos: día programado de salida (YYYY-MM-DD), N° de guía (solo se anota, no se emite), N° de
+   * seguimiento del transportista y salida (ISO: la fija el servidor al registrar «despachada»; se borra al volver).
+   */
   fechaProgramada?: string | null;
-  /** Número de la guía de despacho: no se emite aquí, solo se anota. */
   guia?: string | null;
-  /** Número de orden o de seguimiento del transportista. */
   seguimiento?: string | null;
-  /** Instante de la salida (ISO): lo fija el servidor al registrar «despachada» y se borra al retroceder. */
   fechaSalida?: string | null;
 }
 export type EstadoComercial = 'pendiente' | 'enviada' | 'seguimiento' | 'aprobada' | 'rechazada' | 'vendida';

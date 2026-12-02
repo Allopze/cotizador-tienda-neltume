@@ -131,7 +131,7 @@ function FormularioLogistica({
       </p>
       <div className="desp-form-acciones">
         <button type="submit" className="button secondary small" disabled={ocupado}>
-          Guardar
+          Guardar logística
         </button>
         {mensaje && (
           <span className="desp-guardado" role="status">

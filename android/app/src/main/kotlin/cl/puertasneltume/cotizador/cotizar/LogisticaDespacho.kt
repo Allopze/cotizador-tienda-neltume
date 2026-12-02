@@ -146,7 +146,7 @@ fun CamposLogistica(
             color = Neltume.colores.apagado,
         )
         if (editable) BotonPrincipal(
-            "Guardar",
+            "Guardar logística",
             {
                 val nueva = LogisticaDespacho(fecha, guia, seguimiento)
                 // El mismo cuerpo que se enviaría: sin ninguno de los tres campos, no hay nada que guardar.

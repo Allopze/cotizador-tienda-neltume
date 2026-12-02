@@ -433,7 +433,7 @@ Prueba: `tests/migracion-v32.test.ts` (v31 → v32 conserva datos, rellena `fech
 | Panel | título `Pedido N° {número}` · `Cerrar` · `Abrir cotización` |
 | Secciones del panel | `Etapa` · `Despacho` · `Facturación` · `Notas de pedido` · `Comentarios internos` |
 | Acción secundaria | `Volver al paso anterior` (diálogo de retroceso existente, con motivo) |
-| Campos de despacho | `Dirección` · `Destino` · `Transportista` · `Entrega comprometida` · `Fecha programada` · `N° de guía` · `N° de seguimiento` · `Guardar` |
+| Campos de despacho | `Dirección` · `Destino` · `Transportista` · `Entrega comprometida` · `Fecha programada` · `N° de guía` · `N° de seguimiento` · `Guardar` (datos) · `Guardar logística` (fecha, guía y seguimiento: distinto, porque los dos formularios se ven juntos) |
 | Ayuda de los campos | `La guía y el seguimiento se pueden anotar también después de despachar.` |
 | Despacho cerrado | `El despacho ya salió: la dirección, el destino y el transportista no se cambian.` |
 | Registrar despacho (formulario) | `Transportista` (obligatorio) · `Fecha de salida` (hoy por omisión) · `N° de guía (opcional)` · `N° de seguimiento (opcional)` · botón `Registrar despacho` |
