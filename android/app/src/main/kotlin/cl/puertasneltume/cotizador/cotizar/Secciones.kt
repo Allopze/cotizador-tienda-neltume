@@ -95,10 +95,10 @@ import kotlinx.serialization.json.put
 
 /** Cliente, despacho, observaciones y ganancia especial: plegadas, con su resumen a la vista. */
 @Composable
-fun Secciones(q: Cotizacion, editable: Boolean, ocultarCostos: Boolean, e: EstadoCotizador, vm: CotizadorViewModel) {
+fun Secciones(q: Cotizacion, editable: Boolean, ocultarCostos: Boolean, e: EstadoCotizador, vm: CotizadorViewModel, pedidoDespacho: Int = 0) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SeccionCliente(q, editable, e, vm)
-        if (editable || despachoEditable(q) || q.despacho != null) SeccionDespacho(q, editable, e, vm)
+        if (editable || despachoEditable(q) || q.despacho != null) SeccionDespacho(q, editable, e, vm, pedidoDespacho)
         if (editable || !q.observaciones.isNullOrBlank()) SeccionObservaciones(q, editable, e, vm)
         if (!ocultarCostos && (editable || q.margenCotizacion != null)) SeccionGanancia(q, editable, e, vm)
     }
@@ -213,22 +213,23 @@ private fun Sugerencias(lista: List<cl.puertasneltume.cotizador.nucleo.modelo.Cl
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SeccionDespacho(q: Cotizacion, editable: Boolean, e: EstadoCotizador, vm: CotizadorViewModel) {
+private fun SeccionDespacho(q: Cotizacion, editable: Boolean, e: EstadoCotizador, vm: CotizadorViewModel, pedidoAbrir: Int) {
     val contenedor = LocalContenedor.current
     val d = q.despacho
     val aprobada = q.estado == EstadoCotizacion.APROBADA
     val puedeEditar = (editable || despachoEditable(q)) && !e.ocupado
-    var transportistas by remember { mutableStateOf<List<String>?>(null) }
+    var transportistas by remember { mutableStateOf<List<String>?>(null) } // null: se lee o falló (`errorLista`)
     var destino by remember(q.id, q.actualizada) { mutableStateOf(d?.destino ?: "") }
     var direccion by remember(q.id, q.actualizada) { mutableStateOf(d?.direccion ?: "") }
     var entrega by remember(q.id, q.actualizada) { mutableStateOf(d?.entregaComprometida ?: "") }
     var transporte by remember(q.id, q.actualizada) { mutableStateOf(d?.transporte ?: "") }
     var otro by remember(q.id) { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        transportistas = runCatching {
-            ((contenedor.api.obtenerJson("api/configuracion-negocio")["configuracion"] as? JsonObject)?.get("transportistas") as? JsonArray)
-                ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
-        }.getOrNull() ?: emptyList()
+    var lecturas by remember { mutableStateOf(0) }
+    var errorLista by remember { mutableStateOf(false) }
+    LaunchedEffect(lecturas) {
+        val r = runCatching { ((contenedor.api.obtenerJson("api/configuracion-negocio")["configuracion"] as? JsonObject)?.get("transportistas") as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty() }
+        transportistas = r.getOrNull()
+        errorLista = r.isFailure
     }
     val resumen = listOfNotNull(
         d?.destino,
@@ -242,9 +243,9 @@ private fun SeccionDespacho(q: Cotizacion, editable: Boolean, e: EstadoCotizador
         else vm.editar("despacho", { despacho(json) })
     }
 
-    SeccionPlegable("Despacho", resumen, Iconos.Camion) {
+    SeccionPlegable("Despacho", resumen, Iconos.Camion, pedidoAbrir = pedidoAbrir) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Campo(destino, { destino = it }, "Destino (comuna o ciudad)", habilitado = puedeEditar, largoMaximo = 300, mayusculas = KeyboardCapitalization.Words)
+            Campo(destino, { destino = it }, "Destino", habilitado = puedeEditar, largoMaximo = 300, mayusculas = KeyboardCapitalization.Words)
             Campo(direccion, { direccion = it }, "Dirección de despacho", habilitado = puedeEditar, largoMaximo = 300)
             Rotulo("Transportista")
             val lista = transportistas.orEmpty().filter { !sinTransportista(it) }
@@ -252,6 +253,10 @@ private fun SeccionDespacho(q: Cotizacion, editable: Boolean, e: EstadoCotizador
                 lista.forEach { t -> ChipFiltro(t, !otro && transporte.equals(t, ignoreCase = true), { if (puedeEditar) { transporte = t; otro = false } }) }
                 val libre = transporte.isNotBlank() && lista.none { it.equals(transporte, ignoreCase = true) }
                 ChipFiltro("Otro", otro || libre, { if (puedeEditar) { otro = true; if (!libre) transporte = "" } })
+            }
+            if (errorLista) Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("No se pudo leer la lista de transportistas.", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Neltume.colores.apagado)
+                BotonTexto("Reintentar", { errorLista = false; lecturas++ })
             }
             if (otro || (transporte.isNotBlank() && transportistas != null && transportistas!!.none { it.equals(transporte, ignoreCase = true) }))
                 Campo(
@@ -262,12 +267,12 @@ private fun SeccionDespacho(q: Cotizacion, editable: Boolean, e: EstadoCotizador
                     error = if (otro && transporte.isNotBlank() && sinTransportista(transporte)) "Escribe el nombre del transportista." else null,
                     largoMaximo = 120,
                 )
-            Campo(entrega, { entrega = it }, "Entrega comprometida", habilitado = puedeEditar, ayuda = "Fecha o compromiso con el cliente", largoMaximo = 120)
             Text(
-                "Valor de despacho: ${if (q.flete > 0) "${pesos(q.flete)} sin IVA" else "sin flete"}. Se edita en la línea de flete del pedido.",
+                "Valor de despacho: ${if (q.flete > 0) "${pesos(q.flete)} sin IVA" else "sin flete"}. Se edita en la línea de flete del detalle del pedido.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Neltume.colores.apagado,
             )
+            Campo(entrega, { entrega = it }, "Entrega comprometida", habilitado = puedeEditar, ayuda = "Agregar fecha o compromiso", largoMaximo = 120)
             if (puedeEditar) BotonPrincipal(
                 "Guardar despacho",
                 ::guardar,
@@ -275,6 +280,7 @@ private fun SeccionDespacho(q: Cotizacion, editable: Boolean, e: EstadoCotizador
                 habilitado = destino != (d?.destino ?: "") || direccion != (d?.direccion ?: "") || entrega != (d?.entregaComprometida ?: "") || transporte != (d?.transporte ?: ""),
                 cargando = e.guardando == "despacho",
             )
+            // `admiteCambios && esStarken(transportista guardado)` de la web: `editable` aquí ya es `admiteCambios`.
             if (editable && (d?.transporte ?: "").trim().equals("starken", ignoreCase = true)) CotizarStarken(q, e, vm)
         }
     }
@@ -443,181 +449,5 @@ private fun SeccionGanancia(q: Cotizacion, editable: Boolean, e: EstadoCotizador
                 }, Modifier.weight(1f), habilitado = texto.isNotBlank(), cargando = e.guardando == "margen")
             }
         }
-    }
-}
-
-// --- Flete ----------------------------------------------------------------------------------------------------
-
-@Composable
-fun LineaFlete(q: Cotizacion, editable: Boolean, ocupado: Boolean, vm: CotizadorViewModel) {
-    val c = Neltume.colores
-    var abierto by remember(q.id) { mutableStateOf(false) }
-    var descripcion by remember(q.id, q.actualizada) { mutableStateOf(q.fleteDescripcion ?: "") }
-    var cantidad by remember(q.id, q.actualizada) { mutableStateOf(cantidadFlete(q).toString()) }
-    var unitario by remember(q.id, q.actualizada) { mutableStateOf(if (q.flete > 0) unitarioFlete(q).toString() else "") }
-    if (q.flete <= 0 && !abierto) {
-        BotonTexto("Agregar flete", { abierto = true }, icono = Iconos.Camion, habilitado = !ocupado)
-        return
-    }
-    Hoja(relleno = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(descripcionFlete(q), style = MaterialTheme.typography.titleSmall, color = c.tinta)
-                Text("FLETE · ${cantidadFlete(q)} × ${pesos(unitarioFlete(q))}", style = MaterialTheme.typography.bodySmall, color = c.apagado)
-            }
-            Text(pesos(q.flete), style = MaterialTheme.typography.titleMedium, color = c.tinta)
-            if (editable && q.flete > 0) BotonIcono(Iconos.Cerrar, "Quitar flete", { vm.editar("flete", { quitarFlete() }) }, habilitado = !ocupado)
-        }
-        if (editable) {
-            Spacer(Modifier.height(10.dp))
-            Campo(descripcion, { descripcion = it }, "Descripción", ayuda = "Vacía: «${descripcionFlete(q.copy(fleteDescripcion = null))}»", largoMaximo = 300)
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Campo(cantidad, { cantidad = it.filter(Char::isDigit) }, "Cantidad", Modifier.weight(1f), teclado = KeyboardType.Number)
-                CampoPesos(unitario, { unitario = it }, "Unitario sin IVA", Modifier.weight(1.4f))
-            }
-            Spacer(Modifier.height(8.dp))
-            BotonPrincipal("Guardar flete", {
-                val u = leerPesos(unitario).aPesos()
-                val n = cantidad.toIntOrNull()
-                if (u != null && u >= 0 && n != null && n >= 1) vm.editar("flete", { fleteLinea(descripcion, n, u) }) { if (it) abierto = false }
-            }, Modifier.fillMaxWidth(), habilitado = unitario.isNotBlank() && !ocupado)
-        }
-    }
-}
-
-// --- Totales --------------------------------------------------------------------------------------------------
-
-/** Subtotal, descuento (automático por cantidad o fijado a mano), flete, neto, IVA y total. */
-@Composable
-fun Totales(q: Cotizacion, editable: Boolean, e: EstadoCotizador, vm: CotizadorViewModel) {
-    val c = Neltume.colores
-    val m = q.montos
-    val reglas = q.reglas
-    var descuento by remember(q.id, q.actualizada) { mutableStateOf(if (q.descuento > 0) jsTexto(q.descuento).replace('.', ',') else "") }
-    var error by remember { mutableStateOf<String?>(null) }
-    val (ahorro, subtotalOriginal) = resumenDescuentosItems(m)
-    val puertas = contarPuertas(m.lineas)
-    val tramos = reglas?.descuentosPorCantidad.orEmpty()
-    Hoja {
-        Text("Totales", style = MaterialTheme.typography.headlineSmall, color = c.tinta)
-        Spacer(Modifier.height(10.dp))
-        if (ahorro > 0) {
-            FilaTotal("Subtotal original", pesos(subtotalOriginal + m.flete))
-            FilaTotal("Ahorro por descuentos especiales", "−${pesos(ahorro)}")
-        }
-        FilaTotal("Subtotal", pesos(m.subtotal + m.flete))
-        if (m.descuento > 0) FilaTotal("${etiquetaDescuento(q)} ${pct(m.descuentoPorcentaje)}", "−${pesos(m.descuento)}")
-        if (tramos.isNotEmpty() && !descuentoEsManual(q)) {
-            val tramo = tramoAplicable(tramos, puertas)
-            val siguiente = siguienteTramo(tramos, puertas)
-            Text(
-                listOfNotNull(
-                    tramo?.let { "${textoPuertas(puertas)} → ${pct(it.porcentaje)}" },
-                    siguiente?.let { "Siguiente tramo: ${textoTramo(it)}" },
-                ).joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall,
-                color = c.verde,
-            )
-        }
-        FilaTotal("Neto (sin IVA)", pesos(m.neto))
-        FilaTotal("IVA ${ivaTexto(reglas?.iva)}", pesos(m.iva))
-        Divisor(Modifier.padding(vertical = 8.dp))
-        FilaTotal("Total", pesos(m.total), destacado = true)
-        if (editable) {
-            Spacer(Modifier.height(12.dp))
-            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Campo(
-                    descuento,
-                    { descuento = it; error = null },
-                    "Descuento",
-                    Modifier.weight(1f),
-                    error = error,
-                    teclado = KeyboardType.Decimal,
-                    sufijo = "%",
-                    ayuda = "Hasta ${pct(reglas?.descuentoMaximo ?: Limites.DESCUENTO_MAXIMO)}",
-                )
-                BotonSecundario("Aplicar", {
-                    val d = leerPorcentaje(descuento)
-                    val maximo = reglas?.descuentoMaximo ?: Limites.DESCUENTO_MAXIMO
-                    if (!Limites.descuentoValido(d, maximo)) error = "El descuento debe estar entre 0 y ${pct(maximo)}, con hasta dos decimales."
-                    else vm.editar("descuento", { descuento(d) })
-                }, Modifier.padding(top = 6.dp), habilitado = !e.ocupado)
-            }
-            if (descuentoEsManual(q) && tramos.isNotEmpty())
-                BotonTexto("Restaurar automático", { vm.editar("descuento", { descuentoAutomatico() }) }, icono = Iconos.Volver, habilitado = !e.ocupado)
-        }
-    }
-}
-
-@Composable
-private fun FilaTotal(etiqueta: String, valor: String, destacado: Boolean = false) {
-    val c = Neltume.colores
-    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(etiqueta, style = if (destacado) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium, color = if (destacado) c.tinta else c.tintaSuave, modifier = Modifier.weight(1f))
-        Text(valor, style = if (destacado) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.bodyMedium, color = c.tinta)
-    }
-}
-
-// --- Documentos -----------------------------------------------------------------------------------------------
-
-/** PDF de la cotización y de cada nota de pedido: ver (con compartir y descargar), regenerar y cambiar número. */
-@Composable
-fun Documentos(q: Cotizacion, admin: Boolean, ocupado: Boolean, vm: CotizadorViewModel, acciones: AccionesCotizar) {
-    val c = Neltume.colores
-    var cambiar by remember { mutableStateOf<Triple<String, cl.puertasneltume.cotizador.nucleo.modelo.Fabrica?, Int>?>(null) }
-    Hoja {
-        Text("Documentos", style = MaterialTheme.typography.headlineSmall, color = c.tinta)
-        Spacer(Modifier.height(8.dp))
-        q.pdf?.let { pdf ->
-            FilaDocumento("Cotización ${q.numero?.let { "N° $it" } ?: ""}", "Para el cliente", { acciones.verDocumento(pdf) },
-                cambiarNumero = if (admin && q.numero != null && (q.estado == EstadoCotizacion.EMITIDA || q.estado == EstadoCotizacion.APROBADA)) ({ cambiar = Triple("cotizacion", null, q.numero!!) }) else null,
-                regenerar = if (admin) ({ vm.regenerarPdf("cotizacion", null) }) else null,
-                ocupado = ocupado,
-            )
-        }
-        ordenarNotas(q.notas).forEach { n ->
-            FilaDocumento(
-                "Nota de pedido ${numeroNota(n.numero, n.fabrica)}",
-                if (n.anulada) "Anulada" else "Para la fábrica · precios de fábrica",
-                { acciones.verDocumento(n.pdf) },
-                cambiarNumero = if (admin && !n.anulada && q.estado == EstadoCotizacion.APROBADA) ({ cambiar = Triple("nota", n.fabrica, n.numero) }) else null,
-                regenerar = if (admin) ({ vm.regenerarPdf("nota", n.fabrica) }) else null,
-                ocupado = ocupado,
-            )
-        }
-    }
-    cambiar?.let { (documento, fabrica, actual) ->
-        DialogoCambiarNumero(documento, fabrica, actual, alCerrar = { cambiar = null }) { numero ->
-            cambiar = null
-            vm.flujo({ Acciones.cambiarNumero(it.id, it.actualizada, documento, numero, fabrica) })
-        }
-    }
-}
-
-@Composable
-private fun FilaDocumento(titulo: String, detalle: String, ver: () -> Unit, cambiarNumero: (() -> Unit)?, regenerar: (() -> Unit)?, ocupado: Boolean) {
-    val c = Neltume.colores
-    var menu by remember { mutableStateOf(false) }
-    Row(
-        Modifier.fillMaxWidth().clip(Radios.lg).clickable(onClick = ver).padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        androidx.compose.foundation.layout.Box(Modifier.width(40.dp).height(48.dp).clip(Radios.sm).background(c.peligroVelo), contentAlignment = Alignment.Center) {
-            Text("PDF", style = MaterialTheme.typography.labelSmall, color = c.peligro)
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(titulo, style = MaterialTheme.typography.titleSmall, color = c.tinta)
-            Text(detalle, style = MaterialTheme.typography.bodySmall, color = c.apagado)
-        }
-        if (cambiarNumero != null || regenerar != null) androidx.compose.foundation.layout.Box {
-            BotonIcono(Iconos.MasOpciones, "Más acciones de $titulo", { menu = true }, habilitado = !ocupado)
-            androidx.compose.material3.DropdownMenu(menu, { menu = false }) {
-                ItemMenu("Ver", Iconos.Ojo) { menu = false; ver() }
-                cambiarNumero?.let { ItemMenu("Cambiar N°", Iconos.Numero) { menu = false; it() } }
-                regenerar?.let { ItemMenu("Regenerar PDF", Iconos.Recargar) { menu = false; it() } }
-            }
-        } else BotonIcono(Iconos.Derecha, "Ver $titulo", ver)
     }
 }
