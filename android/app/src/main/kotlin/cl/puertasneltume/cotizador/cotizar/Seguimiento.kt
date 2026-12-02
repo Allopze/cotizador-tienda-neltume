@@ -423,10 +423,8 @@ private fun NotasInternas(vm: CotizadorViewModel, q: Cotizacion, ocupado: Boolea
     BotonSecundario("Agregar nota", {
         vm.flujo({ Acciones.comentario(it.id, it.actualizada, texto) }) { if (it) texto = "" }
     }, Modifier.padding(top = 6.dp), habilitado = texto.isNotBlank() && !ocupado)
+    // Una línea por nota, como la web; en un teléfono angosto salta de línea sola.
     q.comentariosInternos.forEach { n ->
-        Column(Modifier.padding(top = 10.dp)) {
-            Text("${Fechas.larga(n.fecha)} · ${n.usuario ?: "Equipo"}", style = MaterialTheme.typography.labelSmall, color = c.apagado)
-            Text(n.texto, style = MaterialTheme.typography.bodyMedium, color = c.tinta)
-        }
+        Text("${Fechas.larga(n.fecha)} · ${n.usuario ?: "Equipo"}: ${n.texto}", Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodyMedium, color = c.tinta)
     }
 }

@@ -109,6 +109,19 @@ class CapturasOperacionTest {
 
     @Test fun seguimientoEnProduccion() = seguimiento(aprobada, "operacion-produccion-360")
 
+    /** «Fecha del pago» sobre su botón y cada nota interna en una línea («fecha · usuario: texto»). */
+    @Config(qualifiers = "w360dp-h2400dp-xxhdpi")
+    @Test fun pagosYNotasInternas() = seguimiento(
+        aprobada.copy(
+            comentariosInternos = listOf(
+                cl.puertasneltume.cotizador.nucleo.modelo.ComentarioInterno(
+                    "c1", "2026-11-18T15:00:00.000Z", "El cliente retira el viernes; avisar a bodega antes de las 10.", "Administrador de prueba",
+                ),
+            ),
+        ),
+        "operacion-pagos-notas-360",
+    )
+
     @Config(qualifiers = "w360dp-h1500dp-xxhdpi")
     @Test fun faltaTransportista() = seguimiento(
         aprobada.copy(
