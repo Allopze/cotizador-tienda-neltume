@@ -31,28 +31,13 @@ import cl.puertasneltume.cotizador.nucleo.modelo.ClienteDirectorio
 import cl.puertasneltume.cotizador.nucleo.modelo.ClienteRegistrado
 import cl.puertasneltume.cotizador.nucleo.modelo.ReceptorFacturacion
 import cl.puertasneltume.cotizador.nucleo.reglas.normalizarRut
+import cl.puertasneltume.cotizador.nucleo.reglas.receptorDesdeSugerencia
 import kotlinx.coroutines.delay
 
 // Receptor de la factura en el seguimiento (receptor-facturacion.tsx y clientes/autocompletar-receptor.tsx).
 
 private const val LARGO_CAMPO = 300
 private const val ESPERA_SUGERENCIA_MS = 180L
-
-// Las reglas del receptor viven en el núcleo (nucleo/reglas/Clientes.kt, cubiertas por los vectores de paridad con
-// src/negocio/facturacion.ts). Estos nombres las exponen a Facturacion.kt sin repetirlas.
-
-/** El borrador como se guarda (`receptorAGuardar`). */
-internal fun receptorLimpio(r: ReceptorFacturacion) = cl.puertasneltume.cotizador.nucleo.reglas.receptorAGuardar(r)
-
-internal fun mismosReceptores(a: ReceptorFacturacion?, b: ReceptorFacturacion?) =
-    cl.puertasneltume.cotizador.nucleo.reglas.mismosReceptores(a, b)
-
-internal fun validarReceptor(r: ReceptorFacturacion) = cl.puertasneltume.cotizador.nucleo.reglas.validarReceptor(r)
-
-internal fun combinarReceptorConRegistro(cliente: Cliente?, registro: ClienteRegistrado) =
-    cl.puertasneltume.cotizador.nucleo.reglas.combinarReceptorConRegistro(cliente, registro)
-
-internal fun receptorDesdeSugerencia(c: ClienteDirectorio) = cl.puertasneltume.cotizador.nucleo.reglas.receptorDesdeSugerencia(c)
 
 /**
  * Los campos del receptor, con los rótulos de la web. La razón social y el RUT sugieren clientes frecuentes
