@@ -161,7 +161,7 @@ function DuplicarModelo({
   const [ajuste, setAjuste] = useState('0');
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
-  const porcentaje = Number(ajuste.replace(',', '.').replace('%', '').trim() || '0');
+  const porcentaje = Number(ajuste.replace(',', '.').replace('%', '').replace('\u2212', '-').trim() || '0');
   const ajusteValido = Number.isFinite(porcentaje) && porcentaje >= -50 && porcentaje <= 200;
   const factor = 1 + (ajusteValido ? porcentaje : 0) / 100;
   const elegidas = m.maderas.filter((d) => maderas.includes(d.madera));

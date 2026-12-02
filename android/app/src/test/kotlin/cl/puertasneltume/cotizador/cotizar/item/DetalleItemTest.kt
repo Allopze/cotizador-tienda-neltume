@@ -214,4 +214,18 @@ class DetalleItemTest {
         assertNull(textoTodasPendientes(listOf(1, 4, 6), 4))
         assertNull(textoTodasPendientes(listOf(1), 1))
     }
+
+    @Test fun laTarjetaSeTitulaComoLaWeb() {
+        assertEquals(descripcionItem(borrador, 0), tituloTarjeta(borrador, 0))
+        assertEquals("HUIL-O-3-B", subtituloTarjeta(borrador, 0))
+        assertEquals("Instalación", tituloTarjeta(borrador, 1))
+        assertEquals("Otro cargo · no va a fábrica", subtituloTarjeta(borrador, 1))
+        val especial = borrador.conItem(0) { copy(personalizado = Personalizado("PUERTA"), modelo = "Puerta vidriada", madera = "Roble") }
+        assertEquals("Puerta vidriada", tituloTarjeta(especial, 0))
+        assertEquals("Producto especial · fuera de catálogo · Roble", subtituloTarjeta(especial, 0))
+        val sinNombre = especial.conItem(0) { copy(modelo = null, madera = null) }
+        assertEquals("Producto personalizado", tituloTarjeta(sinNombre, 0))
+        assertEquals("Producto especial · fuera de catálogo", subtituloTarjeta(sinNombre, 0))
+        assertEquals("Pendiente de completar", subtituloTarjeta(pendiente("faltan_datos"), 0))
+    }
 }

@@ -45,7 +45,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import cl.puertasneltume.cotizador.cotizar.item.DialogoQuitarItem
-import cl.puertasneltume.cotizador.cotizar.item.TodasHojaVano
+import cl.puertasneltume.cotizador.cotizar.item.BloqueMedidaSinTipo
+import cl.puertasneltume.cotizador.cotizar.item.subtituloTarjeta
+import cl.puertasneltume.cotizador.cotizar.item.tituloTarjeta
 import cl.puertasneltume.cotizador.diseno.BotonIcono
 import cl.puertasneltume.cotizador.diseno.BotonTexto
 import cl.puertasneltume.cotizador.diseno.Iconos
@@ -67,6 +69,7 @@ import cl.puertasneltume.cotizador.nucleo.reglas.esLibre
 import cl.puertasneltume.cotizador.nucleo.reglas.faltantesItem
 import cl.puertasneltume.cotizador.nucleo.reglas.lineaDe
 import cl.puertasneltume.cotizador.nucleo.reglas.fueraDeRegla
+import cl.puertasneltume.cotizador.nucleo.reglas.indicesMedidaSinTipo
 import cl.puertasneltume.cotizador.nucleo.reglas.medidaPedida
 import cl.puertasneltume.cotizador.nucleo.reglas.nombreFabrica
 import cl.puertasneltume.cotizador.nucleo.reglas.nombreProducto
@@ -187,16 +190,16 @@ fun TarjetaItem(
                         }
                         Text("${v.indice + 1}.", style = MaterialTheme.typography.labelMedium, color = c.apagado)
                         Spacer(Modifier.width(4.dp))
-                        Text(nombreItem(v, q), style = MaterialTheme.typography.titleSmall, color = c.tinta, modifier = Modifier.weight(1f))
+                        // Como la web: un especial o ítem libre se titula con su nombre (`tituloTarjeta`).
+                        Text(tituloTarjeta(q, v.indice), style = MaterialTheme.typography.titleSmall, color = c.tinta, modifier = Modifier.weight(1f))
                     }
                     val medida = v.linea?.let(::medidaPedida)
                         ?: dimensionesEnMilimetros(v.solicitud.ancho, v.solicitud.alto, v.solicitud.tipoMedida)
-                    val codigo = v.linea?.producto?.codigo
-                    Text(
-                        listOfNotNull(codigo, medida).joinToString(" · "),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = c.apagado,
-                    )
+                    Text(subtituloTarjeta(q, v.indice), style = MaterialTheme.typography.bodySmall, color = c.apagado)
+                    if (v.solicitud.personalizado != null) v.solicitud.descripcion?.takeIf { it.isNotEmpty() }?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = c.tintaSuave)
+                    }
+                    medida?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.apagado) }
                 }
                 if (editable) Icon(
                     Iconos.Agarre,
@@ -219,18 +222,14 @@ fun TarjetaItem(
                 }
             }
             if (v.pendiente) Pendiente(q, v, editable, abrirDetalle)
+            val sinTipo = v.indice in indicesMedidaSinTipo(q)
+            if (sinTipo) BloqueMedidaSinTipo(q, v.indice, editable, ocupado, vm)
             v.linea?.let { l -> Importes(l, v, editable || corregible, ocupado, vm) }
             FlowRow(Modifier.padding(top = 6.dp, end = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (v.familia == "PUERTA" && (v.solicitud.ancho != null || v.solicitud.alto != null) && !esLibre(v.solicitud))
+                if (!sinTipo && v.familia == "PUERTA" && (v.solicitud.ancho != null || v.solicitud.alto != null) && !esLibre(v.solicitud))
                     HojaVano(v.solicitud.tipoMedida ?: v.linea?.tipoMedida, editable || corregible && !ocupado) { t ->
                         vm.editar("tipoMedida.${v.indice}", { tipoMedida(v.indice, t) })
                     }
-                if (editable) TodasHojaVano(q, v.indice, ocupado, vm)
-                if (v.solicitud.personalizado != null) Pildora(
-                    if (esLibre(v.solicitud)) "Ítem libre" else "Especial",
-                    c.calidoVelo,
-                    c.calidoTexto,
-                )
                 v.linea?.descuentoItem?.let { Pildora("Descuento ${textoDescuentoItem(it)}", c.verdeVelo, c.verde, icono = Iconos.Porcentaje) }
                 v.solicitud.fabrica?.let { Pildora(nombreFabrica.getValue(it), c.pizarraVelo, c.pizarra, icono = Iconos.Fabrica) }
                 if (v.solicitud.referencias.isNotEmpty()) Box(Modifier.clip(Radios.pildora).clickable(onClick = abrirReferencias)) {
