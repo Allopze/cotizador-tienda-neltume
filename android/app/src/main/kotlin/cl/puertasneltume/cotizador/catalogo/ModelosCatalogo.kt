@@ -139,7 +139,7 @@ internal fun SeccionModelos(s: SeccionCatalogo, volver: () -> Unit) {
     val avisos = LocalAvisos.current
     var duplicando by remember { mutableStateOf<ModeloResumen?>(null) }
     var renombrando by remember { mutableStateOf<ModeloResumen?>(null) }
-    MarcoPantalla(s.titulo, alVolver = volver, subtitulo = "Catálogo") {
+    MarcoPantalla(s.encabezado, alVolver = volver, subtitulo = "Catálogo") {
         ConMargenLateral { lado ->
             val modelos = vm.modelos
             val error = vm.error
@@ -154,8 +154,7 @@ internal fun SeccionModelos(s: SeccionCatalogo, volver: () -> Unit) {
                         Campo(
                             vm.filtro,
                             { vm.filtro = it },
-                            "Buscar modelo",
-                            ayuda = "Por ejemplo, Ranco",
+                            "Buscar modelo, por ejemplo Ranco",
                             icono = Iconos.Buscar,
                             accionIme = ImeAction.Search,
                             mayusculas = KeyboardCapitalization.None,
@@ -304,7 +303,6 @@ private fun HojaDuplicar(m: ModeloResumen, alCerrar: () -> Unit, alCrear: (Strin
                 ajuste,
                 { ajuste = it.take(6) },
                 "Ajuste del costo de fábrica (%)",
-                error = if (!ajusteValido) "El ajuste debe estar entre −50 % y +200 %." else null,
                 ayuda = "0 copia los mismos costos; 10 los sube 10 %; −5 los baja 5 %.",
                 teclado = KeyboardType.Decimal,
                 accionIme = ImeAction.Done,

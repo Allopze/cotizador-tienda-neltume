@@ -70,7 +70,7 @@ import kotlinx.coroutines.launch
 private const val DIAS_PAPELERA = 30
 
 private val PASOS = listOf(
-    "**Escribe el pedido o agrega productos.** En [Cotizar](cotizar), cuenta en el chat lo que pide el cliente: modelo, madera, medidas, cantidad y, si los tienes, sus datos. Por ejemplo: «3 Huilo Huilo en oregón de 80 × 2,10 para Juan Pérez, Temuco». También puedes elegirlos del catálogo con «Agregar producto» (en el teléfono, «+ Producto»). La cotización se arma al lado; en el teléfono, en la pestaña «Cotización».",
+    "**Escribe el pedido o agrega productos.** En [Cotizar](cotizar), cuenta en el chat lo que pide el cliente: modelo, madera, medidas, cantidad y, si los tienes, sus datos. Por ejemplo: «3 Huilo Huilo en oregón de 80 × 2,10 para Juan Pérez, Temuco». También puedes elegirlos del catálogo con «+ Producto», sobre la lista de productos. La cotización se arma en la pestaña «Cotización», junto a «Pedido» (en una tablet, al lado del chat).",
     "**Revisa y completa lo pendiente.** Un producto marcado «Incompleto · no suma al total» necesita un dato, por ejemplo la medida o la madera. Respóndelo en el chat o directamente en el detalle. Si una medida no dice si es de _hoja_ (la puerta misma) o de _vano_ (el hueco del muro donde va instalada), el cotizador te lo pregunta.",
     "**Emite la cotización.** Con todo completo, pulsa «Emitir y generar PDF». Recibe su número (N°) y el PDF para el cliente, que puedes descargar o, en el teléfono, compartir.",
     "**Registra la aprobación cuando el cliente acepta.** Pulsa «Registrar aprobación del cliente». Desde ahí la cotización ya no se edita y aparece el «Seguimiento del pedido». Si el cliente ya sabe si quiere **Boleta** o **Factura**, puedes elegirlo ahí (con los datos a quien facturar) o dejarlo en «Aún no sabe» para completarlo después.",
@@ -108,10 +108,10 @@ private val ESTADOS = listOf(
 
 private val LINEAS = listOf(
     "**Varias puertas iguales en líneas separadas:** agrégalas una por una, o pídeselo al asistente («4 Ranco pino oregón: 0,85, 1,00, 0,85 y 1,00, todas de 2,20»). Cada línea es independiente: cambiar una no toca las otras.",
-    "**Una copia para modificar:** el botón de copiar en la fila de un producto la duplica justo debajo, con su precio, descuento, observaciones y fotos, y abre la copia para que cambies lo que la hace distinta. Al asistente: «duplica la Ranco y que la copia sea vidriada».",
-    "**Una puerta con algo que el catálogo no tiene** (vidrio, otro espesor): en «Editar detalles», «Convertir en producto especial». Conserva el precio de partida y después puedes cambiar el nombre, la descripción o el precio sin que la línea quede pendiente.",
-    "**Algo que no está en el catálogo:** «Agregar producto» → «Crear producto especial». Queda solo en esta cotización; el catálogo no cambia. Si lo fabrica Neltume, elige su tipo de producto y va a la nota de pedido. Si es otro cargo (instalación, flete local), elige «Otro cargo»: no va a fábrica.",
-    "**Varios productos seguidos a mano:** en «Agregar producto», «Agregar y seguir» te deja en la búsqueda para elegir el siguiente sin cerrar la ventana.",
+    "**Una copia para modificar:** en el menú «⋮» de un producto, «Duplicar línea» la copia justo debajo, con su precio, descuento, observaciones y fotos; abre la copia con «Editar detalles» para cambiar lo que la hace distinta. Al asistente: «duplica la Ranco y que la copia sea vidriada».",
+    "**Una puerta con algo que el catálogo no tiene** (vidrio, otro espesor): en el menú «⋮» del producto, «Editar detalles» → «Convertir en producto especial». Conserva el precio de partida y después puedes cambiar el nombre, la descripción o el precio sin que la línea quede pendiente.",
+    "**Algo que no está en el catálogo:** «+ Producto» → «Crear producto especial». Queda solo en esta cotización; el catálogo no cambia. Si lo fabrica Neltume, elige su tipo de producto y va a la nota de pedido. Si es otro cargo (instalación, flete local), elige «Otro cargo»: no va a fábrica.",
+    "**Varios productos seguidos a mano:** en «+ Producto», «Agregar y seguir» te deja en la búsqueda para elegir el siguiente sin cerrar la hoja.",
 )
 
 private val CATALOGO = listOf(
@@ -136,7 +136,7 @@ private val PALABRAS = listOf(
 )
 
 private val DESHACER = listOf(
-    "**Un cambio en la cotización:** «Deshacer» en el detalle de la cotización (o Ctrl/⌘ + Z) revierte los últimos cambios mientras sigas en esa cotización: productos, datos del cliente, descuento, flete, ganancia y observaciones. El despacho se corrige escribiéndolo de nuevo.",
+    "**Un cambio en la cotización:** el botón «Deshacer» (la flecha junto a «Productos», en la pestaña «Cotización») revierte los últimos cambios mientras sigas en esa cotización: productos, datos del cliente, descuento, flete, ganancia y observaciones. El despacho se corrige escribiéndolo de nuevo.",
     "**Un borrador eliminado:** en [Historial](historial), filtro «Papelera», pulsa «Restaurar». Los borradores eliminados se guardan $DIAS_PAPELERA días en la papelera; después se borran para siempre y ya no se pueden restaurar.",
     "**Una aprobación registrada por error:** «Deshacer aprobación» en el seguimiento, mientras no haya pagos, nota de pedido ni factura.",
     "**Un paso de la operación marcado por error:** «Volver al paso anterior», bajo «Siguiente acción». Te pide anotar el motivo. En fábrica deshace el último inicio o término registrado, en la fábrica donde se marcó.",

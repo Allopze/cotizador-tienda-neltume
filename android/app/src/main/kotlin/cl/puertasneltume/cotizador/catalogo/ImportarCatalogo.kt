@@ -356,7 +356,7 @@ internal fun SeccionImportar(s: SeccionCatalogo, volver: () -> Unit) {
     val elegir = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.elegir(uri) }
     var confirmarImportar by rememberSaveable { mutableStateOf(false) }
     var confirmarVolver by rememberSaveable { mutableStateOf(false) }
-    MarcoPantalla(s.titulo, alVolver = volver, subtitulo = "Catálogo") {
+    MarcoPantalla(s.encabezado, alVolver = volver, subtitulo = "Catálogo") {
         ConMargenLateral { lado ->
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = lado).padding(top = 8.dp, bottom = 32.dp),

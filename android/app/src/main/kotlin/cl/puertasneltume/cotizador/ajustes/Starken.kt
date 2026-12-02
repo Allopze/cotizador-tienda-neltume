@@ -375,7 +375,7 @@ private fun HojaCiudades(opciones: List<CiudadStarken>, actual: String, alCerrar
             Spacer(Modifier.height(10.dp))
             Campo(busqueda, { busqueda = it }, "Buscar ciudad o comuna", icono = Iconos.Buscar, accionIme = ImeAction.Search)
             LazyColumn(Modifier.weight(1f).navigationBarsPadding(), contentPadding = PaddingValues(vertical = 8.dp)) {
-                if (criterio.isEmpty()) item(key = "ninguna") { OpcionCiudad("Sin ciudad de origen", null, actual.isEmpty()) { elegir("") } }
+                if (criterio.isEmpty()) item(key = "ninguna") { OpcionCiudad("Seleccionar ciudad de origen", null, actual.isEmpty()) { elegir("") } }
                 if (filtradas.isEmpty()) item { Nota("No hay ciudades que coincidan con la búsqueda.", Modifier.padding(vertical = 16.dp)) }
                 items(filtradas, key = { it.codigoCiudad }) { ciudad ->
                     OpcionCiudad(

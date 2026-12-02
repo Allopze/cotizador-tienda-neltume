@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import cl.puertasneltume.cotizador.comun.LocalContenedor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -288,12 +289,7 @@ private fun RielLateral(navegador: Navegador) {
             .padding(vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Image(
-            painterResource(R.drawable.logo_neltume),
-            contentDescription = "Neltume",
-            colorFilter = ColorFilter.tint(c.bosqueTinta.copy(alpha = 0.92f)),
-            modifier = Modifier.size(36.dp, 41.dp),
-        )
+        LogoEmpresa()
         Spacer(Modifier.height(28.dp))
         Seccion.entries.forEach { s ->
             val activa = navegador.seccion == s
@@ -323,3 +319,30 @@ private fun RielLateral(navegador: Navegador) {
     }
 }
 
+/**
+ * El logo configurado en Ajustes (`GET /api/logo`, con la sesión, como el encabezado web) sobre una placa clara; mientras
+ * carga o si no llega, el de Neltume.
+ */
+@Composable
+private fun LogoEmpresa() {
+    val c = Neltume.colores
+    val url = LocalContenedor.current.api.http.ruta("api/logo").toString()
+    var fallo by remember { mutableStateOf(false) }
+    val respaldo = @Composable {
+        Image(
+            painterResource(R.drawable.logo_neltume),
+            contentDescription = "Neltume",
+            colorFilter = ColorFilter.tint(c.bosqueTinta.copy(alpha = 0.92f)),
+            modifier = Modifier.size(36.dp, 41.dp),
+        )
+    }
+    if (fallo) return respaldo()
+    Box(Modifier.size(76.dp, 44.dp).clip(Radios.lg).background(Color.White).padding(4.dp), contentAlignment = Alignment.Center) {
+        coil3.compose.AsyncImage(
+            model = url,
+            contentDescription = "Neltume",
+            modifier = Modifier.fillMaxSize(),
+            onError = { fallo = true },
+        )
+    }
+}

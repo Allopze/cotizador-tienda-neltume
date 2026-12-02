@@ -404,7 +404,7 @@ internal fun medidasAlta(c: Map<CampoAlta, String>): MedidasAlta {
 internal fun SeccionAlta(s: SeccionCatalogo, volver: () -> Unit) {
     val vm = vm { AltaViewModel(it) }
     val alVolver = GuardiaSalida(vm.sucio, volver)
-    MarcoPantalla(s.titulo, alVolver = alVolver, subtitulo = "Catálogo") {
+    MarcoPantalla(s.encabezado, alVolver = alVolver, subtitulo = "Catálogo") {
         ConMargenLateral { lado ->
             val guardado = vm.guardado
             if (guardado != null) ProductoAgregado(guardado, vm, Modifier.padding(horizontal = lado))
@@ -568,7 +568,7 @@ private fun FormularioAlta(vm: AltaViewModel, lado: androidx.compose.ui.unit.Dp)
                     campo(CampoAlta.ANCHO_MAX, "Ancho máximo", ayuda = "Si es una sola medida, repite el mínimo.", numero = true)
                     campo(CampoAlta.LARGO, "Alto", ayuda = "En metros (2,10), centímetros (210 cm) o milímetros (2100 mm).", numero = true)
                 } else {
-                    campo(CampoAlta.MEDIDA, "Medida o escuadría", ayuda = "Escuadría: grosor por ancho de la pieza. Ej.: 2x4", mayusculas = KeyboardCapitalization.None)
+                    campo(CampoAlta.MEDIDA, "Medida o escuadría", ayuda = "Escuadría: grosor por ancho de la pieza.", mayusculas = KeyboardCapitalization.None)
                     campo(CampoAlta.LARGO, "Largo", ayuda = "En metros (3,60), centímetros (360 cm) o milímetros (3600 mm).", numero = true)
                 }
                 campo(
