@@ -1,6 +1,6 @@
 {
  "cotizacion": {
-  "id": "26bfb750-42c0-4978-afba-4560a16f462c",
+  "id": "8bf67b89-4feb-4168-83dd-e544f1521745",
   "numero": 323,
   "estado": "aprobada",
   "cliente": {
@@ -14,7 +14,7 @@
   },
   "solicitudes": [
    {
-    "id": "3728a943-b9db-4c5f-89ef-78abf816d680",
+    "id": "ad35e2ef-a6f9-4406-8d7b-d4cb399af770",
     "modelo": "Huilo Huilo",
     "madera": "PINO OREGON",
     "ancho": 0.8,
@@ -31,7 +31,7 @@
     "fabrica": "panguipulli"
    },
    {
-    "id": "576a4cb1-a45a-4def-b0fc-56087b447cd9",
+    "id": "02e295e1-c2fa-4d50-a2b5-786e1e380044",
     "modelo": "Instalación",
     "madera": null,
     "ancho": null,
@@ -138,10 +138,10 @@
     "texto": "Nota de pedido N° 577 · Panguipulli generada después de registrar el anticipo."
    }
   ],
-  "creada": "2026-11-17T20:09:52.799Z",
-  "actualizada": "2026-11-17T20:09:53.741Z",
+  "creada": "2026-12-02T20:46:30.206Z",
+  "actualizada": "2026-12-02T20:46:31.118Z",
   "pdf": "cotizacion-323.pdf",
-  "vence": "2026-12-01",
+  "vence": "2026-12-17",
   "descuento": 0,
   "descuentoManual": false,
   "flete": 25000,
@@ -154,7 +154,10 @@
    "transporte": "Starken",
    "entregaComprometida": null,
    "destino": null,
-   "valor": 25000
+   "valor": 25000,
+   "fechaProgramada": "2026-12-03",
+   "guia": "G-1001",
+   "seguimiento": "ST-55"
   },
   "reglas": {
    "ajuste": 0.25,
@@ -183,13 +186,13 @@
   "fechaAnulacion": null,
   "motivoAnulacion": null,
   "reemplazadaPor": null,
-  "versionCatalogo": "7e1f4dc81db845037fddcb2e514b74cabfcf960fd9ca28c4822a0739f8413bae:2026-11-17T20:09:46.488Z",
+  "versionCatalogo": "7e1f4dc81db845037fddcb2e514b74cabfcf960fd9ca28c4822a0739f8413bae:2026-12-02T20:46:18.890Z",
   "notas": [
    {
     "numero": 577,
     "fabrica": "panguipulli",
     "pdf": "nota-pedido-panguipulli-577.pdf",
-    "fecha": "2026-11-17T20:09:53.515Z",
+    "fecha": "2026-12-02T20:46:30.841Z",
     "montos": {
      "lineas": [
       {
@@ -239,7 +242,7 @@
     },
     "observaciones": null,
     "anulada": false,
-    "inicioProduccion": "2026-11-17T20:09:53.731Z",
+    "inicioProduccion": "2026-12-02T20:46:31.087Z",
     "terminoProduccion": null
    }
   ],
@@ -247,9 +250,9 @@
   "estadoOperativo": "en_produccion",
   "pagos": [
    {
-    "cotizacion_id": "26bfb750-42c0-4978-afba-4560a16f462c",
-    "id": "7d9917b9-4239-497b-b576-f21a244b1722",
-    "fecha": "2026-11-17T12:00:00.000Z",
+    "cotizacion_id": "8bf67b89-4feb-4168-83dd-e544f1521745",
+    "id": "a2ee683f-be96-40ef-8292-dc2c6b7b7821",
+    "fecha": "2026-12-02T12:00:00.000Z",
     "monto": 576307,
     "observacion": "Anticipo",
     "usuario": "Administrador de prueba"
@@ -257,9 +260,9 @@
   ],
   "comentariosInternos": [
    {
-    "cotizacion_id": "26bfb750-42c0-4978-afba-4560a16f462c",
-    "id": "dec7b0a1-8c66-4118-a838-06fc0eec9900",
-    "fecha": "2026-11-17T20:09:53.741Z",
+    "cotizacion_id": "8bf67b89-4feb-4168-83dd-e544f1521745",
+    "id": "f27a5604-120e-46b4-8d3a-89480d1beffe",
+    "fecha": "2026-12-02T20:46:31.096Z",
     "texto": "Llamar el lunes",
     "usuario": "Administrador de prueba"
    }
@@ -272,69 +275,75 @@
    "identificadorExterno": null,
    "fecha": null
   },
-  "fechaEmision": "2026-11-17T20:09:53.084Z",
-  "fechaAprobacion": "2026-11-17T20:09:53.386Z"
+  "fechaEmision": "2026-12-02T20:46:30.450Z",
+  "fechaAprobacion": "2026-12-02T20:46:30.671Z"
  },
  "eventos": [
   {
-   "fecha": "2026-11-17T20:09:52.863Z",
+   "fecha": "2026-12-02T20:46:30.265Z",
    "usuario": "Administrador de prueba",
    "tipo": "creada",
    "detalle": "Agregado: 3 × Huilo Huilo PINO OREGON 0,80 × 2,10 · Datos del cliente: nombre, comuna"
   },
   {
-   "fecha": "2026-11-17T20:09:52.906Z",
+   "fecha": "2026-12-02T20:46:30.305Z",
    "usuario": "Administrador de prueba",
    "tipo": "modificada",
    "detalle": "Modificado: 3 × Huilo Huilo PINO OREGON 0,80 × 2,10 · Flete $0 → $25.000"
   },
   {
-   "fecha": "2026-11-17T20:09:52.928Z",
+   "fecha": "2026-12-02T20:46:30.325Z",
    "usuario": "Administrador de prueba",
    "tipo": "modificada",
    "detalle": "Agregado: 1 × Instalación"
   },
   {
-   "fecha": "2026-11-17T20:09:53.364Z",
+   "fecha": "2026-12-02T20:46:30.645Z",
    "usuario": "Administrador de prueba",
    "tipo": "emitida",
    "detalle": "N° 323"
   },
   {
-   "fecha": "2026-11-17T20:09:53.386Z",
+   "fecha": "2026-12-02T20:46:30.671Z",
    "usuario": "Administrador de prueba",
    "tipo": "aprobada",
    "detalle": "Aprobada por cliente · N° 323"
   },
   {
-   "fecha": "2026-11-17T20:09:53.386Z",
+   "fecha": "2026-12-02T20:46:30.671Z",
    "usuario": "Administrador de prueba",
    "tipo": "facturacion_actualizada",
    "detalle": "Datos de facturación: Sin definir → Boleta"
   },
   {
-   "fecha": "2026-11-17T20:09:53.396Z",
+   "fecha": "2026-12-02T20:46:30.684Z",
    "usuario": "Administrador de prueba",
    "tipo": "pago_registrado",
-   "detalle": "$576.307 · 2026-11-17 · Anticipo"
+   "detalle": "$576.307 · 2026-12-02 · Anticipo"
   },
   {
-   "fecha": "2026-11-17T20:09:53.718Z",
+   "fecha": "2026-12-02T20:46:31.073Z",
    "usuario": "Administrador de prueba",
    "tipo": "nota_generada",
    "detalle": "Nota de pedido N° 577 · Panguipulli · precio fábrica"
   },
   {
-   "fecha": "2026-11-17T20:09:53.731Z",
+   "fecha": "2026-12-02T20:46:31.087Z",
    "usuario": "Administrador de prueba",
    "tipo": "produccion",
    "detalle": "Nota de pedido generada → En producción"
   },
   {
-   "fecha": "2026-11-17T20:09:53.741Z",
+   "fecha": "2026-12-02T20:46:31.096Z",
    "usuario": "Administrador de prueba",
    "tipo": "comentario",
    "detalle": "Llamar el lunes"
+  },
+  {
+   "fecha": "2026-12-02T20:46:31.118Z",
+   "usuario": "Administrador de prueba",
+   "tipo": "logistica_despacho",
+   "detalle": "Fecha programada: — → 03-12-2026 · Guía: — → G-1001 · Seguimiento: — → ST-55"
   }
  ],
  "asistenteConfigurado": true

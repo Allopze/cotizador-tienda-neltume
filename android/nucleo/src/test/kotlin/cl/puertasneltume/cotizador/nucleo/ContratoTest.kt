@@ -6,11 +6,13 @@ import cl.puertasneltume.cotizador.nucleo.modelo.ClienteDirectorio
 import cl.puertasneltume.cotizador.nucleo.modelo.Detalle
 import cl.puertasneltume.cotizador.nucleo.modelo.EstadoCotizacion
 import cl.puertasneltume.cotizador.nucleo.modelo.EstadoOperativo
+import cl.puertasneltume.cotizador.nucleo.modelo.EstadoPasoDespacho
 import cl.puertasneltume.cotizador.nucleo.modelo.Fabrica
 import cl.puertasneltume.cotizador.nucleo.modelo.Listado
 import cl.puertasneltume.cotizador.nucleo.modelo.Numeracion
 import cl.puertasneltume.cotizador.nucleo.modelo.Papelera
 import cl.puertasneltume.cotizador.nucleo.modelo.RespuestaConsulta
+import cl.puertasneltume.cotizador.nucleo.modelo.RespuestaDespachos
 import cl.puertasneltume.cotizador.nucleo.modelo.Resultado
 import cl.puertasneltume.cotizador.nucleo.modelo.SesionActual
 import cl.puertasneltume.cotizador.nucleo.modelo.Sesiones
@@ -94,6 +96,26 @@ class ContratoTest {
         assertTrue(leer("clientes-directorio", DirectorioClientes.serializer()).clientes.isNotEmpty())
         assertTrue(leer("sesion", SesionActual.serializer()).user?.email == "admin@neltume.test")
         assertTrue(leer("sesiones", Sesiones.serializer()).sesiones.any { it.actual })
+    }
+
+    /** Despachos: el listado, con filtros y una sola fila, y la logística guardada en la cotización. */
+    @Test
+    fun despachosSeLeenConLosModelosDeLaApp() {
+        val listado = leer("despachos", RespuestaDespachos.serializer())
+        assertTrue(listado.filas.isNotEmpty())
+        assertEquals(listado.total, listado.conteos.values.sum())
+        val fila = listado.filas.first()
+        assertEquals(5, fila.etapa.pasos.size)
+        assertEquals(EstadoPasoDespacho.ACTUAL, fila.etapa.pasos[fila.etapa.actual])
+        assertTrue(fila.etapa.linea.startsWith("${fila.etapa.etiqueta} · "))
+        assertTrue(fila.notas.isNotEmpty() && fila.notas.all { it.pdf.isNotEmpty() })
+        assertEquals("G-1001", fila.despacho.guia)
+        assertEquals("ST-55", fila.despacho.seguimiento)
+        assertTrue(fila.despacho.fechaProgramada?.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) == true)
+        leer("despachos-filtros", RespuestaDespachos.serializer())
+        assertEquals(fila.id, leer("despachos-fila", RespuestaDespachos.serializer()).filas.single().id)
+        val logistica = leer("resultado-logistica", Resultado.serializer()).cotizacion
+        assertEquals("G-1001", logistica.despacho?.guia)
     }
 
     @Test

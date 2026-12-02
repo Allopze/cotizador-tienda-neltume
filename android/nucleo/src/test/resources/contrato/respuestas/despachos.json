@@ -1,0 +1,81 @@
+{
+ "filas": [
+  {
+   "id": "8bf67b89-4feb-4168-83dd-e544f1521745",
+   "numero": 323,
+   "actualizada": "2026-12-02T20:46:31.118Z",
+   "cliente": {
+    "nombre": "Juan Pérez",
+    "rut": null,
+    "telefono": null
+   },
+   "notas": [
+    {
+     "numero": 577,
+     "fabrica": "panguipulli",
+     "pdf": "nota-pedido-panguipulli-577.pdf",
+     "fecha": "2026-12-02T20:46:30.841Z",
+     "etapa": "en_produccion",
+     "inicioProduccion": "2026-12-02T20:46:31.087Z",
+     "terminoProduccion": null
+    }
+   ],
+   "despacho": {
+    "direccion": "Calle 1",
+    "transporte": "Starken",
+    "entregaComprometida": null,
+    "destino": null,
+    "valor": 25000,
+    "fechaProgramada": "2026-12-03",
+    "guia": "G-1001",
+    "seguimiento": "ST-55",
+    "fechaSalida": null
+   },
+   "facturacion": {
+    "estado": "pendiente",
+    "documento": "boleta",
+    "receptor": null,
+    "tipo": null,
+    "identificadorExterno": null
+   },
+   "montos": {
+    "total": 1152614,
+    "pagado": 576307,
+    "saldo": 576307
+   },
+   "estadoOperativo": "en_produccion",
+   "aprobada": "2026-12-02T20:46:30.671Z",
+   "completada": null,
+   "etapa": {
+    "pasos": [
+     "hecho",
+     "actual",
+     "pendiente",
+     "pendiente",
+     "pendiente"
+    ],
+    "actual": 1,
+    "clave": "produccion",
+    "etiqueta": "Producción",
+    "falta": "En producción en Panguipulli desde el 02-12.",
+    "indicadores": [],
+    "accion": {
+     "paso": "produccion_terminada",
+     "fabrica": "panguipulli",
+     "etiqueta": "Marcar producción terminada en Panguipulli",
+     "titulo": "¿Producción terminada en Panguipulli?",
+     "confirmacion": "Queda registrado que fábrica terminó el pedido; faltan $576.307 para poder despacharlo."
+    }
+   }
+  }
+ ],
+ "total": 1,
+ "pagina": 1,
+ "porPagina": 50,
+ "conteos": {
+  "produccion": 1,
+  "lista": 0,
+  "despachada": 0,
+  "completada": 0
+ }
+}

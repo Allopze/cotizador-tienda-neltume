@@ -1,6 +1,6 @@
 {
  "cotizacion": {
-  "id": "26bfb750-42c0-4978-afba-4560a16f462c",
+  "id": "8bf67b89-4feb-4168-83dd-e544f1521745",
   "numero": null,
   "estado": "borrador",
   "cliente": {
@@ -14,7 +14,7 @@
   },
   "solicitudes": [
    {
-    "id": "3728a943-b9db-4c5f-89ef-78abf816d680",
+    "id": "ad35e2ef-a6f9-4406-8d7b-d4cb399af770",
     "modelo": "Huilo Huilo",
     "madera": "PINO OREGON",
     "ancho": 0.8,
@@ -44,7 +44,7 @@
     "personalizado": {
      "familia": "OTRO"
     },
-    "id": "576a4cb1-a45a-4def-b0fc-56087b447cd9"
+    "id": "02e295e1-c2fa-4d50-a2b5-786e1e380044"
    }
   ],
   "montos": {
@@ -132,8 +132,8 @@
     "texto": "Agregué 1 producto y actualicé los datos del cliente. Revisa el detalle y genera el PDF cuando esté listo."
    }
   ],
-  "creada": "2026-11-17T20:09:52.799Z",
-  "actualizada": "2026-11-17T20:09:52.923Z",
+  "creada": "2026-12-02T20:46:30.206Z",
+  "actualizada": "2026-12-02T20:46:30.320Z",
   "pdf": null,
   "vence": null,
   "descuento": 0,
