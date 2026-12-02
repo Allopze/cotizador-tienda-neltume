@@ -31,6 +31,7 @@ import cl.puertasneltume.cotizador.diseno.Campo
 import cl.puertasneltume.cotizador.diseno.CampoPesos
 import cl.puertasneltume.cotizador.diseno.Iconos
 import cl.puertasneltume.cotizador.diseno.Neltume
+import cl.puertasneltume.cotizador.diseno.Rotulo
 import cl.puertasneltume.cotizador.nucleo.api.Acciones
 import cl.puertasneltume.cotizador.nucleo.modelo.Cotizacion
 import cl.puertasneltume.cotizador.nucleo.modelo.Pago
@@ -73,9 +74,12 @@ internal fun PagosOperacion(
             habilitado = !ocupado,
             foco = foco,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            BotonSecundario("Fecha: ${Fechas.chilena(fecha)}", { calendario = true }, Modifier.weight(1f), icono = Iconos.Calendario, habilitado = !ocupado)
-            BotonTexto("Saldo completo", { monto = saldo.toString() }, habilitado = !ocupado)
+        Column {
+            Rotulo("Fecha del pago")
+            Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                BotonSecundario(Fechas.chilena(fecha), { calendario = true }, Modifier.weight(1f), icono = Iconos.Calendario, habilitado = !ocupado)
+                BotonTexto("Saldo completo", { monto = saldo.toString() }, habilitado = !ocupado)
+            }
         }
         Campo(observacion, { observacion = it }, "Observación", ayuda = "Transferencia, anticipo…", largoMaximo = 500, habilitado = !ocupado)
         BotonPrincipal("Registrar pago", {
