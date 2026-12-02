@@ -60,6 +60,10 @@ test('operación: pagos tras la aprobación, anular un pago, despacho con transp
   await expect(errorPago).toHaveText(`Máximo ${pesos(monto)}.`);
   await expect(montoRecibido).toHaveAttribute('aria-invalid', 'true');
   await expect(montoRecibido).toHaveAccessibleDescription(`Máximo ${pesos(monto)}.`);
+  // «Saldo completo» (como en la app) escribe lo pendiente y quita el aviso.
+  await flujo.getByRole('button', { name: 'Saldo completo' }).click();
+  await expect(montoRecibido).toHaveValue(monto.toLocaleString('es-CL'));
+  await expect(errorPago).toHaveCount(0);
   await montoRecibido.fill(String(anticipo));
   await expect(errorPago).toHaveCount(0);
   // Una fecha a medio escribir no se envía: con el campo vacío el servidor registraría el pago con la de hoy.
@@ -127,7 +131,9 @@ test('operación: pagos tras la aprobación, anular un pago, despacho con transp
   await dialogoPago.getByRole('button', { name: 'Cancelar' }).click();
   await expect(dialogoPago).toHaveCount(0);
   await expect(flujo.getByRole('button', { name: 'Iniciar producción' })).toBeEnabled();
-  await flujo.getByLabel(/^Monto recibido/).fill(String(monto - anticipo));
+  // El saldo se registra con «Saldo completo»: el monto es exactamente lo que falta.
+  await flujo.getByRole('button', { name: 'Saldo completo' }).click();
+  await expect(flujo.getByLabel(/^Monto recibido/)).toHaveValue((monto - anticipo).toLocaleString('es-CL'));
   await flujo.getByRole('button', { name: 'Registrar pago' }).click();
   await expect(estados).toContainText('Comercial: Vendida');
   await flujo.getByRole('button', { name: 'Iniciar producción' }).click();
