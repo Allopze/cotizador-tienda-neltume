@@ -102,7 +102,7 @@ enum class Seccion(val titulo: String, val raiz: Ruta) {
         get() = when (this) {
             COTIZAR -> Iconos.Cotizar
             HISTORIAL -> Iconos.Historial
-            DESPACHOS -> Iconos.Camion
+            DESPACHOS -> Iconos.Despachos
             CATALOGO -> Iconos.Puerta
             AJUSTES -> Iconos.Ajustes
         }

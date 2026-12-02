@@ -110,7 +110,7 @@ fun ContenidoDespachos(e: EstadoDespachos, vm: DespachosViewModel, transportista
                     Iconos.Filtro, "Ningún pedido coincide con los filtros.", "",
                     accion = { BotonTexto("Limpiar filtros", vm::limpiar) },
                 )
-                e.filas.isEmpty() -> EstadoVacio(Iconos.Camion, "No hay pedidos por despachar.", "Los pedidos aparecen aquí cuando se genera su nota de pedido.")
+                e.filas.isEmpty() -> EstadoVacio(Iconos.Despachos, "No hay pedidos por despachar.", "Los pedidos aparecen aquí cuando se genera su nota de pedido.")
                 else -> LazyColumn(
                     Modifier.fillMaxSize(),
                     state = lista,

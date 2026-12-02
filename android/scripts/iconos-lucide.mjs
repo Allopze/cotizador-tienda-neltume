@@ -28,6 +28,7 @@ const ICONOS = {
   Telefono2: 'smartphone', Duplicar: 'copy-plus', Notas: 'notebook-pen', Enlace: 'link', Billetera: 'wallet',
   Moneda: 'circle-dollar-sign', Lista: 'list', Cuadricula: 'layout-grid', Mano: 'hand', Gorro: 'hard-hat',
   Etiqueta: 'tag', Capas: 'layers', Escudo: 'shield-check', Wifi: 'wifi-off', Pausa: 'pause', Reproducir: 'play',
+  Despachos: 'package-check',
 };
 
 const num = (s) => Number(s ?? 0);
