@@ -139,7 +139,7 @@ fun PanelCotizacion(vm: CotizadorViewModel, e: EstadoCotizador, admin: Boolean, 
                 }
             }
             if (q.numero != null && (q.estado == EstadoCotizacion.APROBADA || q.estado == EstadoCotizacion.EMITIDA))
-                item(key = "seguimiento") { SeccionSeguimiento(vm, q, e.ocupado) }
+                item(key = "seguimiento") { SeccionSeguimiento(vm, q, e.ocupado, irADespacho = { panel.pedirDespacho() }) }
             item(key = "productos") {
                 CabeceraProductos(
                     q, editable, ocultarCostos, e,
