@@ -66,12 +66,16 @@ class ParidadAppWebTest {
 
     private fun sinAvisos() = compose.waitUntil(20_000) { compose.onAllNodesWithText("Ver PDF").fetchSemanticsNodes().isEmpty() }
 
-    private fun tocar(texto: String) = compose.onAllNodes(hasText(texto) and hasClickAction() and isEnabled()).onFirst().performScrollTo().performClick()
+    private fun tocar(texto: String) {
+        val nodo = compose.onAllNodes(hasText(texto) and hasClickAction() and isEnabled()).onFirst()
+        runCatching { nodo.performScrollTo() } // solo si está dentro de una lista o columna desplazable
+        nodo.performClick()
+    }
 
     /** Escribe en el campo con ese rótulo, reemplazando lo que tenía. */
     private fun escribir(rotulo: String, texto: String) {
         val campo = compose.onAllNodes(hasText(rotulo) and hasSetTextAction()).onFirst()
-        campo.performScrollTo()
+        runCatching { campo.performScrollTo() }
         campo.performTextClearance()
         if (texto.isNotEmpty()) campo.performTextInput(texto)
     }
@@ -87,31 +91,33 @@ class ParidadAppWebTest {
     private fun listado(): List<ResumenCotizacion> = runBlocking { api.listado(FiltrosHistorial(), porPagina = 100).cotizaciones }
 
     @Test fun nombreFleteYRevisionDeUnaEmitida() {
-        // Ingresar (si la sesión de otra prueba sigue viva, ya se está adentro).
+        // Ingresar (si la sesión de otra prueba sigue viva, ya se está adentro, quizá con una cotización abierta).
+        val adentro = hasContentDescription("Nueva cotización")
         compose.waitUntil(30_000) {
             compose.onAllNodesWithText("Ingresar").fetchSemanticsNodes().isNotEmpty() ||
-                compose.onAllNodesWithText("Cuéntame el pedido").fetchSemanticsNodes().isNotEmpty()
+                compose.onAllNodes(adentro).fetchSemanticsNodes().isNotEmpty()
         }
-        if (compose.onAllNodesWithText("Ingresar").fetchSemanticsNodes().isNotEmpty()) {
+        if (compose.onAllNodes(adentro).fetchSemanticsNodes().isEmpty()) {
             compose.onNodeWithText("Correo electrónico").performTextInput("admin@neltume.test")
             compose.onNodeWithText("Contraseña").performTextInput("clave-e2e-segura-2026")
             compose.onNodeWithText("Contraseña").performImeAction()
         }
-        esperar("Cuéntame el pedido")
+        esperarNodo(adentro, "Nueva cotización")
         // Empezar de cero aunque otra prueba haya dejado una cotización abierta.
-        compose.onAllNodes(hasContentDescription("Nueva cotización") and isEnabled()).fetchSemanticsNodes().firstOrNull()?.let {
-            compose.onAllNodes(hasContentDescription("Nueva cotización")).onFirst().performClick()
-        }
+        if (compose.onAllNodes(adentro and isEnabled()).fetchSemanticsNodes().isNotEmpty())
+            compose.onAllNodes(adentro).onFirst().performClick()
+        esperar("Cuéntame el pedido")
 
         // 1. Crear un borrador agregando una puerta del catálogo, sin el asistente.
         tocar("Cotización")
         esperar("Agregar producto del catálogo")
         tocar("Agregar producto del catálogo")
+        esperarNodo(hasText("Busca por modelo, madera, medida o código") and hasSetTextAction(), "buscador del catálogo")
         escribir("Busca por modelo, madera, medida o código", "HUIL-O-3-B")
         esperar("HUIL-O-3-B ·")
         compose.onAllNodes(hasText("HUIL-O-3-B ·", substring = true)).onFirst().performClick()
         esperar("Agregar al pedido")
-        compose.onNode(hasContentDescription("Medida de Hoja", substring = true)).performScrollTo().performClick()
+        compose.onNode(hasContentDescription("Medida de Hoja", substring = true)).also { n -> runCatching { n.performScrollTo() } }.performClick()
         tocar("Agregar al pedido")
         esperar("Editar detalles", 30_000)
         val borrador = listado().first { it.estado == EstadoCotizacion.BORRADOR }
