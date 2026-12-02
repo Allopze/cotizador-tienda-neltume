@@ -114,6 +114,8 @@ fun PantallaHistorial() {
     Column(Modifier.fillMaxSize().background(c.papel)) {
         Column(Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 16.dp, vertical = 8.dp)) {
             TituloPantalla("Historial", subtitulo = if (e.cargando) null else plural(e.total, if (e.filtros.activos) "resultado" else "registro")) {
+                // Directorio de clientes, como el botón «Clientes» de historial.tsx (ya no está en la barra).
+                BotonTexto("Clientes", { navegador.empujar(Ruta.Clientes) }, icono = Iconos.Clientes)
                 BotonIcono(Iconos.Descargar, if (e.exportandoParte == 0) "Exportando…" else "Exportar CSV", { exportar() }, habilitado = !e.exportando && !e.cargando && e.total > 0)
             }
             Spacer(Modifier.height(12.dp))

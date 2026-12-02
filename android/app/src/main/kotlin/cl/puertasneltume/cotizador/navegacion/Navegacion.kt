@@ -77,7 +77,9 @@ sealed interface Ruta : NavKey {
     @Serializable data object Cotizar : Ruta
     @Serializable data object Historial : Ruta
     @Serializable data object Papelera : Ruta
+    /** Directorio de clientes: ya no está en la barra, se abre desde Historial y desde el cliente de la cotización. */
     @Serializable data object Clientes : Ruta
+    @Serializable data object Despachos : Ruta
     @Serializable data object Catalogo : Ruta
     @Serializable data class CatalogoSeccion(val seccion: String) : Ruta
     @Serializable data object Ajustes : Ruta
@@ -87,11 +89,11 @@ sealed interface Ruta : NavKey {
     @Serializable data class Referencia(val archivo: String, val nombre: String, val tipo: String) : Ruta
 }
 
-/** Las cinco secciones de la barra, como el menú de la web («Tienda de puertas»). */
+/** Las cinco secciones de la barra, como el menú de la web: «Despachos» va entre «Historial» y «Catálogo». */
 enum class Seccion(val titulo: String, val raiz: Ruta) {
     COTIZAR("Cotizar", Ruta.Cotizar),
     HISTORIAL("Historial", Ruta.Historial),
-    CLIENTES("Clientes", Ruta.Clientes),
+    DESPACHOS("Despachos", Ruta.Despachos),
     CATALOGO("Catálogo", Ruta.Catalogo),
     AJUSTES("Ajustes", Ruta.Ajustes),
     ;
@@ -100,7 +102,7 @@ enum class Seccion(val titulo: String, val raiz: Ruta) {
         get() = when (this) {
             COTIZAR -> Iconos.Cotizar
             HISTORIAL -> Iconos.Historial
-            CLIENTES -> Iconos.Clientes
+            DESPACHOS -> Iconos.Camion
             CATALOGO -> Iconos.Puerta
             AJUSTES -> Iconos.Ajustes
         }
@@ -108,7 +110,8 @@ enum class Seccion(val titulo: String, val raiz: Ruta) {
 
 /**
  * Estado de navegación: la sección elegida y una pila por sección (al volver a una sección se encuentra como se dejó).
- * «Abrir cotización» desde Historial o Clientes lleva a Cotizar con esa cotización, como `/?cotizacion=` en la web.
+ * «Abrir cotización» desde Historial, Clientes o Despachos lleva a Cotizar con esa cotización, como `/?cotizacion=` en
+ * la web. Clientes se apila sobre la sección desde donde se abre (Historial o el cliente de la cotización).
  */
 @Stable
 class Navegador(val pilas: Map<Seccion, NavBackStack<NavKey>>, seccionInicial: Seccion) {
@@ -198,7 +201,7 @@ fun rememberNavegador(): Navegador {
     val pilas = mapOf(
         Seccion.COTIZAR to rememberNavBackStack(Ruta.Cotizar),
         Seccion.HISTORIAL to rememberNavBackStack(Ruta.Historial),
-        Seccion.CLIENTES to rememberNavBackStack(Ruta.Clientes),
+        Seccion.DESPACHOS to rememberNavBackStack(Ruta.Despachos),
         Seccion.CATALOGO to rememberNavBackStack(Ruta.Catalogo),
         Seccion.AJUSTES to rememberNavBackStack(Ruta.Ajustes),
     )

@@ -81,6 +81,15 @@ private val PASOS = listOf(
     "**Facturación.** En «Facturación» indica si pide boleta o factura; si pide **Factura**, guarda los datos del receptor (razón social, RUT, giro, dirección y opcionales comuna y correo) y usa «Copiar datos para facturar» para llevarlos con un clic a tu facturador externo. **El cotizador no emite documentos tributarios ni se conecta con el SII:** una vez emitida afuera, anota el documento, su número y fecha, y pulsa «Marcar como facturada».",
 )
 
+private val DESPACHOS = listOf(
+    "**Qué muestra.** [Despachos](despachos) reúne los pedidos que ya tienen nota de pedido: a dónde van, a quién y cómo se factura (boleta o factura), el transportista, la guía y la fecha de salida. Es solo para la tienda.",
+    "**En qué va cada pedido.** Los cinco puntos son Nota de pedido, Producción, Lista para despacho, Despachada y Completada; al lado se lee lo que falta, por ejemplo «Falta pagar el saldo». Los chips avisan lo que necesita atención: «Atrasado», «Sin guía», «Por facturar» o «Sin datos de facturación».",
+    "**Lo que toca ahora.** Toca un pedido para abrir su ficha: el botón principal hace el siguiente paso (iniciar o terminar la producción en cada fábrica, marcarlo listo para despacho, registrar el despacho o completarlo). «Registrar pago» abre la cotización para anotar el pago. Si marcaste un paso por error, «Volver al paso anterior» te pide el motivo.",
+    "**Programar la salida.** En «Despacho», anota la «Fecha programada», el «N° de guía» y el «N° de seguimiento» y pulsa «Guardar». Si la fecha pasa sin despachar, el pedido queda «Atrasado». La guía y el seguimiento se pueden anotar también después de despachar.",
+    "**Registrar el despacho.** «Registrar despacho» pide el transportista, la fecha de salida (hoy por omisión) y, si los tienes, la guía y el seguimiento. Sin guía, el pedido muestra «Sin guía» hasta que la anotes.",
+    "**Buscar y filtrar.** Busca por N°, nota, cliente, RUT, dirección o guía, y filtra por etapa, fábrica, transportista, fecha programada, «Atrasados», «Sin guía» o «Por facturar». Los pedidos completados se ven con «Ver completados».",
+)
+
 private val ESTADOS = listOf(
     Triple(EstadoCotizacion.BORRADOR, false, "En preparación: todavía no se envía al cliente y puedes cambiar todo. Recibe su número al emitirla."),
     Triple(
@@ -156,6 +165,7 @@ private val CONTACTO = listOf(
 /** Secciones de la guía, en orden; el índice lleva a cada una. */
 private val INDICE = listOf(
     "Los pasos de una cotización",
+    "Despachos",
     "Qué significa cada estado",
     "Líneas repetidas, copias y productos especiales",
     "El catálogo en 5 minutos",
@@ -200,6 +210,7 @@ private fun irA(navegador: Navegador, destino: String) {
     when (destino) {
         "cotizar" -> navegador.ir(Seccion.COTIZAR)
         "historial" -> navegador.ir(Seccion.HISTORIAL)
+        "despachos" -> navegador.ir(Seccion.DESPACHOS)
         "cuenta" -> {
             navegador.ir(Seccion.AJUSTES)
             navegador.empujar(Ruta.AjustesSeccion("cuenta"))
@@ -264,8 +275,10 @@ fun PantallaAyuda() {
                     }
                 }
 
+                item { SeccionGuia(INDICE[1]) { DESPACHOS.forEach { Vineta(rico(it, c, ir)) } } }
+
                 item {
-                    SeccionGuia(INDICE[1]) {
+                    SeccionGuia(INDICE[2]) {
                         ESTADOS.forEach { (estado, vencida, texto) ->
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 PildoraEstado(estado, vencida = vencida)
@@ -275,12 +288,12 @@ fun PantallaAyuda() {
                     }
                 }
 
-                item { SeccionGuia(INDICE[2]) { LINEAS.forEach { Vineta(rico(it, c, ir)) } } }
+                item { SeccionGuia(INDICE[3]) { LINEAS.forEach { Vineta(rico(it, c, ir)) } } }
 
-                item { SeccionGuia(INDICE[3]) { CATALOGO.forEach { Vineta(rico(it, c, ir)) } } }
+                item { SeccionGuia(INDICE[4]) { CATALOGO.forEach { Vineta(rico(it, c, ir)) } } }
 
                 item {
-                    SeccionGuia(INDICE[4]) {
+                    SeccionGuia(INDICE[5]) {
                         PALABRAS.forEach { (palabra, definicion) ->
                             Column(Modifier.semantics(mergeDescendants = true) {}) {
                                 Text(palabra, style = MaterialTheme.typography.titleMedium, color = c.tinta)
@@ -290,9 +303,9 @@ fun PantallaAyuda() {
                     }
                 }
 
-                item { SeccionGuia(INDICE[5]) { DESHACER.forEach { Vineta(rico(it, c, ir)) } } }
+                item { SeccionGuia(INDICE[6]) { DESHACER.forEach { Vineta(rico(it, c, ir)) } } }
 
-                item { SeccionGuia(INDICE[6]) { CONTACTO.forEach { Vineta(rico(it, c, ir)) } } }
+                item { SeccionGuia(INDICE[7]) { CONTACTO.forEach { Vineta(rico(it, c, ir)) } } }
 
                 item {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {

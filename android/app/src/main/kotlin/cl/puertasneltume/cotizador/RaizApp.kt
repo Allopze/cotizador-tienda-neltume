@@ -45,6 +45,7 @@ import cl.puertasneltume.cotizador.cotizar.PantallaCotizar
 import cl.puertasneltume.cotizador.comun.vm
 import cl.puertasneltume.cotizador.diseno.Movimiento
 import cl.puertasneltume.cotizador.diseno.Neltume
+import cl.puertasneltume.cotizador.despachos.PantallaDespachos
 import cl.puertasneltume.cotizador.documentos.PantallaDocumento
 import cl.puertasneltume.cotizador.documentos.PantallaReferencia
 import cl.puertasneltume.cotizador.historial.PantallaHistorial
@@ -108,6 +109,7 @@ private fun proveedor(): (NavKey) -> NavEntry<NavKey> = entryProvider {
     entry<Ruta.Historial> { PantallaHistorial() }
     entry<Ruta.Papelera> { PantallaPapelera() }
     entry<Ruta.Clientes> { PantallaClientes() }
+    entry<Ruta.Despachos> { PantallaDespachos() }
     entry<Ruta.Catalogo> { PantallaCatalogo() }
     entry<Ruta.CatalogoSeccion> { PantallaSeccionCatalogo(it.seccion) }
     entry<Ruta.Ajustes> { PantallaAjustes() }

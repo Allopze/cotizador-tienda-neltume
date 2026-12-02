@@ -49,6 +49,7 @@ import cl.puertasneltume.cotizador.diseno.BotonSecundario
 import cl.puertasneltume.cotizador.diseno.BotonTexto
 import cl.puertasneltume.cotizador.diseno.Campo
 import cl.puertasneltume.cotizador.diseno.Divisor
+import cl.puertasneltume.cotizador.diseno.BotonIcono
 import cl.puertasneltume.cotizador.diseno.Iconos
 import cl.puertasneltume.cotizador.diseno.Neltume
 import cl.puertasneltume.cotizador.diseno.Pildora
@@ -115,6 +116,8 @@ fun PantallaClientes() {
 
     Column(Modifier.fillMaxSize().background(c.papel)) {
         Column(Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // Clientes ya no está en la barra: se abre desde Historial o desde la cotización y vuelve a donde estaba.
+            BotonIcono(Iconos.Izquierda, "Volver", { navegador.volver() }, tono = c.tinta)
             TituloPantalla("Clientes", subtitulo = clientes?.let { plural(total, "cliente") }) {
                 BotonPrincipal("Nuevo cliente", { modo = ModoCliente.Nuevo() }, icono = Iconos.Mas)
             }

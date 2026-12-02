@@ -6,13 +6,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,7 +18,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -31,67 +26,39 @@ import androidx.compose.ui.unit.dp
 import cl.puertasneltume.cotizador.comun.LocalAvisos
 import cl.puertasneltume.cotizador.comun.LocalContenedor
 import cl.puertasneltume.cotizador.comun.LocalNavegador
-import cl.puertasneltume.cotizador.diseno.Aviso
-import cl.puertasneltume.cotizador.diseno.BotonIcono
 import cl.puertasneltume.cotizador.diseno.BotonPrincipal
 import cl.puertasneltume.cotizador.diseno.BotonSecundario
 import cl.puertasneltume.cotizador.diseno.BotonTexto
 import cl.puertasneltume.cotizador.diseno.Campo
-import cl.puertasneltume.cotizador.diseno.CampoPesos
-import cl.puertasneltume.cotizador.diseno.ChipFiltro
 import cl.puertasneltume.cotizador.diseno.Divisor
-import cl.puertasneltume.cotizador.diseno.Hoja
 import cl.puertasneltume.cotizador.diseno.Iconos
 import cl.puertasneltume.cotizador.diseno.Neltume
 import cl.puertasneltume.cotizador.diseno.Radios
 import cl.puertasneltume.cotizador.diseno.Rotulo
-import cl.puertasneltume.cotizador.diseno.TonoAviso
 import cl.puertasneltume.cotizador.cotizar.panel.SinGuardar
-import cl.puertasneltume.cotizador.navegacion.Seccion
+import cl.puertasneltume.cotizador.navegacion.Ruta
 import cl.puertasneltume.cotizador.nucleo.api.Acciones
 import cl.puertasneltume.cotizador.nucleo.api.FalloApi
 import cl.puertasneltume.cotizador.nucleo.api.texto
 import cl.puertasneltume.cotizador.nucleo.modelo.CampoCliente
 import cl.puertasneltume.cotizador.nucleo.modelo.ClienteRegistrado
 import cl.puertasneltume.cotizador.nucleo.modelo.Cotizacion
+import cl.puertasneltume.cotizador.nucleo.modelo.Despacho
 import cl.puertasneltume.cotizador.nucleo.modelo.EstadoCotizacion
+import cl.puertasneltume.cotizador.nucleo.modelo.EstadoOperativo
 import cl.puertasneltume.cotizador.nucleo.reglas.ETIQUETA_CAMPO
-import cl.puertasneltume.cotizador.nucleo.reglas.Limites
-import cl.puertasneltume.cotizador.nucleo.reglas.aPesos
-import cl.puertasneltume.cotizador.nucleo.reglas.bonito
-import cl.puertasneltume.cotizador.nucleo.reglas.cantidadFlete
-import cl.puertasneltume.cotizador.nucleo.reglas.contarPuertas
-import cl.puertasneltume.cotizador.nucleo.reglas.descripcionFlete
-import cl.puertasneltume.cotizador.nucleo.reglas.descuentoEsManual
 import cl.puertasneltume.cotizador.nucleo.reglas.despachoEditable
-import cl.puertasneltume.cotizador.nucleo.reglas.etiquetaDescuento
-import cl.puertasneltume.cotizador.nucleo.reglas.ivaTexto
 import cl.puertasneltume.cotizador.nucleo.reglas.jsTexto
-import cl.puertasneltume.cotizador.nucleo.reglas.leerPesos
-import cl.puertasneltume.cotizador.nucleo.reglas.leerPorcentaje
 import cl.puertasneltume.cotizador.nucleo.reglas.leerPorcentajeConSigno
 import cl.puertasneltume.cotizador.nucleo.reglas.errorMargenTexto
 import cl.puertasneltume.cotizador.nucleo.reglas.margenAPorcentaje
-import cl.puertasneltume.cotizador.nucleo.reglas.numeroNota
-import cl.puertasneltume.cotizador.nucleo.reglas.ordenarNotas
 import cl.puertasneltume.cotizador.nucleo.reglas.pct
 import cl.puertasneltume.cotizador.nucleo.reglas.pesos
 import cl.puertasneltume.cotizador.nucleo.reglas.porcentajeAMargen
-import cl.puertasneltume.cotizador.nucleo.reglas.resumenDescuentosItems
-import cl.puertasneltume.cotizador.nucleo.reglas.siguienteTramo
 import cl.puertasneltume.cotizador.nucleo.reglas.sinTransportista
-import cl.puertasneltume.cotizador.nucleo.reglas.textoPuertas
-import cl.puertasneltume.cotizador.nucleo.reglas.textoTramo
-import cl.puertasneltume.cotizador.nucleo.reglas.tramoAplicable
-import cl.puertasneltume.cotizador.nucleo.reglas.unitarioFlete
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 
 /** Cliente, despacho, observaciones y ganancia especial: plegadas, con su resumen a la vista. */
@@ -174,7 +141,7 @@ private fun SeccionCliente(q: Cotizacion, editable: Boolean, e: EstadoCotizador,
                     cargando = e.guardando == "cliente",
                 )
             }
-            if (registrado != null) BotonTexto("Ver en Clientes", { navegador.ir(Seccion.CLIENTES) }, icono = Iconos.Clientes)
+            if (registrado != null) BotonTexto("Ver en Clientes", { navegador.empujar(Ruta.Clientes) }, icono = Iconos.Clientes)
             else if (!cl.nombre.isNullOrBlank()) BotonTexto("Guardar como cliente frecuente", {
                 alcance.launch {
                     try {
@@ -188,7 +155,7 @@ private fun SeccionCliente(q: Cotizacion, editable: Boolean, e: EstadoCotizador,
                         })
                         avisos.mostrar("Cliente guardado en Clientes.")
                     } catch (x: FalloApi) {
-                        if (x.codigo == "rut_duplicado") avisos.mostrar(x.message ?: "", "Abrir ficha existente", largo = true) { navegador.ir(Seccion.CLIENTES) }
+                        if (x.codigo == "rut_duplicado") avisos.mostrar(x.message ?: "", "Abrir ficha existente", largo = true) { navegador.empujar(Ruta.Clientes) }
                         else avisos.mostrar(x.message ?: "", largo = true)
                     }
                 }
@@ -216,23 +183,14 @@ private fun Sugerencias(lista: List<cl.puertasneltume.cotizador.nucleo.modelo.Cl
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SeccionDespacho(q: Cotizacion, editable: Boolean, e: EstadoCotizador, vm: CotizadorViewModel, pedidoAbrir: Int) {
-    val contenedor = LocalContenedor.current
     val d = q.despacho
     val aprobada = q.estado == EstadoCotizacion.APROBADA
     val puedeEditar = (editable || despachoEditable(q)) && !e.ocupado
-    var transportistas by remember { mutableStateOf<List<String>?>(null) } // null: se lee o falló (`errorLista`)
+    val transportistas = rememberTransportistas()
     var destino by remember(q.id, q.actualizada) { mutableStateOf(d?.destino ?: "") }
     var direccion by remember(q.id, q.actualizada) { mutableStateOf(d?.direccion ?: "") }
     var entrega by remember(q.id, q.actualizada) { mutableStateOf(d?.entregaComprometida ?: "") }
     var transporte by remember(q.id, q.actualizada) { mutableStateOf(d?.transporte ?: "") }
-    var otro by remember(q.id) { mutableStateOf(false) }
-    var lecturas by remember { mutableStateOf(0) }
-    var errorLista by remember { mutableStateOf(false) }
-    LaunchedEffect(lecturas) {
-        val r = runCatching { ((contenedor.api.obtenerJson("api/configuracion-negocio")["configuracion"] as? JsonObject)?.get("transportistas") as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty() }
-        transportistas = r.getOrNull()
-        errorLista = r.isFailure
-    }
     val resumen = listOfNotNull(
         d?.destino,
         d?.transporte?.takeIf { !sinTransportista(it) },
@@ -251,26 +209,7 @@ private fun SeccionDespacho(q: Cotizacion, editable: Boolean, e: EstadoCotizador
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Campo(destino, { destino = it }, "Destino", habilitado = puedeEditar, largoMaximo = 300, mayusculas = KeyboardCapitalization.Words)
             Campo(direccion, { direccion = it }, "Dirección de despacho", habilitado = puedeEditar, largoMaximo = 300)
-            Rotulo("Transportista")
-            val lista = transportistas.orEmpty().filter { !sinTransportista(it) }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                lista.forEach { t -> ChipFiltro(t, !otro && transporte.equals(t, ignoreCase = true), { if (puedeEditar) { transporte = t; otro = false } }) }
-                val libre = transporte.isNotBlank() && lista.none { it.equals(transporte, ignoreCase = true) }
-                ChipFiltro("Otro", otro || libre, { if (puedeEditar) { otro = true; if (!libre) transporte = "" } })
-            }
-            if (errorLista) Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("No se pudo leer la lista de transportistas.", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Neltume.colores.apagado)
-                BotonTexto("Reintentar", { errorLista = false; lecturas++ })
-            }
-            if (otro || (transporte.isNotBlank() && transportistas != null && transportistas!!.none { it.equals(transporte, ignoreCase = true) }))
-                Campo(
-                    transporte,
-                    { transporte = it },
-                    "Nombre del transportista",
-                    habilitado = puedeEditar,
-                    error = if (otro && transporte.isNotBlank() && sinTransportista(transporte)) "Escribe el nombre del transportista." else null,
-                    largoMaximo = 120,
-                )
+            CampoTransportista(transporte, { transporte = it }, transportistas, puedeEditar, clave = q.id)
             Text(
                 "Valor de despacho: ${if (q.flete > 0) "${pesos(q.flete)} sin IVA" else "sin flete"}. Se edita en la línea de flete del detalle del pedido.",
                 style = MaterialTheme.typography.bodySmall,
@@ -286,125 +225,12 @@ private fun SeccionDespacho(q: Cotizacion, editable: Boolean, e: EstadoCotizador
             )
             // `admiteCambios && esStarken(transportista guardado)` de la web: `editable` aquí ya es `admiteCambios`.
             if (editable && (d?.transporte ?: "").trim().equals("starken", ignoreCase = true)) CotizarStarken(q, e, vm)
-        }
-    }
-}
-
-/** Tarifas de Starken para el bulto de la cotización; elegir una deja su neto como valor de despacho. */
-@Composable
-private fun CotizarStarken(q: Cotizacion, e: EstadoCotizador, vm: CotizadorViewModel) {
-    val c = Neltume.colores
-    val contenedor = LocalContenedor.current
-    val alcance = rememberCoroutineScope()
-    var disponible by remember { mutableStateOf<Boolean?>(null) }
-    var mensaje by remember { mutableStateOf<String?>(null) }
-    var resultado by remember(q.id) { mutableStateOf<JsonObject?>(null) }
-    var cargando by remember { mutableStateOf(false) }
-    var busqueda by remember { mutableStateOf("") }
-    var ciudades by remember { mutableStateOf<List<JsonObject>>(emptyList()) }
-    LaunchedEffect(Unit) {
-        runCatching { contenedor.api.obtenerJson("api/starken") }.onSuccess {
-            disponible = (it["disponible"] as? JsonPrimitive)?.contentOrNull == "true"
-            mensaje = it.texto("mensaje")
-        }.onFailure { disponible = false; mensaje = it.message }
-    }
-    suspend fun cargarCiudades() {
-        if (ciudades.isEmpty()) ciudades = runCatching {
-            (contenedor.api.obtenerJson("api/starken/ciudades", mapOf("tipo" to "destino"))["ciudades"] as? JsonArray)?.map { it.jsonObject }
-        }.getOrNull().orEmpty()
-    }
-    fun cotizar(codigoCiudad: Int? = null) = alcance.launch {
-        cargando = true
-        try {
-            resultado = contenedor.api.enviarJson("api/starken/cotizar", buildJsonObject {
-                put("id", q.id)
-                if (codigoCiudad != null) put("codigoCiudad", codigoCiudad)
-            }, larga = true)
-            if (resultado?.texto("estado") == "elegir_ciudad") cargarCiudades()
-        } catch (x: FalloApi) {
-            mensaje = x.message
-        } finally {
-            cargando = false
-        }
-    }
-    Divisor(Modifier.padding(vertical = 4.dp))
-    if (disponible == false) {
-        Aviso(mensaje ?: "Starken no está configurado.", tono = TonoAviso.ATENCION)
-        return
-    }
-    val r = resultado
-    if (r == null) {
-        BotonSecundario("Cotizar con Starken", { cotizar() }, Modifier.fillMaxWidth(), icono = Iconos.Camion, cargando = cargando, habilitado = disponible == true && !e.ocupado)
-        mensaje?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.apagado) }
-        return
-    }
-    when (r.texto("estado")) {
-        "tarifas" -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            val destino = r["destino"]?.jsonObject
-            Text("${r.texto("textoBulto") ?: ""} · destino ${destino?.texto("nombre")?.let(::bonito) ?: ""}", style = MaterialTheme.typography.bodySmall, color = c.apagado)
-            (r["tarifas"] as? JsonArray)?.map { it.jsonObject }?.forEach { t ->
-                val total = (t["costoTotal"] as JsonPrimitive).content.toDouble().toLong()
-                val neto = (t["neto"] as JsonPrimitive).content.toDouble().toLong()
-                val dias = (t["dias"] as JsonPrimitive).content.toDouble().toInt()
-                Row(
-                    Modifier.fillMaxWidth().clip(Radios.lg).border(1.dp, c.linea, Radios.lg).padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text("${bonito(t.texto("tipoEntrega") ?: "")} · $dias ${if (dias == 1) "día" else "días"}", style = MaterialTheme.typography.titleSmall, color = c.tinta)
-                        Text("${pesos(total)} IVA incl. (${pesos(neto)} sin IVA)", style = MaterialTheme.typography.bodySmall, color = c.apagado)
-                    }
-                    BotonTexto("Usar", {
-                        vm.editar("despacho.valor", {
-                            despacho(buildJsonObject {
-                                put("valor", neto)
-                                if (q.despacho?.destino.isNullOrBlank()) put("destino", bonito(destino?.texto("nombre") ?: ""))
-                            })
-                            tarifaStarken(buildJsonObject {
-                                put("tipoEntrega", t.texto("tipoEntrega"))
-                                t.texto("servicio")?.let { put("servicio", it) }
-                                put("dias", dias)
-                                put("costoTotal", total)
-                                put("ciudadDestino", destino?.texto("nombre"))
-                                put("codigoCiudadDestino", (destino?.get("codigoCiudad") as JsonPrimitive).content.toDouble().toInt())
-                                put("vence", t.texto("vence"))
-                                put("firma", t.texto("firma"))
-                                put("huellaBulto", t.texto("huellaBulto"))
-                            })
-                        }) { ok -> if (ok) resultado = null }
-                    })
+            // Logística de Despachos: con la nota de pedido, también después de despachar; completada, solo se lee.
+            if (aprobada && q.notas.any { !it.anulada }) {
+                Divisor(Modifier.padding(vertical = 4.dp))
+                CamposLogistica(d, q.estadoOperativo != EstadoOperativo.COMPLETADA && !e.ocupado, false) { l ->
+                    vm.flujo({ Acciones.logisticaDespacho(it.id, it.actualizada, it.despacho ?: Despacho(), l) }, "Logística guardada.")
                 }
-            }
-            BotonTexto("Cambiar ciudad", {
-                resultado = buildJsonObject {
-                    put("estado", "elegir_ciudad")
-                    put("motivo", "no_encontrada")
-                }
-                busqueda = ""
-                alcance.launch { cargarCiudades() }
-            })
-        }
-        else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                if (r.texto("motivo") == "ambigua") "Hay varias ciudades posibles para el destino. Elige una:" else "No encontré el destino en Starken. Busca la ciudad:",
-                style = MaterialTheme.typography.bodySmall,
-                color = c.tinta,
-            )
-            Campo(busqueda, { busqueda = it }, "Buscar ciudad", icono = Iconos.Buscar)
-            val candidatas = (r["candidatas"] as? JsonArray)?.map { it.jsonObject }.orEmpty()
-            val lista = if (busqueda.isBlank() && candidatas.isNotEmpty()) candidatas
-            else ciudades.filter { ci ->
-                val b = cl.puertasneltume.cotizador.nucleo.reglas.plano(busqueda)
-                b.isNotEmpty() && (cl.puertasneltume.cotizador.nucleo.reglas.plano(ci.texto("nombre")).contains(b) ||
-                    (ci["comunas"] as? JsonArray)?.any { cl.puertasneltume.cotizador.nucleo.reglas.plano((it as JsonPrimitive).content).contains(b) } == true)
-            }.take(30)
-            lista.forEach { ci ->
-                Text(
-                    bonito(ci.texto("nombre") ?: ""),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = c.verde,
-                    modifier = Modifier.fillMaxWidth().clip(Radios.md).clickable { cotizar((ci["codigoCiudad"] as JsonPrimitive).content.toDouble().toInt()) }.padding(10.dp),
-                )
             }
         }
     }
