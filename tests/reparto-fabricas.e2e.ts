@@ -82,13 +82,16 @@ test('reparto entre fábricas: una nota por fábrica, producción por fábrica y
   await cambio.getByRole('button', { name: 'Cambiar número' }).click();
   await expect(cambio.getByRole('alert')).toContainText(`ya tiene el N° ${numeroSantiago}`);
   await cambio.getByLabel('Número nuevo').fill(String(numeroSantiago + 5));
+  // El cambio regenera y descarga el PDF de Santiago: se espera aquí para que no lo tome el paso siguiente.
+  const deSantiago = page.waitForEvent('download');
   await cambio.getByRole('button', { name: 'Cambiar número' }).click();
+  expect((await deSantiago).suggestedFilename()).toBe(`Neltume - Nota de pedido N.º ${numeroSantiago + 5} Santiago.pdf`);
   await expect(docs.getByText(`Nota de pedido N° ${numeroSantiago + 5} · Santiago`, { exact: true })).toBeVisible();
 
   // Y por chat: el asistente lo propone y se confirma.
   await enviar('la nota de Panguipulli debe ser la 950', false);
   const confirmar = page.getByRole('alertdialog', { name: /^¿Cambiar el número de la nota de pedido N° \d+ de Panguipulli\?$/ });
-  const nueva = page.waitForEvent('download');
+  const nueva = page.waitForEvent('download', (d) => d.suggestedFilename().includes('Panguipulli'));
   await confirmar.getByRole('button', { name: 'Cambiar a N° 950' }).click();
   expect((await nueva).suggestedFilename()).toBe('Neltume - Nota de pedido N.º 950 Panguipulli.pdf');
   await expect(docs.getByText('Nota de pedido N° 950 · Panguipulli', { exact: true })).toBeVisible();
