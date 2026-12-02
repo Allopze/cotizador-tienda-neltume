@@ -38,7 +38,7 @@ import cl.puertasneltume.cotizador.diseno.TituloPantalla
 import cl.puertasneltume.cotizador.navegacion.Ruta
 import cl.puertasneltume.cotizador.navegacion.esAncha
 
-/** Secciones del catálogo (src/app/catalogo/secciones.ts), con una línea que dice para qué sirve cada una. */
+/** Secciones del catálogo en el orden de src/app/catalogo/secciones.ts, con una línea que dice para qué sirve cada una. */
 internal data class SeccionCatalogo(
     val id: String,
     val titulo: String,
@@ -50,8 +50,8 @@ internal data class SeccionCatalogo(
 
 internal val SECCIONES_CATALOGO = listOf(
     SeccionCatalogo("consultar", "Consultar", "Consultar el catálogo", "Modelos, maderas y medidas con su precio de venta.", Iconos.Buscar, false),
-    SeccionCatalogo("agregar", "Agregar producto", "Agregar un producto", "A mano o describiéndolo al asistente; revisas la propuesta antes de guardarla.", Iconos.Mas, false),
     SeccionCatalogo("importar", "Importar", "Importar catálogo desde Excel", "Sube la planilla, revisa la comparación y confirma.", Iconos.Planilla, true),
+    SeccionCatalogo("agregar", "Agregar producto", "Agregar un producto", "A mano o describiéndolo al asistente; revisas la propuesta antes de guardarla.", Iconos.Mas, false),
     SeccionCatalogo("modelos", "Modelos", "Modelos: duplicar y renombrar", "Crea un modelo copiando uno parecido o renombra uno agregado aquí.", Iconos.Duplicar, true),
     SeccionCatalogo("manuales", "Gestionar catálogo", "Gestionar productos del catálogo", "Corrige o elimina productos y restaura los eliminados.", Iconos.Lapiz, true),
     SeccionCatalogo("configuracion", "Nombres y alias", "Nombres y alias del catálogo", "Otras formas en que los clientes nombran maderas y modelos.", Iconos.Etiqueta, true),

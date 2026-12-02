@@ -242,7 +242,8 @@ private fun FormularioIngreso(gestor: GestorSesion, correoGuardado: String, sinC
             habilitado = !ocupado,
         )
         CampoClave(clave, { clave = it; errorClave = null; delGestor = false }, "Contraseña", error = errorClave, alAccion = ::ingresar, habilitado = !ocupado)
-        BotonPrincipal("Ingresar", ::ingresar, Modifier.fillMaxWidth(), cargando = ocupado)
+        BotonPrincipal(if (ocupado) "Ingresando…" else "Ingresar", ::ingresar, Modifier.fillMaxWidth(), habilitado = !ocupado)
+        Text("Si no tienes acceso, solicita una cuenta a la persona responsable.", style = MaterialTheme.typography.bodySmall, color = c.apagado)
     }
 }
 
@@ -277,8 +278,11 @@ private fun FormularioPrimeraCuenta(gestor: GestorSesion, api: ApiNeltume) {
                 gestor.ingresar(correo, clave)
             } catch (e: FalloApi) {
                 val mensaje = e.message ?: ""
+                // `campoDelError` de login/mensajes.ts: 403 es el código; un 400 va al campo que nombra el mensaje.
                 val campo = when {
-                    e.status == 403 || Regex("código", RegexOption.IGNORE_CASE).containsMatchIn(mensaje) -> "codigo"
+                    e.status == 403 -> "codigo"
+                    e.status != 400 -> "general"
+                    Regex("código", RegexOption.IGNORE_CASE).containsMatchIn(mensaje) -> "codigo"
                     Regex("nombre", RegexOption.IGNORE_CASE).containsMatchIn(mensaje) -> "nombre"
                     Regex("correo", RegexOption.IGNORE_CASE).containsMatchIn(mensaje) -> "correo"
                     Regex("contraseña", RegexOption.IGNORE_CASE).containsMatchIn(mensaje) -> "clave"
@@ -293,19 +297,29 @@ private fun FormularioPrimeraCuenta(gestor: GestorSesion, api: ApiNeltume) {
 
     fun errorDe(campo: String) = error?.takeIf { it.first == campo }?.second
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("PRIMER USO · CUENTA ADMINISTRADORA", style = MaterialTheme.typography.labelMedium, color = c.apagado)
         Text("Crear la primera cuenta", style = MaterialTheme.typography.headlineMedium, color = c.tinta)
         Text(
-            "El cotizador todavía no tiene cuentas. Pide a quien administra el servidor el código de un solo uso que aparece en su registro.",
+            "Este cotizador todavía no tiene cuentas. Crea la tuya: tendrá permisos de administración y desde Ajustes podrás crear las demás.",
             style = MaterialTheme.typography.bodyMedium,
             color = c.apagado,
         )
+        Aviso(
+            "El código de un solo uso aparece en el registro del servidor. Con Docker, en la carpeta de instalación: docker compose logs cotizador. Usa el último que aparezca; vence en 24 horas.",
+            tono = TonoAviso.INFO,
+        )
         errorDe("general")?.let { Aviso(it, tono = TonoAviso.PELIGRO) }
-        Campo(codigo, { codigo = it }, "Código de un solo uso", error = errorDe("codigo"), mayusculas = KeyboardCapitalization.None, habilitado = !ocupado)
-        Campo(nombre, { nombre = it }, "Tu nombre", error = errorDe("nombre"), mayusculas = KeyboardCapitalization.Words, habilitado = !ocupado)
-        Campo(correo, { correo = it }, "Correo electrónico", error = errorDe("correo"), teclado = KeyboardType.Email, tipoContenido = ContentType.NewUsername, habilitado = !ocupado)
-        CampoClave(clave, { clave = it }, "Contraseña", error = errorDe("clave"), accionIme = ImeAction.Next, nueva = true, habilitado = !ocupado)
+        Campo(codigo, { codigo = it }, "Código del registro del servidor", error = errorDe("codigo"), mayusculas = KeyboardCapitalization.Characters, largoMaximo = 64, habilitado = !ocupado)
+        Campo(nombre, { nombre = it }, "Nombre", error = errorDe("nombre"), mayusculas = KeyboardCapitalization.Words, largoMaximo = 120, habilitado = !ocupado)
+        Campo(correo, { correo = it }, "Correo electrónico", error = errorDe("correo"), teclado = KeyboardType.Email, tipoContenido = ContentType.NewUsername, largoMaximo = 254, habilitado = !ocupado)
+        CampoClave(clave, { clave = it }, "Contraseña (mínimo 8 caracteres)", error = errorDe("clave"), accionIme = ImeAction.Next, nueva = true, habilitado = !ocupado)
         CampoClave(repetida, { repetida = it }, "Repite la contraseña", error = errorDe("repetida"), alAccion = ::crear, nueva = true, habilitado = !ocupado)
-        BotonPrincipal("Crear cuenta e ingresar", ::crear, Modifier.fillMaxWidth(), cargando = ocupado)
+        BotonPrincipal(if (ocupado) "Creando la cuenta…" else "Crear cuenta e ingresar", ::crear, Modifier.fillMaxWidth(), habilitado = !ocupado)
+        Text(
+            "Después crea una segunda cuenta administradora: si alguien olvida su contraseña, la otra puede restablecerla.",
+            style = MaterialTheme.typography.bodySmall,
+            color = c.apagado,
+        )
     }
 }
 
