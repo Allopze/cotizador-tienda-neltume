@@ -4603,6 +4603,12 @@
   },
   {
    "entrada": [
+    "logistica_despacho"
+   ],
+   "salida": "Logística de despacho actualizada"
+  },
+  {
+   "entrada": [
     "comentario"
    ],
    "salida": "Comentario interno"

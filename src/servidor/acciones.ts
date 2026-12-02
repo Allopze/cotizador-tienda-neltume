@@ -137,7 +137,15 @@ export type Accion =
    */
   | { tipo: 'cambiar_numero'; id: string; actualizada: string; documento: 'cotizacion' | 'nota'; fabrica?: Fabrica; numero: number }
   /** Los pasos de producción se registran por fábrica (`fabrica`); sin ella, en todas las notas que corresponda. */
-  | { tipo: 'operacion'; id: string; actualizada: string; paso: 'iniciar_produccion' | 'produccion_terminada' | 'lista_despacho' | 'despachada' | 'completada'; fabrica?: Fabrica; despacho?: Partial<Despacho> }
+  | {
+      tipo: 'operacion'; id: string; actualizada: string;
+      paso: 'iniciar_produccion' | 'produccion_terminada' | 'lista_despacho' | 'despachada' | 'completada';
+      fabrica?: Fabrica; despacho?: Partial<Despacho>;
+      /** Solo con «despachada»: día de salida (YYYY-MM-DD, hoy si falta), guía y seguimiento. */
+      fecha?: string; guia?: string | null; seguimiento?: string | null;
+    }
+  /** Despachos: fecha programada (YYYY-MM-DD), guía y seguimiento; null borra, ausente no cambia. */
+  | { tipo: 'logistica_despacho'; id: string; actualizada: string; fechaProgramada?: string | null; guia?: string | null; seguimiento?: string | null }
   | { tipo: 'facturacion'; id: string; actualizada: string; estado: 'pendiente' | 'facturada'; tipoDocumento?: 'factura' | 'boleta' | null; identificadorExterno?: string | null; fecha?: string | null }
   | {
       tipo: 'datos_facturacion';

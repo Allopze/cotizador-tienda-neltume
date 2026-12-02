@@ -98,6 +98,7 @@ import {
   textoCambios,
 } from './edicion';
 import { ErrorConflicto, ErrorNoEncontrado, ErrorUsuario, registrarError, VERSION_OBSOLETA } from './errores';
+import { actualizarLogistica } from './logistica-despacho';
 import {
   actualizarFacturacionCotizacion,
   ejecutarDatosFacturacion,
@@ -792,6 +793,8 @@ export class Servicio {
         return actualizarFacturacionCotizacion(this.contextoFacturacion(), accion);
       case 'datos_facturacion':
         return ejecutarDatosFacturacion(this.contextoFacturacion(), accion);
+      case 'logistica_despacho':
+        return actualizarLogistica(this.contextoFacturacion(), accion);
       case 'nueva':
         return this.almacen.transaccion((u) => {
           if (accion.nuevoId) {

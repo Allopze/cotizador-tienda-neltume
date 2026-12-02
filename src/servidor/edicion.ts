@@ -138,6 +138,12 @@ const CAMPOS_DESPACHO: readonly (readonly [CampoDespacho, string, number])[] = [
   ['entregaComprometida', 'Entrega comprometida', 120],
   ['destino', 'Destino', 300],
 ];
+/** Los datos de logística de un despacho que los tiene; nada si no (no cambia la forma de los demás). */
+export const logisticaDe = (d: Despacho | null | undefined): Partial<Despacho> =>
+  Object.fromEntries(
+    (['fechaProgramada', 'guia', 'seguimiento', 'fechaSalida'] as const).filter((c) => d?.[c]).map((c) => [c, d![c]]),
+  );
+
 /** Despacho con los cambios ya limpios sobre `base`, y el texto de lo que cambió (para la actividad). */
 export function aplicarDespacho(base: Despacho | null | undefined, cambios: Partial<Despacho>, valor: number) {
   const despacho: Despacho = {
@@ -149,6 +155,8 @@ export function aplicarDespacho(base: Despacho | null | undefined, cambios: Part
     // La huella sobrevive a cambiar la dirección o el destino: solo la invalida el bulto del pedido. Se omite si no
     // hay tarifa aplicada, para no cambiar la forma del despacho.
     ...(base?.huella ? { huella: base.huella } : {}),
+    // La logística (fecha programada, guía, seguimiento y salida) se edita con su propia acción: aquí solo se conserva.
+    ...logisticaDe(base),
   };
   const cambiados: { campo: CampoDespacho; texto: string }[] = [];
   for (const [campo, etiqueta, largo] of CAMPOS_DESPACHO) {

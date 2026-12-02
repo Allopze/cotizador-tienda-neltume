@@ -86,7 +86,14 @@ d = await accion({ tipo: 'operacion', id: q.id, actualizada: q.actualizada, paso
 q = d.cotizacion;
 d = await accion({ tipo: 'comentario', id: q.id, actualizada: q.actualizada, texto: 'Llamar el lunes' });
 q = d.cotizacion;
+// Despachos: la logística del pedido y el listado (con y sin filtros).
+const manana = new Date(Date.now() + 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' });
+d = guardar('resultado-logistica', await accion({ tipo: 'logistica_despacho', id: q.id, actualizada: q.actualizada, fechaProgramada: manana, guia: 'G-1001', seguimiento: 'ST-55' }));
+q = d.cotizacion;
 guardar('detalle-aprobada', await detalle(q.id));
+guardar('despachos', await pedir('/api/despachos?pagina=1&porPagina=50'));
+guardar('despachos-filtros', await pedir('/api/despachos?etapa=produccion,lista&fabrica=panguipulli&completados=true&orden=-pedido&pagina=1&porPagina=50'));
+guardar('despachos-fila', await pedir(`/api/despachos?id=${q.id}`));
 
 // Un saludo desde una pantalla nueva no crea borrador: respuesta «efímera».
 guardar('resultado-efimera', await accion({ tipo: 'chat', mensaje: 'Hola, ¿qué modelos tienen?', nuevoId: randomUUID() }));

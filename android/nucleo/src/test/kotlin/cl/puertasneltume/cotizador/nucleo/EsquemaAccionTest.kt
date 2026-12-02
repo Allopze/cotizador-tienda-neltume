@@ -3,6 +3,8 @@ package cl.puertasneltume.cotizador.nucleo
 import cl.puertasneltume.cotizador.nucleo.api.Acciones
 import cl.puertasneltume.cotizador.nucleo.modelo.Cliente
 import cl.puertasneltume.cotizador.nucleo.modelo.DescuentoItem
+import cl.puertasneltume.cotizador.nucleo.modelo.Despacho
+import cl.puertasneltume.cotizador.nucleo.modelo.LogisticaDespacho
 import cl.puertasneltume.cotizador.nucleo.modelo.Fabrica
 import cl.puertasneltume.cotizador.nucleo.modelo.Linea
 import cl.puertasneltume.cotizador.nucleo.modelo.Producto
@@ -118,6 +120,9 @@ class EsquemaAccionTest {
         "asignar_fabricas" to Acciones.asignarFabricas(id, v, mapOf(0 to Fabrica.SANTIAGO, 1 to null)),
         "cambiar_numero" to Acciones.cambiarNumero(id, v, "nota", 600, Fabrica.PANGUIPULLI),
         "operacion" to Acciones.operacion(id, v, "iniciar_produccion", Fabrica.PANGUIPULLI),
+        "operacion despachada" to Acciones.operacion(id, v, "despachada", despacho = Acciones.despachoJson("Calle 1", "Starken", null), fecha = "2026-12-02", guia = " 12345 ", seguimiento = "PC-1"),
+        "logistica_despacho" to Acciones.logisticaDespacho(id, v, Despacho(guia = "1"), LogisticaDespacho("2026-12-09", "", " S-9 ")),
+        "logistica_despacho sin cambios" to Acciones.logisticaDespacho(id, v, Despacho(guia = "1"), LogisticaDespacho(guia = "1")),
         "facturacion" to Acciones.facturacion(id, v, "facturada", TipoDocumento.FACTURA, "1234", "2026-11-17"),
         "facturacion pendiente" to Acciones.facturacion(id, v, "pendiente"),
         "datos_facturacion" to Acciones.datosFacturacion(id, v, TipoDocumento.FACTURA, receptor),
@@ -171,5 +176,13 @@ class EsquemaAccionTest {
         val delServidor = Regex("\"const\":\\s*\"([a-z_]+)\"").findAll(javaClass.getResource("/contrato/accion.schema.json")!!.readText())
             .map { it.groupValues[1] }.toSet() - setOf("porcentaje", "monto") // el `tipo` del descuento de un ítem
         assertEquals(emptySet(), delServidor - tipos, "Tipos del servidor sin un cuerpo de prueba en la app")
+    }
+
+    @Test
+    fun `logistica_despacho envia solo lo que cambia y null para borrar`() {
+        val cuerpo = Acciones.logisticaDespacho(id, v, Despacho(guia = "1", seguimiento = "S"), LogisticaDespacho("2026-12-09", "1", ""))
+        assertEquals(setOf("tipo", "id", "actualizada", "fechaProgramada", "seguimiento"), cuerpo.keys)
+        assertEquals(JsonPrimitive("2026-12-09"), cuerpo["fechaProgramada"])
+        assertEquals(kotlinx.serialization.json.JsonNull, cuerpo["seguimiento"])
     }
 }

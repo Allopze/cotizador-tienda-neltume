@@ -41,6 +41,14 @@ export interface Despacho {
    * corresponde y se avisa (auditoría BUG-013).
    */
   huella?: string | null;
+  /** Día en que se planea que salga (YYYY-MM-DD). */
+  fechaProgramada?: string | null;
+  /** Número de la guía de despacho: no se emite aquí, solo se anota. */
+  guia?: string | null;
+  /** Número de orden o de seguimiento del transportista. */
+  seguimiento?: string | null;
+  /** Instante de la salida (ISO): lo fija el servidor al registrar «despachada» y se borra al retroceder. */
+  fechaSalida?: string | null;
 }
 export type EstadoComercial = 'pendiente' | 'enviada' | 'seguimiento' | 'aprobada' | 'rechazada' | 'vendida';
 export const etiquetaComercial: Record<EstadoComercial, string> = {
@@ -432,6 +440,7 @@ export type TipoEvento =
   | 'pago_registrado'
   | 'pago_anulado'
   | 'despacho_actualizado'
+  | 'logistica_despacho'
   | 'comentario'
   | 'seguimiento'
   | 'produccion'
@@ -457,6 +466,7 @@ export const etiquetaEvento: Record<TipoEvento, string> = {
   pago_registrado: 'Pago registrado',
   pago_anulado: 'Pago anulado',
   despacho_actualizado: 'Despacho actualizado',
+  logistica_despacho: 'Logística de despacho actualizada',
   comentario: 'Comentario interno',
   seguimiento: 'Seguimiento actualizado',
   produccion: 'Producción iniciada',

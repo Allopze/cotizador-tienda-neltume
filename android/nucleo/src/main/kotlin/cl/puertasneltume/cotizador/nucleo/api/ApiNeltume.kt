@@ -5,10 +5,12 @@ import cl.puertasneltume.cotizador.nucleo.modelo.ClienteDirectorio
 import cl.puertasneltume.cotizador.nucleo.modelo.ClienteRegistrado
 import cl.puertasneltume.cotizador.nucleo.modelo.Detalle
 import cl.puertasneltume.cotizador.nucleo.modelo.EstadoPrimerArranque
+import cl.puertasneltume.cotizador.nucleo.modelo.FilaDespacho
 import cl.puertasneltume.cotizador.nucleo.modelo.Listado
 import cl.puertasneltume.cotizador.nucleo.modelo.Numeracion
 import cl.puertasneltume.cotizador.nucleo.modelo.Papelera
 import cl.puertasneltume.cotizador.nucleo.modelo.RespuestaConsulta
+import cl.puertasneltume.cotizador.nucleo.modelo.RespuestaDespachos
 import cl.puertasneltume.cotizador.nucleo.modelo.Resultado
 import cl.puertasneltume.cotizador.nucleo.modelo.SesionActual
 import cl.puertasneltume.cotizador.nucleo.modelo.Sesiones
@@ -185,6 +187,14 @@ class ApiNeltume(val http: ClienteHttp) {
 
     suspend fun listado(filtros: FiltrosHistorial, pagina: Int = 1, porPagina: Int = 30): Listado =
         http.obtener(Listado.serializer(), "api/accion", filtros.parametros(pagina, porPagina))
+
+    /** Despachos: pedidos con nota de pedido (solo cuentas de la tienda). */
+    suspend fun despachos(filtros: FiltrosDespachos, pagina: Int = 1, porPagina: Int = 50): RespuestaDespachos =
+        http.obtener(RespuestaDespachos.serializer(), "api/despachos", filtros.parametros(pagina, porPagina))
+
+    /** Una sola fila de Despachos, para refrescarla después de una acción; null si ya no es un pedido. */
+    suspend fun filaDespacho(id: String): FilaDespacho? =
+        http.obtener(RespuestaDespachos.serializer(), "api/despachos", mapOf("id" to id)).filas.firstOrNull()
 
     suspend fun exportarCsv(filtros: FiltrosHistorial, parte: Int? = null): Descarga =
         http.descargar("api/accion", filtros.parametros(1, 30) - "pagina" - "porPagina" + buildMap {

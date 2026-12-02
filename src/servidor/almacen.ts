@@ -44,6 +44,7 @@ import { ErrorConflicto, ErrorUsuario, registrarError } from './errores';
 import { encolarEnTransaccion, type Encolable } from './integracion-bandeja';
 import { despertarIntegracion } from './integracion-envio';
 import { cotizacionSchema, estadoPersistidoSchema, tramosDescuentoSchema } from './persistencia-esquemas';
+import { COLUMNAS_LOGISTICA, columnasDespacho, despachoDesdeFila, type ColumnasDespacho } from './despacho-bd';
 import type { OrigenCatalogo } from '../catalogo/origenes';
 import { guardarCatalogo, RepositorioCatalogoSqlite } from './repositorio-catalogo';
 
@@ -101,7 +102,7 @@ export interface FiltrosListado {
   porPagina?: number;
 }
 
-type FilaCotizacion = {
+type FilaCotizacion = ColumnasDespacho & {
   id: string;
   orden: number;
   numero: number | null;
@@ -138,12 +139,6 @@ type FilaCotizacion = {
   reemplazada_por: number | null;
   version_catalogo: string | null;
   observaciones: string | null;
-  despacho_direccion: string | null;
-  despacho_transporte: string | null;
-  despacho_entrega: string | null;
-  despacho_destino: string | null;
-  despacho_valor: number | null;
-  despacho_huella: string | null;
   estado_comercial: 'pendiente' | 'enviada' | 'seguimiento' | 'aprobada' | 'rechazada' | 'vendida';
   /** Texto guardado: puede traer el antiguo «produccion_terminada» (ver `leerEstadoOperativo`). */
   estado_operativo: string | null;
@@ -479,17 +474,7 @@ function cargar(db: Database.Database, ids: string[] | null): Cotizacion[] {
           fleteCantidad: f.flete_cantidad ?? 1,
           margenCotizacion: f.margen_cotizacion ?? null,
           observaciones: f.observaciones ?? null,
-          despacho:
-            f.despacho_direccion || f.despacho_transporte || f.despacho_entrega || f.despacho_destino || f.despacho_valor !== null
-              ? {
-                  direccion: f.despacho_direccion,
-                  transporte: f.despacho_transporte,
-                  entregaComprometida: f.despacho_entrega,
-                  destino: f.despacho_destino,
-                  valor: f.despacho_valor,
-                  ...(f.despacho_huella ? { huella: f.despacho_huella } : {}),
-                }
-              : null,
+          despacho: despachoDesdeFila(f),
           reglas: reglasDesdeJson(f.reglas_json),
           creadaPor: f.creada_por,
           emitidaPor: f.emitida_por,
@@ -681,7 +666,7 @@ function persistirCotizacion(db: Database.Database, q: Cotizacion) {
       estado_comercial, estado_operativo, despacho_destino, despacho_valor, despacho_huella,
       facturacion_estado, facturacion_documento, facturacion_razon_social, facturacion_rut, facturacion_giro,
       facturacion_direccion, facturacion_comuna, facturacion_correo, facturacion_tipo, facturacion_id_externo,
-      facturacion_fecha, fecha_aprobacion
+      facturacion_fecha, fecha_aprobacion, ${COLUMNAS_LOGISTICA.join(', ')}
     ) VALUES (
       @id, @orden, @numero, @estado, @cliente_nombre, @cliente_nombre_normalizado, @cliente_rut, @cliente_giro,
       @cliente_telefono, @cliente_direccion, @cliente_comuna, @cliente_comuna_normalizada,
@@ -692,7 +677,7 @@ function persistirCotizacion(db: Database.Database, q: Cotizacion) {
       @estado_comercial, @estado_operativo, @despacho_destino, @despacho_valor, @despacho_huella,
       @facturacion_estado, @facturacion_documento, @facturacion_razon_social, @facturacion_rut, @facturacion_giro,
       @facturacion_direccion, @facturacion_comuna, @facturacion_correo, @facturacion_tipo, @facturacion_id_externo,
-      @facturacion_fecha, @fecha_aprobacion
+      @facturacion_fecha, @fecha_aprobacion, ${COLUMNAS_LOGISTICA.map((c) => `@${c}`).join(', ')}
     ) ON CONFLICT(id) DO UPDATE SET
       numero = excluded.numero,
       estado = excluded.estado,
@@ -750,7 +735,8 @@ function persistirCotizacion(db: Database.Database, q: Cotizacion) {
       facturacion_tipo = excluded.facturacion_tipo,
       facturacion_id_externo = excluded.facturacion_id_externo,
       facturacion_fecha = excluded.facturacion_fecha,
-      fecha_aprobacion = excluded.fecha_aprobacion
+      fecha_aprobacion = excluded.fecha_aprobacion,
+      ${COLUMNAS_LOGISTICA.map((c) => `${c} = excluded.${c}`).join(',\n      ')}
   `,
   ).run({
     id: q.id,
@@ -791,14 +777,9 @@ function persistirCotizacion(db: Database.Database, q: Cotizacion) {
     reemplazada_por: q.reemplazadaPor,
     version_catalogo: q.versionCatalogo,
     observaciones: q.observaciones ?? null,
-    despacho_direccion: q.despacho?.direccion ?? null,
-    despacho_transporte: q.despacho?.transporte ?? null,
-    despacho_entrega: q.despacho?.entregaComprometida ?? null,
+    ...columnasDespacho(q),
     estado_comercial: q.estadoComercial ?? (q.estado === 'aprobada' ? 'aprobada' : q.estado === 'emitida' ? 'enviada' : 'pendiente'),
     estado_operativo: operacionDe(q),
-    despacho_destino: q.despacho?.destino ?? null,
-    despacho_valor: q.despacho ? q.despacho.valor ?? q.flete : null,
-    despacho_huella: q.despacho?.huella ?? null,
     facturacion_estado: q.facturacion?.estado ?? 'pendiente',
     facturacion_documento: q.facturacion?.documento ?? null,
     facturacion_razon_social: q.facturacion?.receptor?.razonSocial ?? null,

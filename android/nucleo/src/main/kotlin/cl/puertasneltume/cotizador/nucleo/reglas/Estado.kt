@@ -55,6 +55,7 @@ private val etiquetasEvento = mapOf(
     "pago_registrado" to "Pago registrado",
     "pago_anulado" to "Pago anulado",
     "despacho_actualizado" to "Despacho actualizado",
+    "logistica_despacho" to "Logística de despacho actualizada",
     "comentario" to "Comentario interno",
     "seguimiento" to "Seguimiento actualizado",
     "produccion" to "Producción iniciada",

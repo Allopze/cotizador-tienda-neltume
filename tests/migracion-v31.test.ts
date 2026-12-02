@@ -97,7 +97,7 @@ describe('B1 · Migración v30 → v31, tabla clientes y respaldos', () => {
 
     const migrada = abrirBaseDatos(ruta, { cachear: false });
     expect(migrada.pragma('user_version', { simple: true })).toBe(VERSION_ESQUEMA);
-    expect(VERSION_ESQUEMA).toBe(31);
+    expect(VERSION_ESQUEMA).toBeGreaterThanOrEqual(31);
 
     const tablas = new Set(
       (migrada.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map(
