@@ -4,12 +4,15 @@ import cl.puertasneltume.cotizador.nucleo.api.Acciones
 import cl.puertasneltume.cotizador.nucleo.modelo.Cliente
 import cl.puertasneltume.cotizador.nucleo.modelo.DescuentoItem
 import cl.puertasneltume.cotizador.nucleo.modelo.Fabrica
+import cl.puertasneltume.cotizador.nucleo.modelo.Linea
+import cl.puertasneltume.cotizador.nucleo.modelo.Producto
 import cl.puertasneltume.cotizador.nucleo.modelo.Mensaje
 import cl.puertasneltume.cotizador.nucleo.modelo.ReceptorFacturacion
 import cl.puertasneltume.cotizador.nucleo.modelo.ReferenciaItem
 import cl.puertasneltume.cotizador.nucleo.modelo.TipoDocumento
 import cl.puertasneltume.cotizador.nucleo.modelo.TipoMedida
 import cl.puertasneltume.cotizador.nucleo.reglas.DatosGenerales
+import cl.puertasneltume.cotizador.nucleo.reglas.Limites
 import cl.puertasneltume.cotizador.nucleo.reglas.cuerpoRestaurarGeneral
 import com.networknt.schema.InputFormat
 import com.networknt.schema.SchemaRegistry
@@ -96,6 +99,8 @@ class EsquemaAccionTest {
             observaciones("Entregar en obra")
             fleteLinea("Flete a Temuco", 2, 15000)
         },
+        "editar convertir en especial" to Acciones.editar(id, v) { convertirEnEspecial(0, lineaCatalogo) },
+        "anular con el motivo más largo" to Acciones.anular(id, v, "x".repeat(Limites.LARGO_MOTIVO)),
         "editar automático" to Acciones.editar(id, v) {
             descuentoAutomatico()
             quitarFlete()
@@ -123,6 +128,31 @@ class EsquemaAccionTest {
             DatosGenerales(Cliente(nombre = "Juan"), 0.0, false, 30000, 2, null, null, null),
         ),
     )
+
+    /** Línea de catálogo con costo de planilla con decimales (se redondea; nunca baja de $1). */
+    private val lineaCatalogo = Linea(
+        producto = Producto(codigo = "HUIL-O-3", modelo = "HUILO HUILO", familia = "PUERTA", madera = "PINO OREGON", precioNeto = 120000.4, descripcion = "HUILO"),
+        cantidad = 2, precioUnitario = 222000, precioFabrica = 118999.5, total = 444000, indice = 0,
+    )
+
+    @Test
+    fun convertirEnEspecialEnviaLoMismoQueLaWeb() {
+        // cotizacion-panel.tsx: personalizado.familia, precioUnitario de la línea y costoFabrica = max(1, round(precioFabrica ?? precioNeto)).
+        val cuerpo = Acciones.editar(id, v) { convertirEnEspecial(3, lineaCatalogo) }
+        assertEquals(
+            """[{"indice":3,"cambios":{"personalizado":{"familia":"PUERTA"},"precioUnitario":222000,"costoFabrica":119000}}]""",
+            cuerpo["items"].toString(),
+        )
+        val sinCosto = Acciones.editar(id, v) { convertirEnEspecial(0, lineaCatalogo.copy(precioFabrica = null, producto = lineaCatalogo.producto.copy(precioNeto = 0.3))) }
+        assertEquals("1", (sinCosto["items"] as kotlinx.serialization.json.JsonArray)[0].let { (it as JsonObject)["cambios"] as JsonObject }["costoFabrica"].toString())
+    }
+
+    @Test
+    fun elMotivoNoPasaDelLargoDelServidor() {
+        val largo = Acciones.anular(id, v, "x".repeat(Limites.LARGO_MOTIVO + 1))
+        val errores = esquema.validate(largo.toString(), InputFormat.JSON)
+        assert(errores.isNotEmpty()) { "El servidor acepta motivos de más de ${Limites.LARGO_MOTIVO} caracteres: ajusta Limites.LARGO_MOTIVO" }
+    }
 
     @Test
     fun cadaCuerpoCumpleElEsquemaDelServidor() {

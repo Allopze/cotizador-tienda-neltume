@@ -43,6 +43,7 @@ import {
   type Cotizacion,
 } from '@/negocio/estado';
 import { etiquetaDocumentoFacturacion, faltanDatosFactura, textoCopiarFactura } from '@/negocio/facturacion';
+import { descripcionAGuardar, descripcionEditable, descripcionGenerada, descripcionItem } from '@/negocio/descripcion-item';
 import { dimensionesEnMilimetros } from '@/negocio/medidas';
 import { avancePedido } from '@/negocio/pasos';
 import { preguntasPendientes } from '@/negocio/pendientes';
@@ -313,6 +314,15 @@ function vectores() {
     ]),
     tamanoReferencia: casos(tamanoReferencia, [[100], [1024], [350000], [1048576], [2500000], [10485760]]),
     validez: casos(validez, [[COMPLETA], [{ ...COMPLETA, vence: null }], [null]]),
+    descripcionItem: casos(descripcionItem, INDICES_DESCRIPCION.map((i) => [DESCRIPCIONES, i])),
+    descripcionGenerada: casos(descripcionGenerada, INDICES_DESCRIPCION.map((i) => [DESCRIPCIONES, i])),
+    descripcionEditable: casos(descripcionEditable, INDICES_DESCRIPCION.map((i) => [DESCRIPCIONES, i])),
+    descripcionAGuardar: casos(
+      descripcionAGuardar,
+      INDICES_DESCRIPCION.flatMap((i) =>
+        TEXTOS_DESCRIPCION.map((t) => [DESCRIPCIONES, i, t === '=' ? descripcionEditable(DESCRIPCIONES, i) : t] as [Cotizacion, number, string]),
+      ),
+    ),
     preguntasPendientes: casos(preguntasPendientes, [[PENDIENTES as unknown as Pick<Cotizacion, 'solicitudes' | 'incompletos'>]]),
     resumenTexto: casos(resumenTexto, [[COMPLETA], [cotizacion({ cliente: { nombre: null, rut: null, giro: null, telefono: null, direccion: null, comuna: null, proyecto: null }, numero: null, incompletos: [{ indice: 0, rechazo: { tipo: 'cantidad_invalida', valor: null, disponibles: [] }, pregunta: '' }] })]]),
   };
@@ -321,6 +331,37 @@ function vectores() {
 const solicitud = (s: Record<string, unknown>) => ({
   modelo: null, madera: null, ancho: null, alto: null, medida: null, cantidad: 1, ...s,
 });
+/**
+ * Descripción de cada clase de ítem: catálogo con medidas pedidas, pendiente con modelo, especial, catálogo con
+ * descripción escrita a mano, pendiente sin modelo y libre.
+ */
+const DESCRIPCIONES = cotizacion({
+  estado: 'borrador',
+  solicitudes: [
+    solicitud({ modelo: 'HUILO HUILO', madera: 'PINO OREGON', ancho: 0.8, alto: 2.15 }),
+    solicitud({ modelo: 'HUILO HUILO', madera: null, ancho: 0.8, alto: 2.1 }),
+    solicitud({ modelo: 'Puerta vidriada', madera: 'Oregón', personalizado: { familia: 'PUERTA' }, precioUnitario: 200000 }),
+    solicitud({ modelo: 'RANCO', madera: 'RAULI', descripcion: 'Castaya doble hoja' }),
+    solicitud({ modelo: null, cantidad: 2 }),
+    solicitud({ modelo: 'Instalación', personalizado: { familia: 'OTRO' }, precioUnitario: 50000 }),
+  ],
+  montos: {
+    lineas: [
+      linea(PRODUCTOS[0], { indice: 0, anchoSolicitado: 0.8, altoSolicitado: 2.15 }),
+      linea(producto({ codigo: 'ESPECIAL', modelo: 'Puerta vidriada', madera: 'Oregón', descripcion: 'Puerta vidriada · Oregón' }), { indice: 2, anchoSolicitado: null, altoSolicitado: null }),
+      linea(PRODUCTOS[1], { indice: 3, descripcionDocumento: 'Castaya doble hoja', anchoSolicitado: null, altoSolicitado: null }),
+      linea(producto({ codigo: 'LIBRE', modelo: 'Instalación', familia: 'OTRO' as Producto['familia'], madera: '', medida: '', descripcion: 'Instalación' }), { indice: 5, anchoSolicitado: null, altoSolicitado: null }),
+    ],
+    subtotal: 0, descuentoPorcentaje: 0, descuento: 0, flete: 0, neto: 0, iva: 0, total: 0,
+  },
+  incompletos: [
+    { indice: 1, pregunta: '¿Qué madera?', rechazo: { tipo: 'faltan_datos', campos: ['madera'], disponibles: {} } },
+    { indice: 4, pregunta: '¿Qué producto?', rechazo: { tipo: 'faltan_datos', campos: ['modelo'], disponibles: {} } },
+  ],
+} as unknown as Partial<Cotizacion>);
+const INDICES_DESCRIPCION = [0, 1, 2, 3, 4, 5, 6];
+/** «=» es el texto con que abre el campo (guardarlo tal cual no fija nada). */
+const TEXTOS_DESCRIPCION = ['=', '', '  ', 'HUILO HUILO PINO OREGON 0,8 A 0,85 MT X 2,1 MT', 'Huilo Huilo', 'Puerta vidriada · Oregón', 'Castaya doble hoja', ' Texto propio '];
 const PENDIENTES = {
   solicitudes: [
     solicitud({ modelo: 'HUILO HUILO', madera: 'PINO OREGON', ancho: 0.8, alto: 2.1 }),

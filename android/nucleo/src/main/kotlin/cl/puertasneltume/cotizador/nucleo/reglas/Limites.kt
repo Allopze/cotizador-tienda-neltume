@@ -7,6 +7,8 @@ import kotlin.math.abs
 object Limites {
     const val DESCUENTO_MAXIMO = 50.0
     const val LARGO_OBSERVACION_ITEM = 1000
+    /** Motivo de anular, anular un pago o volver al paso anterior (`max(300)` en src/servidor/esquema-accion.ts). */
+    const val LARGO_MOTIVO = 300
     const val MARGEN_MIN = -0.5
     const val MARGEN_MAX = 5.0
     const val AJUSTE_MIN = -0.5

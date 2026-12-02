@@ -15,7 +15,9 @@ import {
   unitarioFlete,
   type Cotizacion,
 } from '@/negocio/estado';
-import { conDescuentoItem, descripcionLinea, pesos, precioConDescuento, textoDescuentoItem } from '@/negocio/precios';
+import { conDescuentoItem, pesos, precioConDescuento, textoDescuentoItem } from '@/negocio/precios';
+import { descripcionAGuardar, descripcionEditable, descripcionItem, lineaDe } from '@/negocio/descripcion-item';
+export { descripcionItem };
 import { metros } from '@/catalogo/resolver';
 import { leerPesos } from '@/negocio/cifras';
 import { LARGO_OBSERVACION_ITEM } from '@/negocio/limites';
@@ -116,45 +118,6 @@ interface Props {
   cargando: boolean;
   /** Cuenta administradora: cambia el número de la cotización y de sus notas desde sus documentos. */
   admin?: boolean;
-}
-/** Línea valorizada que corresponde al ítem i (los incompletos no tienen línea). */
-function lineaDe(q: Cotizacion, i: number) {
-  const pendiente = q.incompletos.find((p) => p.indice === i);
-  if (pendiente) return { pendiente, linea: null };
-  const porIndice = q.montos.lineas.find((l) => l.indice === i);
-  if (porIndice) return { pendiente, linea: porIndice };
-  const index = i - q.incompletos.filter((p) => p.indice < i).length;
-  return { pendiente, linea: q.montos.lineas[index] ?? null };
-}
-export const descripcionItem = (q: Cotizacion, i: number) => {
-  const { linea } = lineaDe(q, i);
-  return nombreProducto(
-    (linea && descripcionLinea(linea)) ||
-      q.solicitudes[i]?.descripcion ||
-      q.solicitudes[i]?.modelo ||
-      'Producto por definir',
-  );
-};
-/**
- * Descripción que arma el sistema para el ítem, sin la escrita a mano. Un ítem pendiente se muestra con su modelo;
- * null si aún no tiene modelo.
- */
-function descripcionGenerada(q: Cotizacion, i: number) {
-  const { linea } = lineaDe(q, i);
-  if (!linea) return q.solicitudes[i]?.modelo || null;
-  // Un personalizado se describe con su nombre y madera (servicio.ts, `recalcular`).
-  return esPersonalizado(q.solicitudes[i])
-    ? linea.producto.descripcion
-    : descripcionLinea({ ...linea, descripcionDocumento: null });
-}
-/**
- * Descripción para el documento que se guarda: vacía o igual a la generada queda en null, así el documento
- * sigue al ítem si después cambian el modelo, la madera o las medidas.
- */
-export function descripcionAGuardar(q: Cotizacion, i: number, texto: string) {
-  const v = texto.trim();
-  const generada = descripcionGenerada(q, i);
-  return !v || (generada !== null && (v === generada || v === nombreProducto(generada))) ? null : v;
 }
 /**
  * Lo que ya se sabe de un ítem pendiente, aparte del modelo y la cantidad que muestra la fila. El largo se lee
@@ -1258,9 +1221,8 @@ export function CotizacionPanel({
                                   <CampoEditable
                                     className="item-campo item-campo-descripcion"
                                     etiqueta="Descripción para el documento"
-                                    // Abre con el texto que se ve para retocarlo, también en un ítem pendiente (su
-                                    // modelo); sin modelo aún no hay descripción y se ve como campo vacío.
-                                    valor={s.descripcion || (linea || s.modelo ? descripcion : '')}
+                                    // Abre con el texto que se ve para retocarlo (regla común con la app).
+                                    valor={descripcionEditable(actual, i)}
                                     vacio="Agregar descripción"
                                     editable={editableDato}
                                     discreto

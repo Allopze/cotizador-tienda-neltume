@@ -1,5 +1,6 @@
 package cl.puertasneltume.cotizador.nucleo.api
 
+import cl.puertasneltume.cotizador.nucleo.modelo.Linea
 import cl.puertasneltume.cotizador.nucleo.modelo.DescuentoItem
 import cl.puertasneltume.cotizador.nucleo.modelo.Fabrica
 import cl.puertasneltume.cotizador.nucleo.modelo.Mensaje
@@ -341,6 +342,16 @@ class Cambios internal constructor(private val o: JsonObjectBuilder) {
         "personalizado",
         if (familia == null) JsonNull else buildJsonObject { put("familia", familia) },
     )
+
+    /**
+     * «Convertir en producto especial» (cotizacion-panel.tsx): el ítem de catálogo pasa a especial de su misma familia,
+     * con el precio de la línea y el costo de fábrica en pesos enteros (la planilla trae decimales; mínimo $1).
+     */
+    fun convertirEnEspecial(indice: Int, linea: Linea) {
+        personalizado(indice, linea.producto.familia)
+        itemNumero(indice, "precioUnitario", linea.precioUnitario)
+        itemNumero(indice, "costoFabrica", maxOf(1L, Math.round(linea.precioFabrica ?: linea.producto.precioNeto)))
+    }
 
     fun descuento(porcentaje: Double) = o.put("descuento", porcentaje)
 
