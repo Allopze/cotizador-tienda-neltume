@@ -48,9 +48,16 @@ data class EstadoHistorial(
     val recargando: Boolean = false,
     val error: String? = null,
     val vendedoras: List<String> = emptyList(),
-    val partesCsv: Int? = null,
-    val exportando: Boolean = false,
+    /** Total con que se calcularon las partes del CSV (el listado pasa de un archivo); null sin partes. */
+    val totalCsv: Int? = null,
+    /** Parte que se descarga (0: el listado entero); null si no se exporta. */
+    val exportandoParte: Int? = null,
+    /** Mensaje del servidor al fallar la exportación, sobre la lista como en la web. */
+    val errorExportar: String? = null,
 ) {
+    val exportando: Boolean get() = exportandoParte != null
+    val partesCsv: List<ParteCsv>? get() = totalCsv?.let { partesCsv(it) }
+
     val filtros: FiltrosHistorial
         get() = FiltrosHistorial(
             q = q,
@@ -109,7 +116,7 @@ class HistorialViewModel(private val c: Contenedor) : ViewModel() {
         carga?.cancel()
         carga = viewModelScope.launch {
             if (espera > 0) delay(espera)
-            _estado.update { it.copy(cargando = it.items.isEmpty() || !it.recargando, error = null, partesCsv = null) }
+            _estado.update { it.copy(cargando = it.items.isEmpty() || !it.recargando, error = null, totalCsv = null) }
             try {
                 val d = c.api.listado(_estado.value.filtros, 1, POR_PAGINA)
                 _estado.update { it.copy(items = d.cotizaciones, total = d.total, pagina = 1, cargando = false, recargando = false) }
@@ -132,6 +139,7 @@ class HistorialViewModel(private val c: Contenedor) : ViewModel() {
                         total = d.total,
                         pagina = e.pagina + 1,
                         cargandoMas = false,
+                        error = null,
                     )
                 }
             } catch (x: FalloApi) {
@@ -140,21 +148,33 @@ class HistorialViewModel(private val c: Contenedor) : ViewModel() {
         }
     }
 
-    /** Exporta a CSV; sobre 5.000 filas el servidor pide hacerlo por partes. */
+    /**
+     * Exporta a CSV (`exportar` de historial.tsx). Sin `parte`, si el listado no cabe en un archivo ofrece las partes
+     * sin pedir nada; si creció desde que se cargó, el servidor responde con el total y también se ofrecen. Un fallo
+     * deja el mensaje del servidor en [EstadoHistorial.errorExportar].
+     */
     suspend fun exportar(parte: Int? = null): Descarga? {
-        _estado.update { it.copy(exportando = true) }
+        val e = _estado.value
+        if (e.exportando) return null
+        _estado.update { it.copy(errorExportar = null) }
+        if (parte == null && partesCsv(e.total) != null) {
+            _estado.update { it.copy(totalCsv = e.total) }
+            return null
+        }
+        _estado.update { it.copy(exportandoParte = parte ?: 0) }
         return try {
-            c.api.exportarCsv(_estado.value.filtros, parte)
-        } catch (e: FalloApi) {
-            if (e.codigo == "exportacion_por_partes") {
-                val partes = (e.detalle?.get("partes") as? JsonPrimitive)?.intOrNull
-                _estado.update { it.copy(partesCsv = partes) }
-                null
-            } else throw e
+            c.api.exportarCsv(e.filtros, parte)
+        } catch (x: FalloApi) {
+            val total = (x.detalle?.get("total") as? JsonPrimitive)?.intOrNull
+            if (x.codigo == "exportacion_por_partes" && parte == null && total != null) _estado.update { it.copy(totalCsv = total) }
+            else _estado.update { it.copy(errorExportar = x.message) }
+            null
         } finally {
-            _estado.update { it.copy(exportando = false) }
+            _estado.update { it.copy(exportandoParte = null) }
         }
     }
+
+    fun cerrarPartes() = _estado.update { it.copy(totalCsv = null) }
 
     suspend fun actividad(id: String): List<EventoCotizacion> = c.api.detalle(id).eventos
 

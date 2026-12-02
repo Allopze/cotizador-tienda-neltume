@@ -26,7 +26,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -44,13 +43,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import cl.puertasneltume.cotizador.comun.LocalAvisos
 import cl.puertasneltume.cotizador.comun.LocalNavegador
 import cl.puertasneltume.cotizador.comun.vm
-import cl.puertasneltume.cotizador.cotizar.ItemMenu
 import cl.puertasneltume.cotizador.cotizar.LocalCotizador
 import cl.puertasneltume.cotizador.cotizar.SelectorFecha
 import cl.puertasneltume.cotizador.diseno.Aviso
@@ -60,34 +58,20 @@ import cl.puertasneltume.cotizador.diseno.BotonSecundario
 import cl.puertasneltume.cotizador.diseno.BotonTexto
 import cl.puertasneltume.cotizador.diseno.Campo
 import cl.puertasneltume.cotizador.diseno.ChipFiltro
-import cl.puertasneltume.cotizador.diseno.EstadoVacio
 import cl.puertasneltume.cotizador.diseno.Iconos
-import cl.puertasneltume.cotizador.diseno.LineaPasos
 import cl.puertasneltume.cotizador.diseno.Neltume
 import cl.puertasneltume.cotizador.diseno.Pildora
-import cl.puertasneltume.cotizador.diseno.PildoraEstado
 import cl.puertasneltume.cotizador.diseno.Rotulo
-import cl.puertasneltume.cotizador.diseno.Tarjeta
 import cl.puertasneltume.cotizador.diseno.TituloPantalla
 import cl.puertasneltume.cotizador.diseno.TituloSeccion
 import cl.puertasneltume.cotizador.diseno.TonoAviso
 import cl.puertasneltume.cotizador.navegacion.Ruta
 import cl.puertasneltume.cotizador.nucleo.api.Descarga
-import cl.puertasneltume.cotizador.nucleo.api.FalloApi
-import cl.puertasneltume.cotizador.nucleo.modelo.EstadoCotizacion
-import cl.puertasneltume.cotizador.nucleo.modelo.EventoCotizacion
 import cl.puertasneltume.cotizador.nucleo.modelo.ResumenCotizacion
 import cl.puertasneltume.cotizador.nucleo.reglas.Fechas
-import cl.puertasneltume.cotizador.nucleo.reglas.SIN_CLIENTE
-import cl.puertasneltume.cotizador.nucleo.reglas.autoria
-import cl.puertasneltume.cotizador.nucleo.reglas.avancePedido
-import cl.puertasneltume.cotizador.nucleo.reglas.estadoPago
 import cl.puertasneltume.cotizador.nucleo.reglas.etiquetaComercial
-import cl.puertasneltume.cotizador.nucleo.reglas.etiquetaEvento
 import cl.puertasneltume.cotizador.nucleo.reglas.etiquetaOperativo
-import cl.puertasneltume.cotizador.nucleo.reglas.nombreProducto
 import cl.puertasneltume.cotizador.nucleo.reglas.numeroCotizacion
-import cl.puertasneltume.cotizador.nucleo.reglas.pesos
 import cl.puertasneltume.cotizador.nucleo.reglas.plural
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -103,7 +87,6 @@ fun PantallaHistorial() {
     val e by vm.estado.collectAsStateWithLifecycle()
     val navegador = LocalNavegador.current
     val cotizador = LocalCotizador.current
-    val avisos = LocalAvisos.current
     val contexto = LocalContext.current
     val alcance = rememberCoroutineScope()
     var filtros by remember { mutableStateOf(false) }
@@ -124,22 +107,16 @@ fun PantallaHistorial() {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }, "Guardar o enviar el CSV"))
     }
-    fun exportar(parte: Int? = null) = alcance.launch {
-        try {
-            vm.exportar(parte)?.let { entregarCsv(it) }
-        } catch (x: FalloApi) {
-            avisos.mostrar(x.message ?: "No se pudo exportar.", largo = true)
-        }
-    }
+    fun exportar(parte: Int? = null) = alcance.launch { vm.exportar(parte)?.let { entregarCsv(it) } }
 
     Column(Modifier.fillMaxSize().background(c.papel)) {
         Column(Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 16.dp, vertical = 8.dp)) {
-            TituloPantalla("Historial", subtitulo = plural(e.total, "registro")) {
-                BotonIcono(Iconos.Descargar, "Exportar CSV", { exportar() }, habilitado = !e.exportando && e.total > 0)
+            TituloPantalla("Historial", subtitulo = if (e.cargando) null else plural(e.total, if (e.filtros.activos) "resultado" else "registro")) {
+                BotonIcono(Iconos.Descargar, if (e.exportandoParte == 0) "Exportando…" else "Exportar CSV", { exportar() }, habilitado = !e.exportando && !e.cargando && e.total > 0)
             }
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Campo(e.q, vm::buscar, "N°, cliente, RUT o producto", Modifier.weight(1f), icono = Iconos.Buscar,
+                Campo(e.q, vm::buscar, "Buscar N°, cliente, RUT, teléfono o producto", Modifier.weight(1f), icono = Iconos.Buscar, largoMaximo = 200,
                     final = if (e.q.isNotEmpty()) ({ BotonIcono(Iconos.Cerrar, "Borrar búsqueda", { vm.buscar("") }) }) else null)
                 Spacer(Modifier.width(8.dp))
                 Box {
@@ -158,31 +135,34 @@ fun PantallaHistorial() {
         e.filtro.ayuda?.takeIf { e.filtro != FiltroEstado.PAPELERA }?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = c.apagado, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
         }
+        e.errorExportar?.let { Aviso(it, Modifier.padding(horizontal = 16.dp, vertical = 6.dp), TonoAviso.PELIGRO) }
         e.partesCsv?.let { partes ->
-            Aviso("El listado tiene más de 5.000 filas: descárgalo por partes, en el orden del historial.", Modifier.padding(16.dp), TonoAviso.ATENCION) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    (1..partes).forEach { p -> BotonTexto("Parte $p", { exportar(p) }) }
+            Aviso(textoPartes(e.totalCsv ?: e.total, partes.size), Modifier.padding(horizontal = 16.dp, vertical = 6.dp), TonoAviso.ATENCION) {
+                FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    partes.forEach { p ->
+                        BotonSecundario(if (e.exportandoParte == p.parte) "Exportando…" else textoBotonParte(p), { exportar(p.parte) }, habilitado = !e.exportando)
+                    }
+                    BotonTexto("Cerrar", vm::cerrarPartes)
                 }
+            }
+        }
+        e.error?.let { error ->
+            Aviso(error, Modifier.padding(horizontal = 16.dp, vertical = 6.dp), TonoAviso.PELIGRO) {
+                BotonTexto("Reintentar", vm::recargar)
             }
         }
         PullToRefreshBox(e.recargando, vm::recargar, Modifier.fillMaxSize()) {
             when {
                 e.cargando && e.items.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = c.verde) }
-                e.error != null && e.items.isEmpty() -> EstadoVacio(Iconos.Wifi, "No se pudo cargar el historial", e.error!!) {
-                    BotonPrincipal("Reintentar", vm::recargar, icono = Iconos.Recargar)
-                }
-                e.items.isEmpty() -> EstadoVacio(
-                    Iconos.Historial,
-                    if (e.filtros.activos) "Nada con estos filtros" else "Todavía no hay cotizaciones",
-                    if (e.filtros.activos) "Prueba con otra búsqueda o limpia los filtros." else "Las cotizaciones aparecen aquí desde el primer pedido.",
-                ) { if (e.filtros.activos) BotonSecundario("Limpiar filtros", vm::limpiar) }
+                e.items.isEmpty() && e.filtros.activos -> Vacio("Sin resultados.") { BotonTexto("Limpiar filtros", vm::limpiar) }
+                e.items.isEmpty() -> if (e.error == null) Vacio("Aquí encontrarás las cotizaciones que vayas preparando.")
                 else -> LazyColumn(
                     state = lista,
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    e.items.groupBy { Fechas.mesAnio(it.fecha.ifEmpty { it.creada }) }.forEach { (mes, filas) ->
-                        stickyHeader(key = "mes-$mes") {
+                    gruposPorMes(e.items).forEachIndexed { i, (mes, filas) ->
+                        stickyHeader(key = "mes-$i-$mes") {
                             Text(
                                 mes,
                                 style = MaterialTheme.typography.titleSmall,
@@ -212,47 +192,6 @@ fun PantallaHistorial() {
     actividad?.let { r -> HojaActividad(r, vm) { actividad = null } }
 }
 
-@Composable
-private fun FilaHistorial(r: ResumenCotizacion, abrir: () -> Unit, duplicar: () -> Unit, verActividad: () -> Unit, verPdf: (() -> Unit)?) {
-    val c = Neltume.colores
-    var menu by remember { mutableStateOf(false) }
-    Tarjeta(abrir) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(numeroCotizacion(r.numero), style = MaterialTheme.typography.titleMedium, color = c.tinta)
-            Spacer(Modifier.width(8.dp))
-            PildoraEstado(r.estado, vencida = r.vencida && r.estado == EstadoCotizacion.EMITIDA)
-            Spacer(Modifier.weight(1f))
-            Text(pesos(r.total), style = MaterialTheme.typography.titleMedium, color = c.tinta)
-            Box {
-                BotonIcono(Iconos.MasOpciones, "Acciones de ${numeroCotizacion(r.numero)}", { menu = true })
-                DropdownMenu(menu, { menu = false }) {
-                    ItemMenu("Abrir", Iconos.Externo) { menu = false; abrir() }
-                    verPdf?.let { ItemMenu("Ver PDF", Iconos.Archivo) { menu = false; it() } }
-                    ItemMenu("Duplicar", Iconos.Duplicar) { menu = false; duplicar() }
-                    ItemMenu("Actividad", Iconos.Historial) { menu = false; verActividad() }
-                }
-            }
-        }
-        Text(r.cliente.nombre?.takeIf { it.isNotBlank() } ?: SIN_CLIENTE, style = MaterialTheme.typography.bodyMedium, color = c.tinta)
-        if (r.productos.isNotBlank()) Text(nombreProducto(r.productos), style = MaterialTheme.typography.bodySmall, color = c.apagado, maxLines = 2)
-        Spacer(Modifier.height(8.dp))
-        if (r.estado == EstadoCotizacion.APROBADA || r.estado == EstadoCotizacion.EMITIDA) {
-            val a = avancePedido(r)
-            LineaPasos(a.hechos, a.actual, compacta = true)
-            Spacer(Modifier.height(8.dp))
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                listOfNotNull(Fechas.corta(r.fecha.ifEmpty { r.creada }), r.cliente.comuna, if (r.pendientes > 0) plural(r.pendientes, "pendiente") else null).joinToString(" · "),
-                style = MaterialTheme.typography.labelSmall,
-                color = c.apagado,
-                modifier = Modifier.weight(1f),
-            )
-            estadoPago(r)?.let { Pildora(it, c.tonal, c.tintaSuave) }
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun HojaFiltros(e: EstadoHistorial, vm: HistorialViewModel, alCerrar: () -> Unit) {
@@ -266,27 +205,31 @@ private fun HojaFiltros(e: EstadoHistorial, vm: HistorialViewModel, alCerrar: ()
                 BotonSecundario(e.desde?.let { "Desde ${Fechas.chilena(it)}" } ?: "Desde", { calendario = "desde" }, Modifier.weight(1f), icono = Iconos.Calendario)
                 BotonSecundario(e.hasta?.let { "Hasta ${Fechas.chilena(it)}" } ?: "Hasta", { calendario = "hasta" }, Modifier.weight(1f), icono = Iconos.Calendario)
             }
-            if (e.desde != null && e.hasta != null && e.desde > e.hasta) Aviso("«Desde» es posterior a «Hasta»: no habrá resultados.", tono = TonoAviso.ATENCION)
+            if (e.desde != null && e.hasta != null && e.desde > e.hasta) Aviso("La fecha «Desde» es posterior a «Hasta»: corrige el rango para ver resultados.", tono = TonoAviso.PELIGRO)
             if (e.desde != null || e.hasta != null) BotonTexto("Quitar fechas", { vm.cambiar { it.copy(desde = null, hasta = null) } })
+            // Un valor por filtro, como los select de la web: tocar el elegido vuelve a «Todos».
             Rotulo("Seguimiento")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ChipFiltro("Todos", e.comercial.isEmpty(), { vm.cambiar { it.copy(comercial = emptySet()) } })
                 etiquetaComercial.forEach { (estado, nombre) ->
                     val clave = estado.name.lowercase()
-                    ChipFiltro(nombre, clave in e.comercial, { vm.cambiar { it.copy(comercial = if (clave in it.comercial) it.comercial - clave else it.comercial + clave) } })
+                    ChipFiltro(nombre, clave in e.comercial, { vm.cambiar { it.copy(comercial = if (clave in it.comercial) emptySet() else setOf(clave)) } })
                 }
             }
             Rotulo("Operación")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ChipFiltro("Todas", e.operativo.isEmpty(), { vm.cambiar { it.copy(operativo = emptySet()) } })
                 etiquetaOperativo.forEach { (estado, nombre) ->
                     val clave = estado.clave
-                    ChipFiltro(nombre, clave in e.operativo, { vm.cambiar { it.copy(operativo = if (clave in it.operativo) it.operativo - clave else it.operativo + clave) } })
+                    ChipFiltro(nombre, clave in e.operativo, { vm.cambiar { it.copy(operativo = if (clave in it.operativo) emptySet() else setOf(clave)) } })
                 }
             }
-            if (e.vendedoras.isNotEmpty()) {
-                Rotulo("Vendedora")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ChipFiltro("Todas", e.vendedora == null, { vm.cambiar { it.copy(vendedora = null) } })
-                    e.vendedoras.forEach { v -> ChipFiltro(v, e.vendedora == v, { vm.cambiar { it.copy(vendedora = v) } }) }
+            // Una vendedora guardada en el filtro sigue elegible aunque la lista aún no llegue.
+            Rotulo("Vendedora")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ChipFiltro("Todas", e.vendedora == null, { vm.cambiar { it.copy(vendedora = null) } })
+                (listOfNotNull(e.vendedora) + e.vendedoras).distinct().forEach { v ->
+                    ChipFiltro(v, e.vendedora == v, { vm.cambiar { it.copy(vendedora = if (it.vendedora == v) null else v) } })
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -296,44 +239,22 @@ private fun HojaFiltros(e: EstadoHistorial, vm: HistorialViewModel, alCerrar: ()
         }
     }
     calendario?.let { cual ->
-        SelectorFecha((if (cual == "desde") e.desde else e.hasta) ?: Fechas.hoy(), null, "2100-12-31", { calendario = null }) { f ->
+        // Como los min y max de la web: «Desde» no pasa de «Hasta» y «Hasta» no baja de «Desde».
+        val hoy = Fechas.hoy()
+        val (actual, min, max) = if (cual == "desde") Triple(e.desde ?: e.hasta?.let { minOf(it, hoy) } ?: hoy, null, e.hasta ?: "2100-12-31")
+        else Triple(e.hasta ?: e.desde?.let { maxOf(it, hoy) } ?: hoy, e.desde, "2100-12-31")
+        SelectorFecha(actual, min, max, { calendario = null }) { f ->
             vm.cambiar { if (cual == "desde") it.copy(desde = f) else it.copy(hasta = f) }
             calendario = null
         }
     }
 }
 
-/** Registro de actividad de una cotización: cada cambio con su fecha y quién lo hizo. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Vacío del listado con el texto de la web y, si hay filtros, «Limpiar filtros». */
 @Composable
-private fun HojaActividad(r: ResumenCotizacion, vm: HistorialViewModel, alCerrar: () -> Unit) {
-    val c = Neltume.colores
-    var eventos by remember { mutableStateOf<List<EventoCotizacion>?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(r.id) {
-        try {
-            eventos = vm.actividad(r.id)
-        } catch (e: FalloApi) {
-            error = e.message
-        }
-    }
-    ModalBottomSheet(alCerrar, containerColor = c.superficie) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
-            TituloSeccion("Actividad de la ${numeroCotizacion(r.numero)}", detalle = autoria(r.creadaPor, r.emitidaPor, r.aprobadaPor, r.anuladaPor))
-            Spacer(Modifier.height(12.dp))
-            error?.let { Aviso(it, tono = TonoAviso.PELIGRO) }
-            if (eventos == null && error == null) CircularProgressIndicator(color = c.verde)
-            eventos?.reversed()?.forEach { ev ->
-                Row(Modifier.padding(vertical = 8.dp)) {
-                    Box(Modifier.padding(top = 6.dp).width(8.dp).height(8.dp).background(c.verde, androidx.compose.foundation.shape.CircleShape))
-                    Spacer(Modifier.width(12.dp))
-                    Column {
-                        Text(etiquetaEvento(ev.tipo), style = MaterialTheme.typography.titleSmall, color = c.tinta)
-                        ev.detalle?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.tintaSuave) }
-                        Text("${Fechas.fechaHora(ev.fecha)}${ev.usuario?.let { " · $it" } ?: ""}", style = MaterialTheme.typography.labelSmall, color = c.apagado)
-                    }
-                }
-            }
-        }
+private fun Vacio(texto: String, accion: (@Composable () -> Unit)? = null) {
+    Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(texto, style = MaterialTheme.typography.bodyMedium, color = Neltume.colores.apagado, textAlign = TextAlign.Center)
+        accion?.invoke()
     }
 }
