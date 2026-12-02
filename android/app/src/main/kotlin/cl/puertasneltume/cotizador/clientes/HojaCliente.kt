@@ -47,6 +47,7 @@ import cl.puertasneltume.cotizador.nucleo.modelo.ReceptorFacturacion
 import cl.puertasneltume.cotizador.nucleo.modelo.TipoDocumento
 import cl.puertasneltume.cotizador.nucleo.reglas.correoValido
 import cl.puertasneltume.cotizador.nucleo.reglas.normalizarRut
+import cl.puertasneltume.cotizador.nucleo.reglas.receptorAGuardar
 import cl.puertasneltume.cotizador.nucleo.reglas.receptorTieneContenido
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonNull
@@ -78,16 +79,6 @@ internal fun erroresReceptor(r: ReceptorFacturacion): Map<String, String> = buil
     r.rut?.trim()?.takeIf { it.isNotEmpty() && normalizarRut(it) == null }?.let { put("rut", "Revisa el RUT (ej. 76.543.210-3).") }
     r.correo?.trim()?.takeIf { it.isNotEmpty() && !correoValido(it) }?.let { put("correo", "Revisa el correo (ej. facturas@empresa.cl).") }
 }
-
-/** El receptor como lo envía la web (`editableAReceptor`): recortado y con el RUT normalizado si es válido. */
-internal fun receptorLimpio(r: ReceptorFacturacion) = ReceptorFacturacion(
-    razonSocial = r.razonSocial?.trim()?.ifEmpty { null },
-    rut = r.rut?.let { normalizarRut(it) ?: it.trim().ifEmpty { null } },
-    giro = r.giro?.trim()?.ifEmpty { null },
-    direccion = r.direccion?.trim()?.ifEmpty { null },
-    comuna = r.comuna?.trim()?.ifEmpty { null },
-    correo = r.correo?.trim()?.ifEmpty { null },
-)
 
 /** La hoja se rehace al cambiar de ficha (p. ej. con «Abrir ficha existente»), como la `key` del formulario web. */
 @Composable
@@ -139,7 +130,7 @@ private fun FormularioCliente(modo: ModoCliente, alCerrar: () -> Unit, alAbrirEx
                 error = "Revisa el RUT o correo de facturación antes de guardar."
                 return
             }
-            receptorFinal = receptorLimpio(receptor).takeIf { receptorTieneContenido(it) }
+            receptorFinal = receptorAGuardar(receptor).takeIf { receptorTieneContenido(it) }
         }
         val cuerpo = buildJsonObject {
             if (editar != null) {

@@ -228,4 +228,23 @@ class DetalleItemTest {
         assertEquals("Producto especial · fuera de catálogo", subtituloTarjeta(sinNombre, 0))
         assertEquals("Pendiente de completar", subtituloTarjeta(pendiente("faltan_datos"), 0))
     }
+
+    @Test fun loEscritoSinGuardarSeCuentaPorCampo() {
+        val base = camposIniciales(borrador, 0)
+        assertEquals(0, camposSinGuardar(base, base))
+        assertEquals(0, camposSinGuardar(base, base.copy(descripcion = base.descripcion + " ")))
+        assertEquals(2, camposSinGuardar(base, base.copy(descripcion = "Otra", modelo = "Ranco")))
+        assertEquals(1, camposSinGuardar(base, base.copy(descTipo = "monto")))
+    }
+
+    @Test fun lasPreguntasDelDetalleSonSoloLasDelItem() {
+        val dos = borrador.copy(
+            incompletos = listOf(Incompleto(0, Rechazo("modelo_desconocido")), Incompleto(1, Rechazo("modelo_desconocido"))),
+            montos = borrador.montos.copy(lineas = emptyList()),
+        )
+        val preguntas = preguntasDelItem(dos, 0)
+        assertTrue(preguntas.isNotEmpty())
+        assertTrue(preguntas.all { it.indices == listOf(0) })
+        assertTrue(preguntasDelItem(borrador, 0).isEmpty())
+    }
 }

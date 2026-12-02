@@ -29,6 +29,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavBackStack
@@ -43,6 +44,10 @@ import cl.puertasneltume.cotizador.cotizar.CotizadorViewModel
 import cl.puertasneltume.cotizador.cotizar.HojaDetalleItem
 import cl.puertasneltume.cotizador.cotizar.ListaReferencias
 import cl.puertasneltume.cotizador.cotizar.LocalCotizador
+import cl.puertasneltume.cotizador.cotizar.item.preguntasDelItem
+import cl.puertasneltume.cotizador.cotizar.panel.EstadoPanel
+import cl.puertasneltume.cotizador.cotizar.panel.LocalEstadoPanel
+import cl.puertasneltume.cotizador.catalogo.textoBotonAlta
 import cl.puertasneltume.cotizador.cotizar.TarjetaItem
 import cl.puertasneltume.cotizador.cotizar.vistaItems
 import cl.puertasneltume.cotizador.datos.CifradorEnClaro
@@ -54,7 +59,9 @@ import cl.puertasneltume.cotizador.nucleo.api.JsonNeltume
 import cl.puertasneltume.cotizador.nucleo.modelo.Cotizacion
 import cl.puertasneltume.cotizador.nucleo.modelo.Detalle
 import cl.puertasneltume.cotizador.nucleo.modelo.EstadoCotizacion
+import cl.puertasneltume.cotizador.nucleo.modelo.Incompleto
 import cl.puertasneltume.cotizador.nucleo.modelo.Personalizado
+import cl.puertasneltume.cotizador.nucleo.modelo.Rechazo
 import cl.puertasneltume.cotizador.nucleo.modelo.ReferenciaItem
 import cl.puertasneltume.cotizador.nucleo.reglas.descripcionItem
 import cl.puertasneltume.cotizador.nucleo.reglas.itemCorregible
@@ -235,5 +242,24 @@ class CapturasItemsTest {
         compose.onNode(hasText("Eliminar referencia") and hasClickAction()).performClick()
         compose.waitForIdle()
         assertEquals(emptyList(), guardadas)
+    }
+
+    @Test fun elPendienteMuestraSusPreguntasYLoEscritoSeCuenta() {
+        val b = cotizacion("detalle-borrador")
+        val q = b.copy(
+            incompletos = listOf(Incompleto(0, Rechazo("modelo_desconocido"))),
+            montos = b.montos.copy(lineas = b.montos.lineas.filter { it.indice != 0 }),
+        )
+        val panel = EstadoPanel()
+        compose.setContent { Marco { CompositionLocalProvider(LocalEstadoPanel provides panel) { Items(q, editable = true) } } }
+        compose.onNode(hasText("Completar producto") and hasClickAction()).performClick()
+        compose.waitForIdle()
+        val pregunta = preguntasDelItem(q, 0).first()
+        compose.onNodeWithText(pregunta.texto, substring = true).assertExists()
+        if (pregunta.alta != null) compose.onNode(hasText(textoBotonAlta(pregunta)!!) and hasClickAction()).assertExists()
+        captureScreenRoboImage("build/capturas/items-pendiente-preguntas-360.png")
+        compose.onNode(hasSetTextAction() and hasText("Descripción para el documento")).performTextReplacement("Puerta a pedido")
+        compose.waitForIdle()
+        assertEquals(1, panel.camposSinGuardar)
     }
 }
