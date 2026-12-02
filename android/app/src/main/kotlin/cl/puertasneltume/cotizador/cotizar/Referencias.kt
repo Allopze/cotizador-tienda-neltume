@@ -122,6 +122,16 @@ fun ListaReferencias(
     var subiendo by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     var error by remember { mutableStateOf<String?>(null) }
     var fotoPendiente by remember { mutableStateOf<Uri?>(null) }
+    // Quitar una referencia se confirma, como la web (referencias-item.tsx, `eliminar`).
+    var eliminando by remember { mutableStateOf<Int?>(null) }
+    eliminando?.let { i ->
+        val r = actuales.getOrNull(i)
+        if (r == null) eliminando = null
+        else DialogoConfirmacion(TITULO_ELIMINAR_REFERENCIA, mensajeEliminarReferencia(r.nombre), TITULO_ELIMINAR_REFERENCIA, peligro = true) { ok ->
+            eliminando = null
+            if (ok) guardar(actuales.filterIndexed { j, _ -> j != i })
+        }
+    }
     LaunchedEffect(subiendo > 0) { alSubir(subiendo > 0) }
 
     fun subir(uris: List<Uri>) {
@@ -187,7 +197,7 @@ fun ListaReferencias(
                 if (editable) BotonIcono(
                     Iconos.Cerrar,
                     "Quitar ${r.nombre}",
-                    { guardar(actuales.filterIndexed { j, _ -> j != i }) },
+                    { eliminando = i },
                     Modifier.align(Alignment.TopEnd).padding(2.dp).size(32.dp),
                     tono = c.tinta,
                     fondo = c.superficie.copy(alpha = 0.9f),
@@ -213,6 +223,11 @@ fun ListaReferencias(
         }
     }
 }
+
+const val TITULO_ELIMINAR_REFERENCIA = "Eliminar referencia"
+
+fun mensajeEliminarReferencia(nombre: String) =
+    "Se quitará «$nombre» de este producto. Las cotizaciones emitidas, revisiones o duplicados que ya la tengan la conservan."
 
 private const val LADO_MAXIMO = 2560
 
