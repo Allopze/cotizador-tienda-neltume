@@ -192,6 +192,13 @@ class ApiNeltume(val http: ClienteHttp) {
     suspend fun despachos(filtros: FiltrosDespachos, pagina: Int = 1, porPagina: Int = 50): RespuestaDespachos =
         http.obtener(RespuestaDespachos.serializer(), "api/despachos", filtros.parametros(pagina, porPagina))
 
+    /** Despachos en CSV con los filtros y el orden de la pantalla; `parte` cuando el listado no cabe en un archivo. */
+    suspend fun exportarDespachosCsv(filtros: FiltrosDespachos, parte: Int? = null): Descarga =
+        http.descargar("api/despachos", filtros.parametros(1, 50) - "pagina" - "porPagina" + buildMap {
+            put("formato", "csv")
+            if (parte != null) put("parte", parte.toString())
+        })
+
     /** Una sola fila de Despachos, para refrescarla después de una acción; null si ya no es un pedido. */
     suspend fun filaDespacho(id: String): FilaDespacho? =
         http.obtener(RespuestaDespachos.serializer(), "api/despachos", mapOf("id" to id)).filas.firstOrNull()

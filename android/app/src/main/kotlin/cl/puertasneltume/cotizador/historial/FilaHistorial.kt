@@ -1,5 +1,7 @@
 package cl.puertasneltume.cotizador.historial
 
+import cl.puertasneltume.cotizador.comun.enMiles
+import cl.puertasneltume.cotizador.comun.maximoExportacion
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,8 +55,6 @@ import cl.puertasneltume.cotizador.nucleo.reglas.autoria
 import cl.puertasneltume.cotizador.nucleo.reglas.avancePedido
 import cl.puertasneltume.cotizador.nucleo.reglas.estadoPago
 import cl.puertasneltume.cotizador.nucleo.reglas.etiquetaEvento
-import cl.puertasneltume.cotizador.nucleo.reglas.MAX_EXPORTACION
-import cl.puertasneltume.cotizador.nucleo.reglas.ParteCsv
 import cl.puertasneltume.cotizador.nucleo.reglas.partesCsv
 import cl.puertasneltume.cotizador.nucleo.reglas.nombreProducto
 import cl.puertasneltume.cotizador.nucleo.reglas.numeroCotizacion
@@ -66,12 +66,9 @@ import cl.puertasneltume.cotizador.nucleo.reglas.plural
 
 /** «Hay 7.300 cotizaciones con estos filtros…»: el mismo texto que la web sobre los botones de las partes. */
 internal fun textoPartes(total: Int, partes: Int) =
-    "Hay ${miles(total)} cotizaciones con estos filtros y un archivo CSV admite ${miles(MAX_EXPORTACION)}. " +
+    "Hay ${enMiles(total)} cotizaciones con estos filtros y un archivo CSV admite $maximoExportacion. " +
         "Descárgalas en $partes partes, de la más reciente a la más antigua, o acota «Desde» y «Hasta» para un archivo por período."
 
-internal fun textoBotonParte(p: ParteCsv) = "Parte ${p.parte}: ${miles(p.desde)} a ${miles(p.hasta)}"
-
-private fun miles(n: Int) = cl.puertasneltume.cotizador.nucleo.reglas.NumerosCL.agruparMiles(n.toString())
 
 /** Grupos por mes en el orden del listado (el servidor ordena por la última actualización), como `grupos` de la web. */
 internal fun gruposPorMes(items: List<ResumenCotizacion>): List<Pair<String, List<ResumenCotizacion>>> {

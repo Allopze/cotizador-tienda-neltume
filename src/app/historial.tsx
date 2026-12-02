@@ -18,15 +18,13 @@ import { EncabezadoPagina } from './encabezado-pagina';
 import { guardarSesion, leerSesion } from './memoria-pantalla';
 import { SIN_CLIENTE, SIN_NUMERO, fechaCorta, limpiarTermino, mesAnio, nombreProducto, partesCsv, plural } from './formato';
 import {
-  ErrorSolicitud,
   codigoDe,
   esSilencioso,
-  guardarArchivo,
   mensajeDe,
-  pedirArchivo,
   pedirJSON,
 } from './solicitud';
 import { FilaHistorial } from './historial/fila-historial';
+import { AvisoPartesCsv, useExportacionCsv } from './exportacion-csv';
 
 /** Un estado, o una vista: las que vencen pronto, con saldo, por facturar o la papelera de borradores. */
 type Filtro = 'todas' | EstadoCotizacion | 'vencen' | 'saldo' | 'por_facturar' | 'papelera';
@@ -202,45 +200,20 @@ export function Historial({ historial, actualId, duplicar, duplicando }: Props) 
   }
   const filtrado = hayFiltros(filtros);
   const papelera = filtros.estado === 'papelera';
-  const [exportando, setExportando] = useState<number | null>(null),
-    [errorExportar, setErrorExportar] = useState(''),
-    // Listado más largo que un archivo: total y filtros con que se calcularon las partes.
-    [porPartes, setPorPartes] = useState<{ total: number; clave: string } | null>(null);
   const claveFiltros = parametros(filtros).toString();
-  const partes = porPartes?.clave === claveFiltros ? partesCsv(porPartes.total) : null;
+  const exportacion = useExportacionCsv({
+    url: (parte) => {
+      const p = parametros(filtros);
+      p.set('formato', 'csv');
+      if (parte !== undefined) p.set('parte', String(parte));
+      return `/api/accion?${p}`;
+    },
+    clave: claveFiltros,
+    total,
+    nombre: 'cotizaciones.csv',
+  });
+  const { exportando, exportar } = exportacion;
   const vendedoras = useVendedoras(!papelera);
-  /** Sin `parte`, descarga el listado entero si cabe en un archivo; si no, ofrece las partes (nunca corta). */
-  async function exportar(parte?: number) {
-    setErrorExportar('');
-    if (parte === undefined && partesCsv(total)) {
-      setPorPartes({ total, clave: claveFiltros });
-      return;
-    }
-    setExportando(parte ?? 0);
-    const params = parametros(filtros);
-    params.set('formato', 'csv');
-    if (parte !== undefined) params.set('parte', String(parte));
-    try {
-      const { blob, nombre } = await pedirArchivo(`/api/accion?${params}`);
-      guardarArchivo(blob, nombre ?? 'cotizaciones.csv');
-    } catch (e) {
-      if (esSilencioso(e)) return;
-      // El listado creció desde que se cargó: el servidor dice cuántas hay y en cuántas partes.
-      if (e instanceof ErrorSolicitud && e.status === 409 && parte === undefined) {
-        const detalle = await pedirJSON(`/api/accion?${params}`).then(
-          () => null,
-          (r) => (r instanceof ErrorSolicitud && r.codigo === 'exportacion_por_partes' ? r.detalle : null),
-        );
-        if (typeof detalle?.total === 'number') {
-          setPorPartes({ total: detalle.total, clave: claveFiltros });
-          return;
-        }
-      }
-      setErrorExportar(mensajeDe(e));
-    } finally {
-      setExportando(null);
-    }
-  }
   return (
     <>
       <EncabezadoPagina titulo="Historial de cotizaciones" id="historial-titulo">
@@ -368,37 +341,16 @@ export function Historial({ historial, actualId, duplicar, duplicando }: Props) 
             ))}
           </div>
         </div>
-        {errorExportar && (
+        {exportacion.error && (
           <p className="history-empty catalog-error" role="alert">
-            {errorExportar}
+            {exportacion.error}
           </p>
         )}
-        {partes && !papelera && (
-          <div className="notice history-partes" role="status">
-            <p>
-              Hay {porPartes!.total.toLocaleString('es-CL')} cotizaciones con estos filtros y un archivo CSV admite{' '}
-              {MAX_EXPORTACION.toLocaleString('es-CL')}. Descárgalas en {partes.length} partes, de la más reciente a la
-              más antigua, o acota «Desde» y «Hasta» para un archivo por período.
-            </p>
-            <div className="history-partes-botones">
-              {partes.map((p) => (
-                <button
-                  key={p.parte}
-                  type="button"
-                  className="button secondary small"
-                  onClick={() => void exportar(p.parte)}
-                  disabled={exportando !== null}
-                >
-                  {exportando === p.parte
-                    ? 'Exportando…'
-                    : `Parte ${p.parte}: ${p.desde.toLocaleString('es-CL')} a ${p.hasta.toLocaleString('es-CL')}`}
-                </button>
-              ))}
-              <button type="button" className="link" onClick={() => setPorPartes(null)}>
-                Cerrar
-              </button>
-            </div>
-          </div>
+        {!papelera && (
+          <AvisoPartesCsv
+            exportacion={exportacion}
+            texto={`Hay ${exportacion.totalPartes.toLocaleString('es-CL')} cotizaciones con estos filtros y un archivo CSV admite ${MAX_EXPORTACION.toLocaleString('es-CL')}. Descárgalas en ${exportacion.partes?.length ?? 0} partes, de la más reciente a la más antigua, o acota «Desde» y «Hasta» para un archivo por período.`}
+          />
         )}
         {error && !papelera && (
           <p className="history-empty catalog-error" role="alert">
