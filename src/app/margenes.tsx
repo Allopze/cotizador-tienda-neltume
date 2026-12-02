@@ -7,24 +7,13 @@ import {
   margenAPorcentaje,
   porcentajeAMargen,
 } from '@/negocio/cifras';
-import { margenProducto, origenMargen, porcentaje, REGLAS, type Linea, type OrigenMargen } from '@/negocio/precios';
+import { margenProducto, origenMargen, porcentaje, REGLAS, type Linea } from '@/negocio/precios';
+import { textoMargen } from '@/negocio/ganancia';
 import { CampoEditable } from './campo-editable';
 import { MARGEN_MAX, MARGEN_MIN } from '@/negocio/limites';
 import type { CambiosEdicion } from './contrato';
 
 type Editar = (cambios: CambiosEdicion, campo: string) => Promise<boolean>;
-
-// En pantalla el margen se llama «ganancia» (sobre el costo de fábrica): es la palabra que usan las vendedoras.
-const ORIGEN: Record<OrigenMargen, string> = {
-  linea: ' · cambiada a mano en esta línea',
-  cotizacion: ' · cambiada a mano para toda la cotización',
-  precio: ' · según el precio unitario fijado a mano',
-  categoria: '',
-};
-
-/** «Ganancia estándar: 55 % · Ganancia aplicada: 42 % — cambiada a mano en esta línea». Márgenes en fracción. */
-const textoMargen = (estandar: number, aplicado: number, origen: OrigenMargen) =>
-  `Ganancia estándar: ${porcentaje(margenAPorcentaje(estandar))} · Ganancia aplicada: ${porcentaje(margenAPorcentaje(aplicado))}${ORIGEN[origen]}`;
 
 /** Lo que dice una línea de su margen cuando no se puede editar (cotización aprobada o anulada). */
 export function textoMargenLinea(actual: Cotizacion, linea: Linea) {

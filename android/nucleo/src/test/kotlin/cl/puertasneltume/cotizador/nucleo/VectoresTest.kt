@@ -20,6 +20,13 @@ import cl.puertasneltume.cotizador.nucleo.reglas.descripcionEditable
 import cl.puertasneltume.cotizador.nucleo.reglas.descripcionGenerada
 import cl.puertasneltume.cotizador.nucleo.reglas.descripcionItem
 import cl.puertasneltume.cotizador.nucleo.reglas.limpiarTermino
+import cl.puertasneltume.cotizador.nucleo.reglas.categoriaMargen
+import cl.puertasneltume.cotizador.nucleo.reglas.margenProducto
+import cl.puertasneltume.cotizador.nucleo.reglas.textoMargen
+import cl.puertasneltume.cotizador.nucleo.reglas.errorDescuentoItem
+import cl.puertasneltume.cotizador.nucleo.reglas.descuentoEscrito
+import cl.puertasneltume.cotizador.nucleo.reglas.SIN_CATALOGO
+import cl.puertasneltume.cotizador.nucleo.reglas.OrigenMargen
 import cl.puertasneltume.cotizador.nucleo.reglas.autoria
 import cl.puertasneltume.cotizador.nucleo.reglas.avancePedido
 import cl.puertasneltume.cotizador.nucleo.reglas.decimalCampo
@@ -128,6 +135,18 @@ class VectoresTest {
             val campo = if (a[2].texto() == "ancho") CampoMedida.ANCHO else CampoMedida.ALTO
             num(leerMedida(a[0].texto()!!, a[1].texto()!!, campo))
         },
+        "categoriaMargen" to { a -> txt(categoriaMargen(a[0].como())) },
+        "margenProducto" to { a ->
+            val r = a[1].jsonObject
+            val margenes = (r["margenes"] as? JsonObject)?.mapValues { it.value.doble()!! }
+            num(margenProducto(a[0].como(), r["ajuste"]!!.doble()!!, margenes))
+        },
+        "textoMargen" to { a -> txt(textoMargen(a[0].doble()!!, a[1].doble()!!, OrigenMargen.valueOf(a[2].texto()!!.uppercase()))) },
+        "errorDescuentoItem" to { a -> txt(errorDescuentoItem(a[0].texto()!!, a[1].texto()!!, a[2].largo()!!)) },
+        "descuentoEscrito" to { a ->
+            descuentoEscrito(a[0].texto()!!, a[1].texto()!!)?.let { d -> buildJsonObject { put("tipo", d.tipo); put("valor", num(d.valor)) } } ?: JsonNull
+        },
+        "SIN_CATALOGO" to { _ -> JsonArray(SIN_CATALOGO.sorted().map { JsonPrimitive(it) }) },
         "descripcionItem" to { a -> txt(descripcionItem(cotizacionDe(a[0]), a[1].entero()!!)) },
         "descripcionGenerada" to { a -> txt(descripcionGenerada(cotizacionDe(a[0]), a[1].entero()!!)) },
         "descripcionEditable" to { a -> txt(descripcionEditable(cotizacionDe(a[0]), a[1].entero()!!)) },

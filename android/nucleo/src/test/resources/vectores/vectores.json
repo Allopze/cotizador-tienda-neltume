@@ -5022,6 +5022,1573 @@
    "salida": "Validez: 10 días hábiles"
   }
  ],
+ "categoriaMargen": [
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "HUILO HUILO",
+     "familia": "PUERTA",
+     "tipo": null,
+     "madera": "PINO OREGON",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "HUILO HUILO PINO OREGON 0,8 A 0,85 MT X 2,1 MT",
+     "filaOrigen": 10
+    }
+   ],
+   "salida": "puertas_solidas_oregon"
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "RANC-1",
+     "modelo": "RANCO",
+     "familia": "PUERTA",
+     "tipo": null,
+     "madera": "RAULI",
+     "medida": "90 A 95",
+     "anchoMin": 0.9,
+     "anchoMax": 0.95,
+     "altoMin": 2,
+     "altoMax": 2.4,
+     "largo": 2.4,
+     "precioNeto": 120000,
+     "descripcion": "HUILO HUILO PINO OREGON 0,8 A 0,85 MT X 2,1 MT",
+     "filaOrigen": 10
+    }
+   ],
+   "salida": "puertas_solidas_rauli"
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "MAR-2X4",
+     "modelo": "MARCO",
+     "familia": "MARCO",
+     "tipo": null,
+     "madera": "PINO OREGON",
+     "medida": "2X4",
+     "anchoMin": null,
+     "anchoMax": null,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "HUILO HUILO PINO OREGON 0,8 A 0,85 MT X 2,1 MT",
+     "filaOrigen": 10
+    }
+   ],
+   "salida": "marcos_solidos_oregon"
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "MAR-2X4-3",
+     "modelo": "MARCO",
+     "familia": "MARCO",
+     "tipo": null,
+     "madera": "LENGA",
+     "medida": "2X4",
+     "anchoMin": null,
+     "anchoMax": null,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 3.6,
+     "precioNeto": 120000,
+     "descripcion": "HUILO HUILO PINO OREGON 0,8 A 0,85 MT X 2,1 MT",
+     "filaOrigen": 10
+    }
+   ],
+   "salida": "marcos_solidos_lenga"
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "SET-30X70",
+     "modelo": "MARCO",
+     "familia": "MARCO",
+     "tipo": "SET DE MARCO",
+     "madera": "PINO FINGER",
+     "medida": "30X70",
+     "anchoMin": null,
+     "anchoMax": null,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "HUILO HUILO PINO OREGON 0,8 A 0,85 MT X 2,1 MT",
+     "filaOrigen": 10
+    }
+   ],
+   "salida": "marcos_finger_sin_enchape"
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "MOL-1",
+     "modelo": "GUARDAPOLVO",
+     "familia": "MOLDURA",
+     "tipo": null,
+     "madera": "PINO OREGON",
+     "medida": "1X4",
+     "anchoMin": null,
+     "anchoMax": null,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 3.2,
+     "precioNeto": 120000,
+     "descripcion": "HUILO HUILO PINO OREGON 0,8 A 0,85 MT X 2,1 MT",
+     "filaOrigen": 10
+    }
+   ],
+   "salida": "accesorios_madera_solida"
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "PT-1",
+     "modelo": "PIEZA T",
+     "familia": "PIEZAS_T",
+     "tipo": null,
+     "madera": "MARA",
+     "medida": "1X2",
+     "anchoMin": null,
+     "anchoMax": null,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.4,
+     "precioNeto": 120000,
+     "descripcion": "HUILO HUILO PINO OREGON 0,8 A 0,85 MT X 2,1 MT",
+     "filaOrigen": 10
+    }
+   ],
+   "salida": "accesorios_madera_solida"
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "MOLCO",
+     "familia": "PUERTA",
+     "tipo": null,
+     "madera": "PREPINTADA",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "MOLCO PREPINTADA 0,8 MT",
+     "filaOrigen": 10
+    }
+   ],
+   "salida": "puertas_prepintadas"
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "COZ COZ",
+     "familia": "PUERTA",
+     "tipo": "ENCHAPADA",
+     "madera": "MARA",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "COZ COZ ENCHAPADA MARA",
+     "filaOrigen": 10
+    }
+   ],
+   "salida": "puertas_enchapadas_mara"
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "COZ COZ",
+     "familia": "PUERTA",
+     "tipo": "ENCHAPADA",
+     "madera": "CEDRO",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "COZ COZ ENCHAPADA CEDRO",
+     "filaOrigen": 10
+    }
+   ],
+   "salida": "otros"
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "RANCO",
+     "familia": "PUERTA",
+     "tipo": null,
+     "madera": "RAULÍ",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "RANCO RAULÍ",
+     "filaOrigen": 10
+    }
+   ],
+   "salida": "puertas_solidas_rauli"
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "HUILO HUILO",
+     "familia": "PUERTA",
+     "tipo": null,
+     "madera": "LENGA",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "HUILO HUILO LENGA",
+     "filaOrigen": 10
+    }
+   ],
+   "salida": "puertas_solidas_mara_lenga"
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "X",
+     "familia": "PUERTA",
+     "tipo": null,
+     "madera": "ALAMO",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "X ALAMO",
+     "filaOrigen": 10
+    }
+   ],
+   "salida": "otros"
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "MARCO",
+     "familia": "MARCO",
+     "tipo": "SET DE MARCO",
+     "madera": "PINO FINGER",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "SET MARCO PINO FINGER ENCHAPADO MARA",
+     "filaOrigen": 10
+    }
+   ],
+   "salida": "marcos_finger_enchapados"
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "MARCO",
+     "familia": "MARCO",
+     "tipo": null,
+     "madera": "PINO FINGER",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "SET MARCO PINO FINGER SIN ENCHAPE",
+     "filaOrigen": 10
+    }
+   ],
+   "salida": "marcos_finger_sin_enchape"
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "MARCO",
+     "familia": "MARCO",
+     "tipo": null,
+     "madera": "PINO  FINGER",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "MARCO FINGER DESNUDO ENCHAPADO",
+     "filaOrigen": 10
+    }
+   ],
+   "salida": "marcos_finger_sin_enchape"
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "MARCO",
+     "familia": "MARCO",
+     "tipo": null,
+     "madera": "OREGÓN",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "MARCO OREGÓN 2X4",
+     "filaOrigen": 10
+    }
+   ],
+   "salida": "marcos_solidos_oregon"
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "MARCO",
+     "familia": "MARCO",
+     "tipo": null,
+     "madera": "RAULI",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "MARCO RAULI 2X4",
+     "filaOrigen": 10
+    }
+   ],
+   "salida": "accesorios_madera_solida"
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "MARCO",
+     "familia": "MARCO",
+     "tipo": null,
+     "madera": "LENGA",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "MARCO PREPINTADO LENGA",
+     "filaOrigen": 10
+    }
+   ],
+   "salida": "otros"
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "GUARDAPOLVO",
+     "familia": "MOLDURA",
+     "tipo": null,
+     "madera": "PINO FINGER",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "GUARDAPOLVO FINGER",
+     "filaOrigen": 10
+    }
+   ],
+   "salida": "otros"
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "PIEZA T",
+     "familia": "PIEZAS_T",
+     "tipo": null,
+     "madera": "CEDRO",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "PIEZA T CEDRO",
+     "filaOrigen": 10
+    }
+   ],
+   "salida": "accesorios_madera_solida"
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "Instalación",
+     "familia": "OTRO",
+     "tipo": null,
+     "madera": "",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "Instalación",
+     "filaOrigen": 10
+    }
+   ],
+   "salida": "otros"
+  }
+ ],
+ "margenProducto": [
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "HUILO HUILO",
+     "familia": "PUERTA",
+     "tipo": null,
+     "madera": "PINO OREGON",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "HUILO HUILO PINO OREGON 0,8 A 0,85 MT X 2,1 MT",
+     "filaOrigen": 10
+    },
+    {
+     "ajuste": 0.25,
+     "margenes": {
+      "puertas_solidas_mara_lenga": 0.55,
+      "puertas_solidas_oregon": 0.85,
+      "puertas_solidas_rauli": 0.55,
+      "puertas_prepintadas": 1.4,
+      "puertas_enchapadas_mara": 0.75,
+      "marcos_finger_sin_enchape": 1,
+      "marcos_finger_enchapados": 0.75,
+      "marcos_solidos_oregon": 0.85,
+      "marcos_solidos_lenga": 0.55,
+      "accesorios_madera_solida": 0.25,
+      "otros": 0.25
+     }
+    }
+   ],
+   "salida": 0.85
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "RANC-1",
+     "modelo": "RANCO",
+     "familia": "PUERTA",
+     "tipo": null,
+     "madera": "RAULI",
+     "medida": "90 A 95",
+     "anchoMin": 0.9,
+     "anchoMax": 0.95,
+     "altoMin": 2,
+     "altoMax": 2.4,
+     "largo": 2.4,
+     "precioNeto": 120000,
+     "descripcion": "HUILO HUILO PINO OREGON 0,8 A 0,85 MT X 2,1 MT",
+     "filaOrigen": 10
+    },
+    {
+     "ajuste": 0.25,
+     "margenes": {
+      "puertas_solidas_mara_lenga": 0.55,
+      "puertas_solidas_oregon": 0.85,
+      "puertas_solidas_rauli": 0.55,
+      "puertas_prepintadas": 1.4,
+      "puertas_enchapadas_mara": 0.75,
+      "marcos_finger_sin_enchape": 1,
+      "marcos_finger_enchapados": 0.75,
+      "marcos_solidos_oregon": 0.85,
+      "marcos_solidos_lenga": 0.55,
+      "accesorios_madera_solida": 0.25,
+      "otros": 0.25
+     }
+    }
+   ],
+   "salida": 0.55
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "MAR-2X4",
+     "modelo": "MARCO",
+     "familia": "MARCO",
+     "tipo": null,
+     "madera": "PINO OREGON",
+     "medida": "2X4",
+     "anchoMin": null,
+     "anchoMax": null,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "HUILO HUILO PINO OREGON 0,8 A 0,85 MT X 2,1 MT",
+     "filaOrigen": 10
+    },
+    {
+     "ajuste": 0.25,
+     "margenes": {
+      "puertas_solidas_mara_lenga": 0.55,
+      "puertas_solidas_oregon": 0.85,
+      "puertas_solidas_rauli": 0.55,
+      "puertas_prepintadas": 1.4,
+      "puertas_enchapadas_mara": 0.75,
+      "marcos_finger_sin_enchape": 1,
+      "marcos_finger_enchapados": 0.75,
+      "marcos_solidos_oregon": 0.85,
+      "marcos_solidos_lenga": 0.55,
+      "accesorios_madera_solida": 0.25,
+      "otros": 0.25
+     }
+    }
+   ],
+   "salida": 0.85
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "MAR-2X4-3",
+     "modelo": "MARCO",
+     "familia": "MARCO",
+     "tipo": null,
+     "madera": "LENGA",
+     "medida": "2X4",
+     "anchoMin": null,
+     "anchoMax": null,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 3.6,
+     "precioNeto": 120000,
+     "descripcion": "HUILO HUILO PINO OREGON 0,8 A 0,85 MT X 2,1 MT",
+     "filaOrigen": 10
+    },
+    {
+     "ajuste": 0.25,
+     "margenes": {
+      "puertas_solidas_mara_lenga": 0.55,
+      "puertas_solidas_oregon": 0.85,
+      "puertas_solidas_rauli": 0.55,
+      "puertas_prepintadas": 1.4,
+      "puertas_enchapadas_mara": 0.75,
+      "marcos_finger_sin_enchape": 1,
+      "marcos_finger_enchapados": 0.75,
+      "marcos_solidos_oregon": 0.85,
+      "marcos_solidos_lenga": 0.55,
+      "accesorios_madera_solida": 0.25,
+      "otros": 0.25
+     }
+    }
+   ],
+   "salida": 0.55
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "SET-30X70",
+     "modelo": "MARCO",
+     "familia": "MARCO",
+     "tipo": "SET DE MARCO",
+     "madera": "PINO FINGER",
+     "medida": "30X70",
+     "anchoMin": null,
+     "anchoMax": null,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "HUILO HUILO PINO OREGON 0,8 A 0,85 MT X 2,1 MT",
+     "filaOrigen": 10
+    },
+    {
+     "ajuste": 0.25,
+     "margenes": {
+      "puertas_solidas_mara_lenga": 0.55,
+      "puertas_solidas_oregon": 0.85,
+      "puertas_solidas_rauli": 0.55,
+      "puertas_prepintadas": 1.4,
+      "puertas_enchapadas_mara": 0.75,
+      "marcos_finger_sin_enchape": 1,
+      "marcos_finger_enchapados": 0.75,
+      "marcos_solidos_oregon": 0.85,
+      "marcos_solidos_lenga": 0.55,
+      "accesorios_madera_solida": 0.25,
+      "otros": 0.25
+     }
+    }
+   ],
+   "salida": 1
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "MOL-1",
+     "modelo": "GUARDAPOLVO",
+     "familia": "MOLDURA",
+     "tipo": null,
+     "madera": "PINO OREGON",
+     "medida": "1X4",
+     "anchoMin": null,
+     "anchoMax": null,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 3.2,
+     "precioNeto": 120000,
+     "descripcion": "HUILO HUILO PINO OREGON 0,8 A 0,85 MT X 2,1 MT",
+     "filaOrigen": 10
+    },
+    {
+     "ajuste": 0.25,
+     "margenes": {
+      "puertas_solidas_mara_lenga": 0.55,
+      "puertas_solidas_oregon": 0.85,
+      "puertas_solidas_rauli": 0.55,
+      "puertas_prepintadas": 1.4,
+      "puertas_enchapadas_mara": 0.75,
+      "marcos_finger_sin_enchape": 1,
+      "marcos_finger_enchapados": 0.75,
+      "marcos_solidos_oregon": 0.85,
+      "marcos_solidos_lenga": 0.55,
+      "accesorios_madera_solida": 0.25,
+      "otros": 0.25
+     }
+    }
+   ],
+   "salida": 0.25
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "PT-1",
+     "modelo": "PIEZA T",
+     "familia": "PIEZAS_T",
+     "tipo": null,
+     "madera": "MARA",
+     "medida": "1X2",
+     "anchoMin": null,
+     "anchoMax": null,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.4,
+     "precioNeto": 120000,
+     "descripcion": "HUILO HUILO PINO OREGON 0,8 A 0,85 MT X 2,1 MT",
+     "filaOrigen": 10
+    },
+    {
+     "ajuste": 0.25,
+     "margenes": {
+      "puertas_solidas_mara_lenga": 0.55,
+      "puertas_solidas_oregon": 0.85,
+      "puertas_solidas_rauli": 0.55,
+      "puertas_prepintadas": 1.4,
+      "puertas_enchapadas_mara": 0.75,
+      "marcos_finger_sin_enchape": 1,
+      "marcos_finger_enchapados": 0.75,
+      "marcos_solidos_oregon": 0.85,
+      "marcos_solidos_lenga": 0.55,
+      "accesorios_madera_solida": 0.25,
+      "otros": 0.25
+     }
+    }
+   ],
+   "salida": 0.25
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "MOLCO",
+     "familia": "PUERTA",
+     "tipo": null,
+     "madera": "PREPINTADA",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "MOLCO PREPINTADA 0,8 MT",
+     "filaOrigen": 10
+    },
+    {
+     "ajuste": 0.25,
+     "margenes": {
+      "puertas_solidas_mara_lenga": 0.55,
+      "puertas_solidas_oregon": 0.85,
+      "puertas_solidas_rauli": 0.55,
+      "puertas_prepintadas": 1.4,
+      "puertas_enchapadas_mara": 0.75,
+      "marcos_finger_sin_enchape": 1,
+      "marcos_finger_enchapados": 0.75,
+      "marcos_solidos_oregon": 0.85,
+      "marcos_solidos_lenga": 0.55,
+      "accesorios_madera_solida": 0.25,
+      "otros": 0.25
+     }
+    }
+   ],
+   "salida": 1.4
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "COZ COZ",
+     "familia": "PUERTA",
+     "tipo": "ENCHAPADA",
+     "madera": "MARA",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "COZ COZ ENCHAPADA MARA",
+     "filaOrigen": 10
+    },
+    {
+     "ajuste": 0.25,
+     "margenes": {
+      "puertas_solidas_mara_lenga": 0.55,
+      "puertas_solidas_oregon": 0.85,
+      "puertas_solidas_rauli": 0.55,
+      "puertas_prepintadas": 1.4,
+      "puertas_enchapadas_mara": 0.75,
+      "marcos_finger_sin_enchape": 1,
+      "marcos_finger_enchapados": 0.75,
+      "marcos_solidos_oregon": 0.85,
+      "marcos_solidos_lenga": 0.55,
+      "accesorios_madera_solida": 0.25,
+      "otros": 0.25
+     }
+    }
+   ],
+   "salida": 0.75
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "COZ COZ",
+     "familia": "PUERTA",
+     "tipo": "ENCHAPADA",
+     "madera": "CEDRO",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "COZ COZ ENCHAPADA CEDRO",
+     "filaOrigen": 10
+    },
+    {
+     "ajuste": 0.25,
+     "margenes": {
+      "puertas_solidas_mara_lenga": 0.55,
+      "puertas_solidas_oregon": 0.85,
+      "puertas_solidas_rauli": 0.55,
+      "puertas_prepintadas": 1.4,
+      "puertas_enchapadas_mara": 0.75,
+      "marcos_finger_sin_enchape": 1,
+      "marcos_finger_enchapados": 0.75,
+      "marcos_solidos_oregon": 0.85,
+      "marcos_solidos_lenga": 0.55,
+      "accesorios_madera_solida": 0.25,
+      "otros": 0.25
+     }
+    }
+   ],
+   "salida": 0.25
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "RANCO",
+     "familia": "PUERTA",
+     "tipo": null,
+     "madera": "RAULÍ",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "RANCO RAULÍ",
+     "filaOrigen": 10
+    },
+    {
+     "ajuste": 0.25,
+     "margenes": {
+      "puertas_solidas_mara_lenga": 0.55,
+      "puertas_solidas_oregon": 0.85,
+      "puertas_solidas_rauli": 0.55,
+      "puertas_prepintadas": 1.4,
+      "puertas_enchapadas_mara": 0.75,
+      "marcos_finger_sin_enchape": 1,
+      "marcos_finger_enchapados": 0.75,
+      "marcos_solidos_oregon": 0.85,
+      "marcos_solidos_lenga": 0.55,
+      "accesorios_madera_solida": 0.25,
+      "otros": 0.25
+     }
+    }
+   ],
+   "salida": 0.55
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "HUILO HUILO",
+     "familia": "PUERTA",
+     "tipo": null,
+     "madera": "LENGA",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "HUILO HUILO LENGA",
+     "filaOrigen": 10
+    },
+    {
+     "ajuste": 0.25,
+     "margenes": {
+      "puertas_solidas_mara_lenga": 0.55,
+      "puertas_solidas_oregon": 0.85,
+      "puertas_solidas_rauli": 0.55,
+      "puertas_prepintadas": 1.4,
+      "puertas_enchapadas_mara": 0.75,
+      "marcos_finger_sin_enchape": 1,
+      "marcos_finger_enchapados": 0.75,
+      "marcos_solidos_oregon": 0.85,
+      "marcos_solidos_lenga": 0.55,
+      "accesorios_madera_solida": 0.25,
+      "otros": 0.25
+     }
+    }
+   ],
+   "salida": 0.55
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "X",
+     "familia": "PUERTA",
+     "tipo": null,
+     "madera": "ALAMO",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "X ALAMO",
+     "filaOrigen": 10
+    },
+    {
+     "ajuste": 0.25,
+     "margenes": {
+      "puertas_solidas_mara_lenga": 0.55,
+      "puertas_solidas_oregon": 0.85,
+      "puertas_solidas_rauli": 0.55,
+      "puertas_prepintadas": 1.4,
+      "puertas_enchapadas_mara": 0.75,
+      "marcos_finger_sin_enchape": 1,
+      "marcos_finger_enchapados": 0.75,
+      "marcos_solidos_oregon": 0.85,
+      "marcos_solidos_lenga": 0.55,
+      "accesorios_madera_solida": 0.25,
+      "otros": 0.25
+     }
+    }
+   ],
+   "salida": 0.25
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "MARCO",
+     "familia": "MARCO",
+     "tipo": "SET DE MARCO",
+     "madera": "PINO FINGER",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "SET MARCO PINO FINGER ENCHAPADO MARA",
+     "filaOrigen": 10
+    },
+    {
+     "ajuste": 0.25,
+     "margenes": {
+      "puertas_solidas_mara_lenga": 0.55,
+      "puertas_solidas_oregon": 0.85,
+      "puertas_solidas_rauli": 0.55,
+      "puertas_prepintadas": 1.4,
+      "puertas_enchapadas_mara": 0.75,
+      "marcos_finger_sin_enchape": 1,
+      "marcos_finger_enchapados": 0.75,
+      "marcos_solidos_oregon": 0.85,
+      "marcos_solidos_lenga": 0.55,
+      "accesorios_madera_solida": 0.25,
+      "otros": 0.25
+     }
+    }
+   ],
+   "salida": 0.75
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "MARCO",
+     "familia": "MARCO",
+     "tipo": null,
+     "madera": "PINO FINGER",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "SET MARCO PINO FINGER SIN ENCHAPE",
+     "filaOrigen": 10
+    },
+    {
+     "ajuste": 0.25,
+     "margenes": {
+      "puertas_solidas_mara_lenga": 0.55,
+      "puertas_solidas_oregon": 0.85,
+      "puertas_solidas_rauli": 0.55,
+      "puertas_prepintadas": 1.4,
+      "puertas_enchapadas_mara": 0.75,
+      "marcos_finger_sin_enchape": 1,
+      "marcos_finger_enchapados": 0.75,
+      "marcos_solidos_oregon": 0.85,
+      "marcos_solidos_lenga": 0.55,
+      "accesorios_madera_solida": 0.25,
+      "otros": 0.25
+     }
+    }
+   ],
+   "salida": 1
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "MARCO",
+     "familia": "MARCO",
+     "tipo": null,
+     "madera": "PINO  FINGER",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "MARCO FINGER DESNUDO ENCHAPADO",
+     "filaOrigen": 10
+    },
+    {
+     "ajuste": 0.25,
+     "margenes": {
+      "puertas_solidas_mara_lenga": 0.55,
+      "puertas_solidas_oregon": 0.85,
+      "puertas_solidas_rauli": 0.55,
+      "puertas_prepintadas": 1.4,
+      "puertas_enchapadas_mara": 0.75,
+      "marcos_finger_sin_enchape": 1,
+      "marcos_finger_enchapados": 0.75,
+      "marcos_solidos_oregon": 0.85,
+      "marcos_solidos_lenga": 0.55,
+      "accesorios_madera_solida": 0.25,
+      "otros": 0.25
+     }
+    }
+   ],
+   "salida": 1
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "MARCO",
+     "familia": "MARCO",
+     "tipo": null,
+     "madera": "OREGÓN",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "MARCO OREGÓN 2X4",
+     "filaOrigen": 10
+    },
+    {
+     "ajuste": 0.25,
+     "margenes": {
+      "puertas_solidas_mara_lenga": 0.55,
+      "puertas_solidas_oregon": 0.85,
+      "puertas_solidas_rauli": 0.55,
+      "puertas_prepintadas": 1.4,
+      "puertas_enchapadas_mara": 0.75,
+      "marcos_finger_sin_enchape": 1,
+      "marcos_finger_enchapados": 0.75,
+      "marcos_solidos_oregon": 0.85,
+      "marcos_solidos_lenga": 0.55,
+      "accesorios_madera_solida": 0.25,
+      "otros": 0.25
+     }
+    }
+   ],
+   "salida": 0.85
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "MARCO",
+     "familia": "MARCO",
+     "tipo": null,
+     "madera": "RAULI",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "MARCO RAULI 2X4",
+     "filaOrigen": 10
+    },
+    {
+     "ajuste": 0.25,
+     "margenes": {
+      "puertas_solidas_mara_lenga": 0.55,
+      "puertas_solidas_oregon": 0.85,
+      "puertas_solidas_rauli": 0.55,
+      "puertas_prepintadas": 1.4,
+      "puertas_enchapadas_mara": 0.75,
+      "marcos_finger_sin_enchape": 1,
+      "marcos_finger_enchapados": 0.75,
+      "marcos_solidos_oregon": 0.85,
+      "marcos_solidos_lenga": 0.55,
+      "accesorios_madera_solida": 0.25,
+      "otros": 0.25
+     }
+    }
+   ],
+   "salida": 0.25
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "MARCO",
+     "familia": "MARCO",
+     "tipo": null,
+     "madera": "LENGA",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "MARCO PREPINTADO LENGA",
+     "filaOrigen": 10
+    },
+    {
+     "ajuste": 0.25,
+     "margenes": {
+      "puertas_solidas_mara_lenga": 0.55,
+      "puertas_solidas_oregon": 0.85,
+      "puertas_solidas_rauli": 0.55,
+      "puertas_prepintadas": 1.4,
+      "puertas_enchapadas_mara": 0.75,
+      "marcos_finger_sin_enchape": 1,
+      "marcos_finger_enchapados": 0.75,
+      "marcos_solidos_oregon": 0.85,
+      "marcos_solidos_lenga": 0.55,
+      "accesorios_madera_solida": 0.25,
+      "otros": 0.25
+     }
+    }
+   ],
+   "salida": 0.25
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "GUARDAPOLVO",
+     "familia": "MOLDURA",
+     "tipo": null,
+     "madera": "PINO FINGER",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "GUARDAPOLVO FINGER",
+     "filaOrigen": 10
+    },
+    {
+     "ajuste": 0.25,
+     "margenes": {
+      "puertas_solidas_mara_lenga": 0.55,
+      "puertas_solidas_oregon": 0.85,
+      "puertas_solidas_rauli": 0.55,
+      "puertas_prepintadas": 1.4,
+      "puertas_enchapadas_mara": 0.75,
+      "marcos_finger_sin_enchape": 1,
+      "marcos_finger_enchapados": 0.75,
+      "marcos_solidos_oregon": 0.85,
+      "marcos_solidos_lenga": 0.55,
+      "accesorios_madera_solida": 0.25,
+      "otros": 0.25
+     }
+    }
+   ],
+   "salida": 0.25
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "PIEZA T",
+     "familia": "PIEZAS_T",
+     "tipo": null,
+     "madera": "CEDRO",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "PIEZA T CEDRO",
+     "filaOrigen": 10
+    },
+    {
+     "ajuste": 0.25,
+     "margenes": {
+      "puertas_solidas_mara_lenga": 0.55,
+      "puertas_solidas_oregon": 0.85,
+      "puertas_solidas_rauli": 0.55,
+      "puertas_prepintadas": 1.4,
+      "puertas_enchapadas_mara": 0.75,
+      "marcos_finger_sin_enchape": 1,
+      "marcos_finger_enchapados": 0.75,
+      "marcos_solidos_oregon": 0.85,
+      "marcos_solidos_lenga": 0.55,
+      "accesorios_madera_solida": 0.25,
+      "otros": 0.25
+     }
+    }
+   ],
+   "salida": 0.25
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "Instalación",
+     "familia": "OTRO",
+     "tipo": null,
+     "madera": "",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "Instalación",
+     "filaOrigen": 10
+    },
+    {
+     "ajuste": 0.25,
+     "margenes": {
+      "puertas_solidas_mara_lenga": 0.55,
+      "puertas_solidas_oregon": 0.85,
+      "puertas_solidas_rauli": 0.55,
+      "puertas_prepintadas": 1.4,
+      "puertas_enchapadas_mara": 0.75,
+      "marcos_finger_sin_enchape": 1,
+      "marcos_finger_enchapados": 0.75,
+      "marcos_solidos_oregon": 0.85,
+      "marcos_solidos_lenga": 0.55,
+      "accesorios_madera_solida": 0.25,
+      "otros": 0.25
+     }
+    }
+   ],
+   "salida": 0.25
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "HUILO HUILO",
+     "familia": "PUERTA",
+     "tipo": null,
+     "madera": "PINO OREGON",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "HUILO HUILO PINO OREGON 0,8 A 0,85 MT X 2,1 MT",
+     "filaOrigen": 10
+    },
+    {
+     "ajuste": 0.3
+    }
+   ],
+   "salida": 0.3
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "HUILO HUILO",
+     "familia": "PUERTA",
+     "tipo": null,
+     "madera": "PINO OREGON",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "HUILO HUILO PINO OREGON 0,8 A 0,85 MT X 2,1 MT",
+     "filaOrigen": 10
+    },
+    {
+     "ajuste": 0.3,
+     "margenes": {
+      "otros": 0.4
+     }
+    }
+   ],
+   "salida": 0.4
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "RANC-1",
+     "modelo": "RANCO",
+     "familia": "PUERTA",
+     "tipo": null,
+     "madera": "RAULI",
+     "medida": "90 A 95",
+     "anchoMin": 0.9,
+     "anchoMax": 0.95,
+     "altoMin": 2,
+     "altoMax": 2.4,
+     "largo": 2.4,
+     "precioNeto": 120000,
+     "descripcion": "HUILO HUILO PINO OREGON 0,8 A 0,85 MT X 2,1 MT",
+     "filaOrigen": 10
+    },
+    {
+     "ajuste": 0.3,
+     "margenes": {}
+    }
+   ],
+   "salida": 0.3
+  }
+ ],
+ "textoMargen": [
+  {
+   "entrada": [
+    0.85,
+    0.42,
+    "linea"
+   ],
+   "salida": "Ganancia estándar: 85 % · Ganancia aplicada: 42 % · cambiada a mano en esta línea"
+  },
+  {
+   "entrada": [
+    0.55,
+    0.55,
+    "categoria"
+   ],
+   "salida": "Ganancia estándar: 55 % · Ganancia aplicada: 55 %"
+  },
+  {
+   "entrada": [
+    0.25,
+    0.3333,
+    "cotizacion"
+   ],
+   "salida": "Ganancia estándar: 25 % · Ganancia aplicada: 33,33 % · cambiada a mano para toda la cotización"
+  },
+  {
+   "entrada": [
+    1.2,
+    -0.1,
+    "precio"
+   ],
+   "salida": "Ganancia estándar: 120 % · Ganancia aplicada: -10 % · según el precio unitario fijado a mano"
+  }
+ ],
+ "errorDescuentoItem": [
+  {
+   "entrada": [
+    "porcentaje",
+    "15",
+    155000
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    "porcentaje",
+    "15,5 %",
+    155000
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    "porcentaje",
+    "101",
+    155000
+   ],
+   "salida": "El descuento no puede superar 100 %."
+  },
+  {
+   "entrada": [
+    "porcentaje",
+    "12,345",
+    155000
+   ],
+   "salida": "Usa como máximo dos decimales."
+  },
+  {
+   "entrada": [
+    "porcentaje",
+    "-5",
+    155000
+   ],
+   "salida": "Escribe un número positivo."
+  },
+  {
+   "entrada": [
+    "porcentaje",
+    "abc",
+    155000
+   ],
+   "salida": "Escribe un número positivo."
+  },
+  {
+   "entrada": [
+    "porcentaje",
+    "",
+    155000
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    "monto",
+    "$5.000",
+    155000
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    "monto",
+    "200.000",
+    155000
+   ],
+   "salida": "El descuento no puede superar el precio unitario ($155.000)."
+  },
+  {
+   "entrada": [
+    "monto",
+    "12,5",
+    155000
+   ],
+   "salida": "Escribe un monto entero en pesos."
+  },
+  {
+   "entrada": [
+    "monto",
+    "x",
+    155000
+   ],
+   "salida": "Escribe un número positivo."
+  },
+  {
+   "entrada": [
+    "monto",
+    "",
+    155000
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    "monto",
+    "155000",
+    155000
+   ],
+   "salida": null
+  }
+ ],
+ "descuentoEscrito": [
+  {
+   "entrada": [
+    "porcentaje",
+    "15"
+   ],
+   "salida": {
+    "tipo": "porcentaje",
+    "valor": 15
+   }
+  },
+  {
+   "entrada": [
+    "porcentaje",
+    "12,345"
+   ],
+   "salida": {
+    "tipo": "porcentaje",
+    "valor": 12.35
+   }
+  },
+  {
+   "entrada": [
+    "porcentaje",
+    ""
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    "porcentaje",
+    "0"
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    "monto",
+    "$5.000"
+   ],
+   "salida": {
+    "tipo": "monto",
+    "valor": 5000
+   }
+  },
+  {
+   "entrada": [
+    "monto",
+    ""
+   ],
+   "salida": null
+  },
+  {
+   "entrada": [
+    "monto",
+    "x"
+   ],
+   "salida": null
+  }
+ ],
+ "SIN_CATALOGO": [
+  {
+   "entrada": [],
+   "salida": [
+    "madera_desconocida",
+    "madera_no_disponible",
+    "medida_no_disponible",
+    "modelo_desconocido"
+   ]
+  }
+ ],
  "descripcionItem": [
   {
    "entrada": [

@@ -49,7 +49,10 @@ import { dimensionesEnMilimetros } from '@/negocio/medidas';
 import { avancePedido } from '@/negocio/pasos';
 import { preguntasPendientes } from '@/negocio/pendientes';
 import { tamanoReferencia } from '@/negocio/personalizados';
-import { pesos, porcentaje, porcentajeIva } from '@/negocio/precios';
+import { categoriaMargen, MARGENES_INICIALES, margenProducto, pesos, porcentaje, porcentajeIva } from '@/negocio/precios';
+import { textoMargen } from '@/negocio/ganancia';
+import { descuentoEscrito, errorDescuentoItem } from '@/negocio/descuento-item';
+import { SIN_CATALOGO } from '@/negocio/personalizados';
 import { fechaLocal } from '@/negocio/vigencia';
 
 const ARCHIVO = join(
@@ -316,6 +319,23 @@ function vectores() {
     ]),
     tamanoReferencia: casos(tamanoReferencia, [[100], [1024], [350000], [1048576], [2500000], [10485760]]),
     validez: casos(validez, [[COMPLETA], [{ ...COMPLETA, vence: null }], [null]]),
+    categoriaMargen: casos(categoriaMargen, PRODUCTOS_MARGEN.map((p) => [p])),
+    margenProducto: casos(margenProducto, [
+      ...PRODUCTOS_MARGEN.map((p) => [p, { ajuste: 0.25, margenes: MARGENES_INICIALES }] as Parameters<typeof margenProducto>),
+      [PRODUCTOS[0], { ajuste: 0.3 }],
+      [PRODUCTOS[0], { ajuste: 0.3, margenes: { otros: 0.4 } as unknown as typeof MARGENES_INICIALES }],
+      [PRODUCTOS[1], { ajuste: 0.3, margenes: {} as typeof MARGENES_INICIALES }],
+    ]),
+    textoMargen: casos(textoMargen, [[0.85, 0.42, 'linea'], [0.55, 0.55, 'categoria'], [0.25, 0.3333, 'cotizacion'], [1.2, -0.1, 'precio']]),
+    errorDescuentoItem: casos(errorDescuentoItem, [
+      ['porcentaje', '15', 155000], ['porcentaje', '15,5 %', 155000], ['porcentaje', '101', 155000], ['porcentaje', '12,345', 155000],
+      ['porcentaje', '-5', 155000], ['porcentaje', 'abc', 155000], ['porcentaje', '', 155000], ['monto', '$5.000', 155000],
+      ['monto', '200.000', 155000], ['monto', '12,5', 155000], ['monto', 'x', 155000], ['monto', '', 155000], ['monto', '155000', 155000],
+    ]),
+    descuentoEscrito: casos(descuentoEscrito, [
+      ['porcentaje', '15'], ['porcentaje', '12,345'], ['porcentaje', ''], ['porcentaje', '0'], ['monto', '$5.000'], ['monto', ''], ['monto', 'x'],
+    ]),
+    SIN_CATALOGO: casos(() => [...SIN_CATALOGO].sort(), [[]]),
     descripcionItem: casos(descripcionItem, INDICES_DESCRIPCION.map((i) => [DESCRIPCIONES, i])),
     descripcionGenerada: casos(descripcionGenerada, INDICES_DESCRIPCION.map((i) => [DESCRIPCIONES, i])),
     descripcionEditable: casos(descripcionEditable, INDICES_DESCRIPCION.map((i) => [DESCRIPCIONES, i])),
@@ -364,6 +384,25 @@ const DESCRIPCIONES = cotizacion({
 const INDICES_DESCRIPCION = [0, 1, 2, 3, 4, 5, 6];
 /** «=» es el texto con que abre el campo (guardarlo tal cual no fija nada). */
 const TEXTOS_DESCRIPCION = ['=', '', '  ', 'HUILO HUILO PINO OREGON 0,8 A 0,85 MT X 2,1 MT', 'Huilo Huilo', 'Puerta vidriada · Oregón', 'Castaya doble hoja', ' Texto propio '];
+/** Un producto por categoría de ganancia, más los bordes (enchapada sin Mara, finger desnudo, madera nueva). */
+const PRODUCTOS_MARGEN: Producto[] = [
+  ...PRODUCTOS,
+  producto({ modelo: 'MOLCO', madera: 'PREPINTADA', descripcion: 'MOLCO PREPINTADA 0,8 MT' }),
+  producto({ modelo: 'COZ COZ', madera: 'MARA', tipo: 'ENCHAPADA', descripcion: 'COZ COZ ENCHAPADA MARA' }),
+  producto({ modelo: 'COZ COZ', madera: 'CEDRO', tipo: 'ENCHAPADA', descripcion: 'COZ COZ ENCHAPADA CEDRO' }),
+  producto({ modelo: 'RANCO', madera: 'RAULÍ', descripcion: 'RANCO RAULÍ' }),
+  producto({ modelo: 'HUILO HUILO', madera: 'LENGA', descripcion: 'HUILO HUILO LENGA' }),
+  producto({ modelo: 'X', madera: 'ALAMO', descripcion: 'X ALAMO' }),
+  producto({ modelo: 'MARCO', familia: 'MARCO', madera: 'PINO FINGER', tipo: 'SET DE MARCO', descripcion: 'SET MARCO PINO FINGER ENCHAPADO MARA' }),
+  producto({ modelo: 'MARCO', familia: 'MARCO', madera: 'PINO FINGER', descripcion: 'SET MARCO PINO FINGER SIN ENCHAPE' }),
+  producto({ modelo: 'MARCO', familia: 'MARCO', madera: 'PINO  FINGER', descripcion: 'MARCO FINGER DESNUDO ENCHAPADO' }),
+  producto({ modelo: 'MARCO', familia: 'MARCO', madera: 'OREGÓN', descripcion: 'MARCO OREGÓN 2X4' }),
+  producto({ modelo: 'MARCO', familia: 'MARCO', madera: 'RAULI', descripcion: 'MARCO RAULI 2X4' }),
+  producto({ modelo: 'MARCO', familia: 'MARCO', madera: 'LENGA', descripcion: 'MARCO PREPINTADO LENGA' }),
+  producto({ modelo: 'GUARDAPOLVO', familia: 'MOLDURA', madera: 'PINO FINGER', descripcion: 'GUARDAPOLVO FINGER' }),
+  producto({ modelo: 'PIEZA T', familia: 'PIEZAS_T', madera: 'CEDRO', descripcion: 'PIEZA T CEDRO' }),
+  producto({ modelo: 'Instalación', familia: 'OTRO' as Producto['familia'], madera: '', descripcion: 'Instalación' }),
+];
 const PENDIENTES = {
   solicitudes: [
     solicitud({ modelo: 'HUILO HUILO', madera: 'PINO OREGON', ancho: 0.8, alto: 2.1 }),

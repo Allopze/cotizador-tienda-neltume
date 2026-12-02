@@ -1,5 +1,6 @@
 package cl.puertasneltume.cotizador.cotizar.item
 
+import cl.puertasneltume.cotizador.nucleo.reglas.errorDescuentoItem
 import cl.puertasneltume.cotizador.cotizar.nombreItem
 import cl.puertasneltume.cotizador.cotizar.vistaItems
 import cl.puertasneltume.cotizador.nucleo.api.Acciones

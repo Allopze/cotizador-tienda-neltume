@@ -2,7 +2,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { DescuentoItem } from '@/catalogo/tipos';
 import type { Cotizacion } from '@/negocio/estado';
-import { conDosDecimales, leerPesos, leerPorcentaje } from '@/negocio/cifras';
+import { descuentoEscrito, errorDescuentoItem } from '@/negocio/descuento-item';
 import {
   ahorroLinea,
   conDescuentoItem,
@@ -23,29 +23,7 @@ const OPCIONES = [
   { value: 'monto', label: 'Monto por unidad ($)' },
 ] as const;
 
-/** Lee el texto según el tipo: «15», «15,5 %» o «$5.000». Vacío es 0 (sin descuento). */
-const leer = (tipo: Tipo, texto: string) => (tipo === 'porcentaje' ? leerPorcentaje(texto) : leerPesos(texto));
-
-/** Descuento que se guarda con lo escrito (ya validado): vacío o 0 lo quita; un porcentaje lleva dos decimales. */
-export function descuentoEscrito(tipo: Tipo, texto: string): DescuentoItem | null {
-  const valor = leer(tipo, texto);
-  if (!valor) return null;
-  return { tipo, valor: tipo === 'porcentaje' ? Math.round(valor * 100) / 100 : valor };
-}
-
-/** Mensaje de error de un descuento escrito, o null si es válido. El monto nunca supera el precio unitario. */
-export function errorDescuentoItem(tipo: Tipo, texto: string, precioUnitario: number): string | null {
-  const n = leer(tipo, texto);
-  if (!Number.isFinite(n) || n < 0) return 'Escribe un número positivo.';
-  if (tipo === 'porcentaje') {
-    if (n > 100) return 'El descuento no puede superar 100 %.';
-    if (!conDosDecimales(n)) return 'Usa como máximo dos decimales.';
-    return null;
-  }
-  if (!Number.isSafeInteger(n)) return 'Escribe un monto entero en pesos.';
-  if (n > precioUnitario) return `El descuento no puede superar el precio unitario (${pesos(precioUnitario)}).`;
-  return null;
-}
+export { descuentoEscrito, errorDescuentoItem };
 
 /** «Descuento especial 15 % · Ahorro $36.000», para las líneas que ya no se pueden editar. */
 export const textoDescuentoLinea = (l: Linea) =>

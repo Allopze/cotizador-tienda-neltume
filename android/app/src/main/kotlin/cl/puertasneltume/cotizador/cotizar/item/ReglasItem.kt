@@ -7,19 +7,16 @@ import cl.puertasneltume.cotizador.nucleo.modelo.EstadoCotizacion
 import cl.puertasneltume.cotizador.nucleo.modelo.Linea
 import cl.puertasneltume.cotizador.nucleo.modelo.Rechazo
 import cl.puertasneltume.cotizador.nucleo.modelo.TipoMedida
-import cl.puertasneltume.cotizador.nucleo.reglas.OrigenMargen
-import cl.puertasneltume.cotizador.nucleo.reglas.aPesos
 import cl.puertasneltume.cotizador.nucleo.reglas.ahorroLinea
 import cl.puertasneltume.cotizador.nucleo.reglas.conDescuentoItem
-import cl.puertasneltume.cotizador.nucleo.reglas.conDosDecimales
 import cl.puertasneltume.cotizador.nucleo.reglas.descripcionItem
 import cl.puertasneltume.cotizador.nucleo.reglas.familiaEspecial
 import cl.puertasneltume.cotizador.nucleo.reglas.jsTexto
-import cl.puertasneltume.cotizador.nucleo.reglas.leerPesos
-import cl.puertasneltume.cotizador.nucleo.reglas.leerPorcentaje
 import cl.puertasneltume.cotizador.nucleo.reglas.lineaDe
-import cl.puertasneltume.cotizador.nucleo.reglas.margenAPorcentaje
 import cl.puertasneltume.cotizador.nucleo.reglas.origenMargen
+import cl.puertasneltume.cotizador.nucleo.reglas.margenProducto
+import cl.puertasneltume.cotizador.nucleo.reglas.textoMargen
+import cl.puertasneltume.cotizador.nucleo.reglas.SIN_CATALOGO
 import cl.puertasneltume.cotizador.nucleo.reglas.pesos
 import cl.puertasneltume.cotizador.nucleo.reglas.porcentaje
 import cl.puertasneltume.cotizador.nucleo.reglas.precioConDescuento
@@ -29,9 +26,6 @@ import cl.puertasneltume.cotizador.nucleo.reglas.precioConDescuento
 
 /** Motivo por el que el ítem i quedó pendiente, si lo está. */
 fun rechazoDe(q: Cotizacion, i: Int): Rechazo? = q.incompletos.firstOrNull { it.indice == i }?.rechazo
-
-/** Rechazos de algo que el catálogo no tiene: se cotizan como especial (`SIN_CATALOGO`, src/negocio/personalizados.ts). */
-val SIN_CATALOGO = setOf("modelo_desconocido", "madera_desconocida", "madera_no_disponible", "medida_no_disponible")
 
 const val ERROR_PRECIO_ESPECIAL = "Escribe el precio unitario sin IVA en pesos, entre $1 y $100.000.000."
 const val AYUDA_MEDIDA_NO_DISPONIBLE = "Esa medida no está en la lista de fábrica. Si no tienes el precio, pídelo antes de cotizar."
@@ -85,28 +79,7 @@ fun observacionConRectificar(observaciones: String?) =
 
 // --- Descuento especial del ítem (descuento-item.tsx) -----------------------------------------------------
 
-private fun leerDescuento(tipo: String, texto: String) = if (tipo == "porcentaje") leerPorcentaje(texto) else leerPesos(texto)
-
-/** Mensaje de error de un descuento escrito, o null si es válido. El monto nunca supera el precio unitario. */
-fun errorDescuentoItem(tipo: String, texto: String, precioUnitario: Long): String? {
-    val n = leerDescuento(tipo, texto)
-    if (!n.isFinite() || n < 0) return "Escribe un número positivo."
-    if (tipo == "porcentaje") {
-        if (n > 100) return "El descuento no puede superar 100 %."
-        if (!conDosDecimales(n)) return "Usa como máximo dos decimales."
-        return null
-    }
-    if (n.aPesos() == null) return "Escribe un monto entero en pesos."
-    if (n > precioUnitario) return "El descuento no puede superar el precio unitario (${pesos(precioUnitario)})."
-    return null
-}
-
-/** Descuento que se guarda con lo escrito (ya validado): vacío o 0 no guarda nada; un porcentaje lleva dos decimales. */
-fun descuentoEscrito(tipo: String, texto: String): DescuentoItem? {
-    val valor = leerDescuento(tipo, texto)
-    if (valor.isNaN() || valor == 0.0) return null
-    return DescuentoItem(tipo, if (tipo == "porcentaje") Math.round(valor * 100) / 100.0 else valor)
-}
+// `errorDescuentoItem` y `descuentoEscrito` vienen del núcleo (reglas/DescuentoEscrito.kt).
 
 /** Lo guardado de ese tipo, para el campo (vacío si el guardado es del otro tipo o no hay). */
 fun textoDescuentoGuardado(d: DescuentoItem?, tipo: String) = when {
@@ -127,16 +100,11 @@ fun resumenDescuento(l: Linea): String {
 
 // --- Ganancia de la línea (margenes.tsx) ------------------------------------------------------------------
 
-private val ORIGEN = mapOf(
-    OrigenMargen.LINEA to " · cambiada a mano en esta línea",
-    OrigenMargen.COTIZACION to " · cambiada a mano para toda la cotización",
-    OrigenMargen.PRECIO to " · según el precio unitario fijado a mano",
-    OrigenMargen.CATEGORIA to "",
-)
-
-/** «Ganancia aplicada: 42 % · cambiada a mano en esta línea» (la web antepone la estándar, que la app no calcula). */
-fun textoGananciaAplicada(q: Cotizacion, l: Linea): String? = l.margen?.let {
-    "Ganancia aplicada: ${porcentaje(margenAPorcentaje(it))}${ORIGEN.getValue(origenMargen(l, q.margenCotizacion))}"
+/** «Ganancia estándar: 85 % · Ganancia aplicada: 42 % · cambiada a mano en esta línea», como `MargenLinea` de la web. */
+fun textoGananciaAplicada(q: Cotizacion, l: Linea): String? {
+    val reglas = q.reglas
+    val estandar = margenProducto(l.producto, reglas?.ajuste ?: 0.25, reglas?.margenes)
+    return textoMargen(estandar, l.margen ?: estandar, origenMargen(l, q.margenCotizacion))
 }
 
 /** El botón que devuelve la línea a la ganancia por defecto. */
