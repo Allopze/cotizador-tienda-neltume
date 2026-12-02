@@ -567,7 +567,7 @@ private fun ClaveApi(vm: AsistenteVM, e: EstadoIA, avisos: Avisos, alQuitar: () 
             vm.apiKey,
             { vm.apiKey = it },
             "Nueva clave API",
-            ayuda = if (e.commandcodeClave) "Ingresa una clave para reemplazar la actual" else "Pega tu clave API",
+            placeholder = if (e.commandcodeClave) "Ingresa una clave para reemplazar la actual" else "Pega tu clave API",
             error = vm.errorClave,
             accionIme = ImeAction.Done,
             alAccion = { vm.guardarClave(avisos) },

@@ -217,7 +217,7 @@ internal class UsuariosVM(private val c: Contenedor) : ViewModel() {
                 cerrarClave()
                 avisos.mostrar(mensaje, largo = true)
             } catch (e: FalloApi) {
-                if (!alFallar(e)) avisos.mostrar(e.message ?: Mensajes.GENERAL, largo = true)
+                if (!alFallar(e)) error = e.message ?: Mensajes.GENERAL // como la web: aviso de la sección con «Reintentar»
             } finally {
                 ocupado = null
             }
@@ -225,8 +225,8 @@ internal class UsuariosVM(private val c: Contenedor) : ViewModel() {
     }
 
     /**
-     * Un error de la contraseña propia (falta, es incorrecta o hubo demasiados intentos) va junto a ese campo; un
-     * correo ya usado, junto al correo; el resto, al pie del formulario.
+     * Un error de la contraseña propia (falta, es incorrecta o hubo demasiados intentos) va junto a ese campo
+     * (`errorConfirmacion` de usuarios.tsx); el resto, incluido un 409, al pie del formulario.
      */
     private fun errorConfirmacion(f: Formulario): (FalloApi) -> Boolean = { e ->
         when {
@@ -234,7 +234,6 @@ internal class UsuariosVM(private val c: Contenedor) : ViewModel() {
                 f.poner("confirmacion", "")
                 f.fallar("confirmacion", e.message ?: Mensajes.GENERAL)
             }
-            e.status == 409 && e.message == "Ya existe una cuenta con ese correo." -> f.fallar("correo", e.message!!)
             else -> f.fallar(null, e.message ?: Mensajes.GENERAL)
         }
         true
@@ -430,7 +429,7 @@ private fun TarjetaUsuario(
             Avatar(u.nombre.ifBlank { u.email }, tamano = 40.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(u.nombre.ifBlank { u.email }, style = MaterialTheme.typography.titleSmall, color = c.tinta)
+                Text(u.nombre, style = MaterialTheme.typography.titleSmall, color = c.tinta)
                 Text(u.email, style = MaterialTheme.typography.bodySmall, color = c.apagado)
                 Text(
                     (if (u.rol == "admin") "Administradora" else "Sin permisos de administración") + if (propia) " · Tu cuenta" else "",
@@ -494,7 +493,7 @@ private fun HojaEdicion(vm: UsuariosVM, u: Usuario, avisos: Avisos) {
     val f = vm.edicion
     val focos = rememberFocos(f, "nombre", "correo", "confirmacion")
     val ocupado = vm.ocupado != null
-    HojaFormulario("Editar la cuenta", u.email, alCerrar = vm::cerrarEdicion, bloqueada = ocupado) {
+    HojaFormulario("Editar la cuenta de ${u.nombre}", u.email, alCerrar = vm::cerrarEdicion, bloqueada = ocupado) {
         Campo(
             f["nombre"],
             { f.poner("nombre", it) },
@@ -541,7 +540,7 @@ private fun HojaClave(vm: UsuariosVM, u: Usuario, avisos: Avisos) {
     val f = vm.clave
     val focos = rememberFocos(f, "clave", "repetida", "confirmacion")
     val ocupado = vm.ocupado != null
-    HojaFormulario("Restablecer la contraseña", "${u.nombre} · ${u.email}", alCerrar = vm::cerrarClave, bloqueada = ocupado) {
+    HojaFormulario("Restablecer la contraseña de ${u.nombre}", u.email, alCerrar = vm::cerrarClave, bloqueada = ocupado) {
         CampoContrasena(
             f["clave"],
             { f.poner("clave", it) },

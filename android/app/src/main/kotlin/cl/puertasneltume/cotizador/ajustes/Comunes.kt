@@ -7,8 +7,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -180,9 +178,10 @@ internal fun MarcoSeccion(
 }
 
 /**
- * Barra fija de guardado (`AccionesGuardar` de borrador.tsx): aparece al haber cambios, dice que están pendientes y
- * lleva el error del guardado para que se vea sin bajar al final del formulario.
+ * Barra fija de guardado (`AccionesGuardar` de borrador.tsx): siempre a la vista, dice si hay cambios pendientes y
+ * lleva el error del guardado. Bajo 400 dp los botones van uno bajo el otro para que su texto quepa entero.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun BarraGuardar(
     sucio: Boolean,
@@ -193,11 +192,7 @@ internal fun BarraGuardar(
     etiqueta: String = "Guardar cambios",
 ) {
     val c = Neltume.colores
-    AnimatedVisibility(
-        sucio || error != null,
-        enter = slideInVertically(tween(Movimiento.ENTRADA, easing = Movimiento.salida)) { it } + fadeIn(),
-        exit = slideOutVertically(tween(Movimiento.RAPIDO)) { it } + fadeOut(),
-    ) {
+    run {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -225,7 +220,8 @@ internal fun BarraGuardar(
                         Text("Cambios sin guardar", style = MaterialTheme.typography.labelMedium, color = c.tintaSuave)
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                val angosta = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 400
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = if (angosta) 1 else 2) {
                     BotonSecundario("Descartar cambios", alDescartar, Modifier.weight(1f), habilitado = sucio && !ocupado)
                     BotonPrincipal(if (ocupado) "Guardando…" else etiqueta, alGuardar, Modifier.weight(1f), habilitado = sucio, cargando = ocupado)
                 }
@@ -265,10 +261,7 @@ internal fun SeccionAvanzada(
                 Icon(Iconos.Llave, null, tint = c.calidoTexto, modifier = Modifier.size(18.dp))
             }
             Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text("Avanzado", style = MaterialTheme.typography.titleSmall, color = c.tinta)
-                Text(titulo.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.bodySmall, color = c.apagado)
-            }
+            Text("Avanzado · $titulo", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = c.tinta)
             Icon(Iconos.Abajo, null, tint = c.apagado, modifier = Modifier.size(18.dp).rotate(giro))
         }
         AnimatedVisibility(abierta, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
@@ -389,6 +382,7 @@ internal fun CampoContrasena(
     habilitado: Boolean = true,
     foco: FocusRequester? = null,
     autocompletar: Boolean = true,
+    placeholder: String? = null,
 ) {
     var visible by remember { mutableStateOf(false) }
     Campo(
@@ -405,6 +399,7 @@ internal fun CampoContrasena(
         transformacion = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
         tipoContenido = if (!autocompletar) null else if (nueva) ContentType.NewPassword else ContentType.Password,
         foco = foco,
+        placeholder = placeholder,
         final = {
             BotonIcono(
                 if (visible) Iconos.OjoTachado else Iconos.Ojo,
