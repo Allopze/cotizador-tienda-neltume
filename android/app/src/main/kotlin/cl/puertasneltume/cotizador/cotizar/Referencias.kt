@@ -134,7 +134,7 @@ fun HojaReferencias(q: Cotizacion, v: VistaItem, editable: Boolean, vm: Cotizado
 
     ModalBottomSheet(alCerrar, sheetState = rememberModalBottomSheetState(true), containerColor = c.superficie) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            TituloSeccion("Referencias del cliente", detalle = "Ítem ${v.indice + 1} · ${nombreItem(v)}")
+            TituloSeccion("Referencias del cliente", detalle = "Ítem ${v.indice + 1} · ${nombreItem(v, q)}")
             Text(
                 "Fotos o documentos que entregó el cliente para este ítem. Se imprimen en las observaciones de la cotización y de la nota de pedido; nunca pasan al catálogo.",
                 style = MaterialTheme.typography.bodySmall,

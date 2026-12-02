@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -43,6 +44,8 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import cl.puertasneltume.cotizador.cotizar.item.DialogoQuitarItem
+import cl.puertasneltume.cotizador.cotizar.item.TodasHojaVano
 import cl.puertasneltume.cotizador.diseno.BotonIcono
 import cl.puertasneltume.cotizador.diseno.BotonTexto
 import cl.puertasneltume.cotizador.diseno.Iconos
@@ -56,12 +59,13 @@ import cl.puertasneltume.cotizador.nucleo.modelo.Cotizacion
 import cl.puertasneltume.cotizador.nucleo.modelo.Linea
 import cl.puertasneltume.cotizador.nucleo.modelo.SolicitudItem
 import cl.puertasneltume.cotizador.nucleo.modelo.TipoMedida
-import cl.puertasneltume.cotizador.nucleo.reglas.bonito
 import cl.puertasneltume.cotizador.nucleo.reglas.conDescuentoItem
+import cl.puertasneltume.cotizador.nucleo.reglas.descripcionItem
 import cl.puertasneltume.cotizador.nucleo.reglas.descripcionLinea
 import cl.puertasneltume.cotizador.nucleo.reglas.dimensionesEnMilimetros
 import cl.puertasneltume.cotizador.nucleo.reglas.esLibre
 import cl.puertasneltume.cotizador.nucleo.reglas.faltantesItem
+import cl.puertasneltume.cotizador.nucleo.reglas.lineaDe
 import cl.puertasneltume.cotizador.nucleo.reglas.fueraDeRegla
 import cl.puertasneltume.cotizador.nucleo.reglas.medidaPedida
 import cl.puertasneltume.cotizador.nucleo.reglas.nombreFabrica
@@ -79,18 +83,25 @@ data class VistaItem(val indice: Int, val solicitud: SolicitudItem, val linea: L
     val clave: String get() = solicitud.id ?: "i$indice"
 }
 
-fun vistaItems(q: Cotizacion): List<VistaItem> = q.solicitudes.mapIndexed { i, s ->
-    VistaItem(i, s, q.montos.lineas.firstOrNull { it.indice == i })
-}
-
-/** Nombre del ítem para mostrar: la descripción de su línea o lo que se sabe de él. */
-fun nombreItem(v: VistaItem): String = v.linea?.let { nombreProducto(descripcionLinea(it)) }
-    ?: v.solicitud.descripcion?.takeIf { it.isNotBlank() }
-    ?: listOfNotNull(v.solicitud.modelo?.let(::bonito), v.solicitud.madera?.let(::bonito)).joinToString(" ").ifEmpty { "Producto sin datos" }
+/** Ítems con su línea, emparejados como la web (`lineaDe`). */
+fun vistaItems(q: Cotizacion): List<VistaItem> = q.solicitudes.mapIndexed { i, s -> VistaItem(i, s, lineaDe(q, i)) }
 
 /**
- * Tarjeta de un ítem. Deslizar a la izquierda lo quita (con «Deshacer» en el aviso); el menú tiene mover, duplicar y
- * quitar, y tocar la tarjeta abre el detalle. Un ítem recién cambiado se resalta y se desvanece en 1,1 s.
+ * Nombre del ítem tal como se ve en la cotización (`descripcionItem`, con el respaldo «Producto por definir» de la
+ * web). Sin la cotización se arma igual con la línea y la solicitud del ítem.
+ */
+fun nombreItem(v: VistaItem, q: Cotizacion? = null): String = q?.let { descripcionItem(it, v.indice) }
+    ?: nombreProducto(
+        v.linea?.let(::descripcionLinea)?.takeIf { it.isNotEmpty() }
+            ?: v.solicitud.descripcion?.takeIf { it.isNotEmpty() }
+            ?: v.solicitud.modelo?.takeIf { it.isNotEmpty() }
+            ?: "Producto por definir",
+    )
+
+/**
+ * Tarjeta de un ítem. Deslizar a la izquierda lo quita tras confirmarlo, como la web (con «Deshacer» en el aviso); el
+ * menú tiene mover, duplicar y quitar. «Editar detalles» queda a la vista (también en el menú) y tocar la tarjeta abre
+ * el detalle. Un ítem recién cambiado se resalta y se desvanece en 1,1 s.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -110,6 +121,14 @@ fun TarjetaItem(
     val c = Neltume.colores
     val haptico = LocalHapticFeedback.current
     var menu by remember { mutableStateOf(false) }
+    var confirmarQuitar by remember { mutableStateOf(false) }
+    if (confirmarQuitar) DialogoQuitarItem(q, v.indice) { ok ->
+        confirmarQuitar = false
+        if (ok) {
+            haptico.performHapticFeedback(HapticFeedbackType.Confirm)
+            vm.quitar(v.indice)
+        }
+    }
     val total = q.solicitudes.size
     val resalte = remember { androidx.compose.animation.Animatable(Color.Transparent) }
     LaunchedEffect(resaltado) {
@@ -120,16 +139,13 @@ fun TarjetaItem(
     }
     val estadoDeslizar = rememberSwipeToDismissBoxState(
         confirmValueChange = { valor ->
-            if (valor == SwipeToDismissBoxValue.EndToStart && editable && !ocupado) {
-                haptico.performHapticFeedback(HapticFeedbackType.Confirm)
-                vm.quitar(v.indice)
-            }
-            false // Vuelve a su lugar: desaparece cuando el servidor confirma.
+            if (valor == SwipeToDismissBoxValue.EndToStart && editable && !ocupado) confirmarQuitar = true
+            false // Vuelve a su lugar: desaparece cuando se confirma y el servidor lo quita.
         },
     )
     val accionesAccesibles = buildList {
         if (editable) {
-            add(CustomAccessibilityAction("Quitar ítem") { vm.quitar(v.indice); true })
+            add(CustomAccessibilityAction("Quitar ítem") { confirmarQuitar = true; true })
             add(CustomAccessibilityAction("Duplicar línea") { vm.duplicarLinea(v.indice); true })
             if (v.indice > 0) add(CustomAccessibilityAction("Mover arriba") { vm.reordenar(v.indice, v.indice - 1); true })
             if (v.indice < total - 1) add(CustomAccessibilityAction("Mover abajo") { vm.reordenar(v.indice, v.indice + 1); true })
@@ -171,7 +187,7 @@ fun TarjetaItem(
                         }
                         Text("${v.indice + 1}.", style = MaterialTheme.typography.labelMedium, color = c.apagado)
                         Spacer(Modifier.width(4.dp))
-                        Text(nombreItem(v), style = MaterialTheme.typography.titleSmall, color = c.tinta, modifier = Modifier.weight(1f))
+                        Text(nombreItem(v, q), style = MaterialTheme.typography.titleSmall, color = c.tinta, modifier = Modifier.weight(1f))
                     }
                     val medida = v.linea?.let(::medidaPedida)
                         ?: dimensionesEnMilimetros(v.solicitud.ancho, v.solicitud.alto, v.solicitud.tipoMedida)
@@ -197,7 +213,7 @@ fun TarjetaItem(
                             ItemMenu("Duplicar línea", Iconos.Duplicar) { menu = false; vm.duplicarLinea(v.indice) }
                             if (v.indice > 0) ItemMenu("Mover arriba", Iconos.FlechaArriba) { menu = false; vm.reordenar(v.indice, v.indice - 1) }
                             if (v.indice < total - 1) ItemMenu("Mover abajo", Iconos.FlechaAbajo) { menu = false; vm.reordenar(v.indice, v.indice + 1) }
-                            ItemMenu("Quitar", Iconos.Basura, peligro = true) { menu = false; vm.quitar(v.indice) }
+                            ItemMenu("Quitar", Iconos.Basura, peligro = true) { menu = false; confirmarQuitar = true }
                         }
                     }
                 }
@@ -209,6 +225,7 @@ fun TarjetaItem(
                     HojaVano(v.solicitud.tipoMedida ?: v.linea?.tipoMedida, editable || corregible && !ocupado) { t ->
                         vm.editar("tipoMedida.${v.indice}", { tipoMedida(v.indice, t) })
                     }
+                if (editable) TodasHojaVano(q, v.indice, ocupado, vm)
                 if (v.solicitud.personalizado != null) Pildora(
                     if (esLibre(v.solicitud)) "Ítem libre" else "Especial",
                     c.calidoVelo,
@@ -228,6 +245,10 @@ fun TarjetaItem(
                 if (!v.pendiente && l.producto.codigo != "ESPECIAL" && l.producto.codigo != "OTRO")
                     Text(referenciaCatalogo(l), style = MaterialTheme.typography.labelSmall, color = c.apagado, modifier = Modifier.padding(top = 6.dp, end = 12.dp))
             }
+            // A la vista y no solo en el menú: cambiar el nombre o la descripción es lo más buscado (la web lo abre
+            // desde «Editar detalles» bajo cada producto). Un pendiente lo abre con «Completar producto».
+            if ((editable || corregible) && !v.pendiente)
+                BotonTexto("Editar detalles", abrirDetalle, Modifier.offset(x = (-12).dp), icono = Iconos.Lapiz, habilitado = !ocupado)
         }
     }
 }
@@ -248,7 +269,7 @@ private fun Pendiente(q: Cotizacion, v: VistaItem, editable: Boolean, abrirDetal
             color = c.ambarTexto,
         )
         Text(regla ?: q.incompletos.firstOrNull { it.indice == v.indice }?.pregunta ?: "", style = MaterialTheme.typography.bodySmall, color = c.ambarTexto)
-        if (editable) BotonTexto("Completar datos", abrirDetalle, icono = Iconos.Lapiz)
+        if (editable) BotonTexto("Completar producto", abrirDetalle, icono = Iconos.Lapiz)
     }
 }
 
