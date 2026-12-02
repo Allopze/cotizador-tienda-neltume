@@ -201,7 +201,9 @@ class ClienteHttp(
     private suspend fun ejecutar(pedido: Request, largo: Boolean = false): Response {
         val cliente = if (largo) httpLargo else http
         return try {
-            cliente.newCall(pedido).executeAsync()
+            // En IO también el cierre de la respuesta cuando se cancela la espera (una búsqueda que se reemplaza al
+            // seguir escribiendo): en el hilo principal Android lo corta con NetworkOnMainThreadException.
+            withContext(Dispatchers.IO) { cliente.newCall(pedido).executeAsync() }
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {

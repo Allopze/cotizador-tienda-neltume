@@ -118,7 +118,7 @@ fun PantallaCotizar() {
                 Efecto.MostrarCotizacion -> paginas.animateScrollToPage(1)
                 Efecto.MostrarPedido -> paginas.animateScrollToPage(0)
                 is Efecto.Documento -> avisos.mostrar(
-                    "PDF listo: ${ef.archivo}. ${ef.detalle ?: "También queda junto al total para verlo, descargarlo o compartirlo."}",
+                    "PDF listo: ${ef.archivo}. ${ef.detalle ?: "También queda en Documentos, más abajo en la cotización, para verlo, descargarlo o compartirlo."}",
                     "Ver PDF",
                     largo = true,
                 ) { navegador.empujar(Ruta.Documento(ef.archivo, tituloDocumento(ef.archivo), pdfCompartible(vm.estado.value.cotizacion, ef.archivo))) }

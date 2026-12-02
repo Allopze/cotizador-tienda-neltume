@@ -16,7 +16,12 @@ for i in 1 2 3 4 5; do
     kill -0 $SERVIDOR 2>/dev/null || break
     sleep 1
   done
-  curl -s -o /dev/null "http://127.0.0.1:$PUERTO/api/salud" && break
+  # Puede responder y detenerse segundos después para mostrar el aviso: se da por listo si sigue vivo.
+  if curl -s -o /dev/null "http://127.0.0.1:$PUERTO/api/salud"; then
+    sleep 8
+    kill -0 $SERVIDOR 2>/dev/null && curl -s -o /dev/null "http://127.0.0.1:$PUERTO/api/salud" && break
+  fi
+  kill $SERVIDOR 2>/dev/null || true
 done
 trap 'kill $SERVIDOR 2>/dev/null || true' EXIT
 # next dev compila cada ruta en su primera visita: se compilan antes, para que la app no agote su espera y diga
