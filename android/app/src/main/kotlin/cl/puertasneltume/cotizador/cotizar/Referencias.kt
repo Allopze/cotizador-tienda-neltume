@@ -31,6 +31,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +54,7 @@ import cl.puertasneltume.cotizador.diseno.BotonSecundario
 import cl.puertasneltume.cotizador.diseno.Iconos
 import cl.puertasneltume.cotizador.diseno.Neltume
 import cl.puertasneltume.cotizador.diseno.Radios
+import cl.puertasneltume.cotizador.diseno.Rotulo
 import cl.puertasneltume.cotizador.diseno.TituloSeccion
 import cl.puertasneltume.cotizador.diseno.TonoAviso
 import cl.puertasneltume.cotizador.navegacion.Ruta
@@ -80,18 +82,47 @@ fun urlReferencia(servidor: String, r: ReferenciaItem, descargar: Boolean = fals
  * Referencias del cliente para un ítem (fotos o PDF). Se suben al servidor y la lista se guarda con `editar`; nunca
  * pasan al catálogo. Hasta 10 por ítem y 10 MB cada una.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HojaReferencias(q: Cotizacion, v: VistaItem, editable: Boolean, vm: CotizadorViewModel, alCerrar: () -> Unit) {
+    val c = Neltume.colores
+    ModalBottomSheet(alCerrar, sheetState = rememberModalBottomSheetState(true), containerColor = c.superficie) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            TituloSeccion("Referencias del cliente", detalle = "Ítem ${v.indice + 1} · ${nombreItem(v, q)}")
+            Text(
+                "Fotos o documentos que entregó el cliente para este ítem. Se imprimen en las observaciones de la cotización y de la nota de pedido; nunca pasan al catálogo.",
+                style = MaterialTheme.typography.bodySmall,
+                color = c.apagado,
+            )
+            if (v.solicitud.referencias.isEmpty()) Text("Todavía no hay referencias.", style = MaterialTheme.typography.bodyMedium, color = c.tintaSuave)
+            ListaReferencias(v.solicitud.referencias, editable, { vm.editar("referencias.${v.indice}", { referencias(v.indice, it) }) })
+        }
+    }
+}
+
+/**
+ * Miniaturas de las referencias y su subida desde la cámara, la galería o un PDF. `guardar` recibe la lista completa
+ * (la hoja del ítem la guarda con `editar`; el producto especial la lleva al agregarse). `alSubir` dice si hay una
+ * subida en curso; `rotulo` va sobre los botones de agregar.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ListaReferencias(
+    actuales: List<ReferenciaItem>,
+    editable: Boolean,
+    guardar: (List<ReferenciaItem>) -> Unit,
+    alSubir: (Boolean) -> Unit = {},
+    rotulo: String? = null,
+) {
     val c = Neltume.colores
     val contenedor = LocalContenedor.current
     val navegador = LocalNavegador.current
     val contexto = LocalContext.current
     val alcance = rememberCoroutineScope()
-    val actuales = v.solicitud.referencias
     var subiendo by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     var error by remember { mutableStateOf<String?>(null) }
     var fotoPendiente by remember { mutableStateOf<Uri?>(null) }
+    LaunchedEffect(subiendo > 0) { alSubir(subiendo > 0) }
 
     fun subir(uris: List<Uri>) {
         if (uris.isEmpty()) return
@@ -121,7 +152,7 @@ fun HojaReferencias(q: Cotizacion, v: VistaItem, editable: Boolean, vm: Cotizado
                     subiendo--
                 }
             }
-            if (nuevas.isNotEmpty()) vm.editar("referencias.${v.indice}", { referencias(v.indice, actuales + nuevas) })
+            if (nuevas.isNotEmpty()) guardar(actuales + nuevas)
             if (uris.size > cupo) error = "Solo se agregaron $cupo: cada ítem admite hasta $MAX_REFERENCIAS_ITEM referencias."
         }
     }
@@ -132,60 +163,53 @@ fun HojaReferencias(q: Cotizacion, v: VistaItem, editable: Boolean, vm: Cotizado
         if (ok) fotoPendiente?.let { subir(listOf(it)) }
     }
 
-    ModalBottomSheet(alCerrar, sheetState = rememberModalBottomSheetState(true), containerColor = c.superficie) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            TituloSeccion("Referencias del cliente", detalle = "Ítem ${v.indice + 1} · ${nombreItem(v, q)}")
-            Text(
-                "Fotos o documentos que entregó el cliente para este ítem. Se imprimen en las observaciones de la cotización y de la nota de pedido; nunca pasan al catálogo.",
-                style = MaterialTheme.typography.bodySmall,
-                color = c.apagado,
-            )
-            if (subiendo > 0) LinearProgressIndicator(Modifier.fillMaxWidth(), color = c.verde, trackColor = c.tonal)
-            error?.let { Aviso(it, tono = TonoAviso.PELIGRO) }
-            if (actuales.isEmpty()) Text("Todavía no hay referencias.", style = MaterialTheme.typography.bodyMedium, color = c.tintaSuave)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                actuales.forEachIndexed { i, r ->
-                    Box {
-                        Box(
-                            Modifier
-                                .size(96.dp)
-                                .clip(Radios.lg)
-                                .border(1.dp, c.linea, Radios.lg)
-                                .background(c.panel)
-                                .clickable { navegador.empujar(Ruta.Referencia(r.archivo, r.nombre, r.tipo)) }
-                                .semantics { contentDescription = "${r.nombre}, ${etiquetaTipoReferencia(r.tipo)}, ${tamanoReferencia(r.tamano)}" },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (r.esImagen) AsyncImage(urlReferencia(contenedor.servidor, r), null, Modifier.size(96.dp), contentScale = ContentScale.Crop)
-                            else Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(Iconos.Archivo, null, tint = c.peligro)
-                                Text("PDF", style = MaterialTheme.typography.labelSmall, color = c.peligro)
-                            }
-                        }
-                        if (editable) BotonIcono(
-                            Iconos.Cerrar,
-                            "Quitar ${r.nombre}",
-                            { vm.editar("referencias.${v.indice}", { referencias(v.indice, actuales.filterIndexed { j, _ -> j != i }) }) },
-                            Modifier.align(Alignment.TopEnd).padding(2.dp).size(32.dp),
-                            tono = c.tinta,
-                            fondo = c.superficie.copy(alpha = 0.9f),
-                        )
+    if (subiendo > 0) LinearProgressIndicator(Modifier.fillMaxWidth(), color = c.verde, trackColor = c.tonal)
+    error?.let { Aviso(it, tono = TonoAviso.PELIGRO) }
+    if (actuales.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        actuales.forEachIndexed { i, r ->
+            Box {
+                Box(
+                    Modifier
+                        .size(96.dp)
+                        .clip(Radios.lg)
+                        .border(1.dp, c.linea, Radios.lg)
+                        .background(c.panel)
+                        .clickable { navegador.empujar(Ruta.Referencia(r.archivo, r.nombre, r.tipo)) }
+                        .semantics { contentDescription = "${r.nombre}, ${etiquetaTipoReferencia(r.tipo)}, ${tamanoReferencia(r.tamano)}" },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (r.esImagen) AsyncImage(urlReferencia(contenedor.servidor, r), null, Modifier.size(96.dp), contentScale = ContentScale.Crop)
+                    else Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Iconos.Archivo, null, tint = c.peligro)
+                        Text("PDF", style = MaterialTheme.typography.labelSmall, color = c.peligro)
                     }
                 }
+                if (editable) BotonIcono(
+                    Iconos.Cerrar,
+                    "Quitar ${r.nombre}",
+                    { guardar(actuales.filterIndexed { j, _ -> j != i }) },
+                    Modifier.align(Alignment.TopEnd).padding(2.dp).size(32.dp),
+                    tono = c.tinta,
+                    fondo = c.superficie.copy(alpha = 0.9f),
+                )
             }
-            if (editable && actuales.size < MAX_REFERENCIAS_ITEM) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                BotonSecundario("Cámara", {
-                    val carpeta = File(contexto.cacheDir, "fotos").apply { mkdirs() }
-                    val archivo = File(carpeta, "foto-${System.currentTimeMillis()}.jpg")
-                    val uri = FileProvider.getUriForFile(contexto, "${contexto.packageName}.archivos", archivo)
-                    fotoPendiente = uri
-                    camara.launch(uri)
-                }, Modifier.weight(1f), icono = Iconos.Camara)
-                BotonSecundario("Galería", {
-                    galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                }, Modifier.weight(1f), icono = Iconos.Imagen)
-                BotonSecundario("PDF", { documento.launch(arrayOf("application/pdf")) }, Modifier.weight(1f), icono = Iconos.Archivo)
-            }
+        }
+    }
+    if (editable && actuales.size < MAX_REFERENCIAS_ITEM) {
+        rotulo?.let { Rotulo(it) }
+        // Cada botón a su ancho: en 360 dp los tres no caben enteros en una fila y el último baja.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            BotonSecundario("Cámara", {
+                val carpeta = File(contexto.cacheDir, "fotos").apply { mkdirs() }
+                val archivo = File(carpeta, "foto-${System.currentTimeMillis()}.jpg")
+                val uri = FileProvider.getUriForFile(contexto, "${contexto.packageName}.archivos", archivo)
+                fotoPendiente = uri
+                camara.launch(uri)
+            }, icono = Iconos.Camara)
+            BotonSecundario("Galería", {
+                galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            }, icono = Iconos.Imagen)
+            BotonSecundario("PDF", { documento.launch(arrayOf("application/pdf")) }, icono = Iconos.Archivo)
         }
     }
 }

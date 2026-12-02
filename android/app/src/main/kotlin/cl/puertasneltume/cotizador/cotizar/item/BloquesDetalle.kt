@@ -13,7 +13,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -21,7 +20,6 @@ import cl.puertasneltume.cotizador.cotizar.CotizadorViewModel
 import cl.puertasneltume.cotizador.cotizar.DialogoConfirmacion
 import cl.puertasneltume.cotizador.diseno.Aviso
 import cl.puertasneltume.cotizador.diseno.BotonSecundario
-import cl.puertasneltume.cotizador.diseno.BotonTexto
 import cl.puertasneltume.cotizador.diseno.Campo
 import cl.puertasneltume.cotizador.diseno.CampoPesos
 import cl.puertasneltume.cotizador.diseno.ChipFiltro
@@ -31,8 +29,6 @@ import cl.puertasneltume.cotizador.diseno.TonoAviso
 import cl.puertasneltume.cotizador.nucleo.api.Cambios
 import cl.puertasneltume.cotizador.nucleo.modelo.Cotizacion
 import cl.puertasneltume.cotizador.nucleo.modelo.Linea
-import cl.puertasneltume.cotizador.nucleo.modelo.TipoMedida
-import cl.puertasneltume.cotizador.nucleo.reglas.indicesMedidaSinTipo
 import cl.puertasneltume.cotizador.nucleo.reglas.pesos
 
 /**
@@ -166,21 +162,3 @@ fun BloqueDescuento(
 @Composable
 fun DialogoQuitarItem(q: Cotizacion, indice: Int, responder: (Boolean) -> Unit) =
     DialogoConfirmacion(TITULO_QUITAR, mensajeQuitar(q, indice), TITULO_QUITAR, peligro = true, responder = responder)
-
-/**
- * «Las 3 puertas pendientes: todas de hoja · todas de vano»: un pedido de obra suele traer todas las puertas medidas
- * igual, así que se confirma una vez para todas (cotizacion-panel.tsx, auditoría 2026-11, N-40).
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun TodasHojaVano(q: Cotizacion, indice: Int, ocupado: Boolean, vm: CotizadorViewModel) {
-    val pendientes = indicesMedidaSinTipo(q)
-    val texto = textoTodasPendientes(pendientes, indice) ?: return
-    fun elegir(tipo: TipoMedida) = vm.guardarAhora("item.$indice.tipoMedida", { pendientes.forEach { tipoMedida(it, tipo) } })
-    FlowRow(verticalArrangement = Arrangement.Center) {
-        Text(texto, style = MaterialTheme.typography.bodySmall, color = Neltume.colores.tintaSuave, modifier = Modifier.align(Alignment.CenterVertically))
-        BotonTexto("todas de hoja", { elegir(TipoMedida.HOJA) }, habilitado = !ocupado)
-        Text("·", color = Neltume.colores.apagado, modifier = Modifier.align(Alignment.CenterVertically))
-        BotonTexto("todas de vano", { elegir(TipoMedida.VANO) }, habilitado = !ocupado)
-    }
-}

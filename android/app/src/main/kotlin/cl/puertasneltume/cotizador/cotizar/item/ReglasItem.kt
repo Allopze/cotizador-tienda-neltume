@@ -10,6 +10,8 @@ import cl.puertasneltume.cotizador.nucleo.modelo.TipoMedida
 import cl.puertasneltume.cotizador.nucleo.reglas.ahorroLinea
 import cl.puertasneltume.cotizador.nucleo.reglas.conDescuentoItem
 import cl.puertasneltume.cotizador.nucleo.reglas.descripcionItem
+import cl.puertasneltume.cotizador.nucleo.reglas.esLibre
+import cl.puertasneltume.cotizador.nucleo.reglas.esPersonalizado
 import cl.puertasneltume.cotizador.nucleo.reglas.familiaEspecial
 import cl.puertasneltume.cotizador.nucleo.reglas.jsTexto
 import cl.puertasneltume.cotizador.nucleo.reglas.lineaDe
@@ -124,3 +126,26 @@ fun mensajeQuitar(q: Cotizacion, i: Int): String =
 /** «Las 3 puertas pendientes:» va en la primera puerta sin hoja ni vano, cuando son varias. */
 fun textoTodasPendientes(pendientes: List<Int>, i: Int): String? =
     if (pendientes.size > 1 && pendientes.first() == i) "Las ${pendientes.size} puertas pendientes:" else null
+
+// --- Tarjeta del ítem (cotizacion-panel.tsx, fila del producto) -------------------------------------------
+
+/** Título de la tarjeta: un especial o ítem libre se titula con su nombre; los demás, con su descripción. */
+fun tituloTarjeta(q: Cotizacion, i: Int): String {
+    val s = q.solicitudes[i]
+    return if (esPersonalizado(s)) s.modelo?.takeIf { it.isNotEmpty() } ?: "Producto personalizado" else descripcionItem(q, i)
+}
+
+/** Bajo el título: qué clase de producto es o, en uno del catálogo, su código. */
+fun subtituloTarjeta(q: Cotizacion, i: Int): String {
+    val s = q.solicitudes[i]
+    return when {
+        esLibre(s) -> "Otro cargo · no va a fábrica"
+        esPersonalizado(s) -> "Producto especial · fuera de catálogo${s.madera?.takeIf { it.isNotEmpty() }?.let { " · $it" } ?: ""}"
+        else -> lineaDe(q, i)?.producto?.codigo?.takeIf { it.isNotEmpty() } ?: "Pendiente de completar"
+    }
+}
+
+const val FALTA_CONFIRMAR_MEDIDA = "Falta confirmar la medida"
+const val PREGUNTA_HOJA_VANO = "¿La medida solicitada corresponde a la hoja o al vano?"
+const val AYUDA_HOJA_VANO = "Hoja: la puerta misma. Vano: el hueco del muro donde va instalada."
+const val MEDIDA_NO_ESPECIFICADA = "Tipo de medida no especificado en esta cotización."

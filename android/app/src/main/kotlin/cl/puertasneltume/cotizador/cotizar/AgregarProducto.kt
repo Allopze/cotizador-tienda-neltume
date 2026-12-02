@@ -73,6 +73,7 @@ import cl.puertasneltume.cotizador.diseno.TonoAviso
 import cl.puertasneltume.cotizador.nucleo.api.FalloApi
 import cl.puertasneltume.cotizador.nucleo.modelo.GrupoConsulta
 import cl.puertasneltume.cotizador.nucleo.modelo.ProductoConsulta
+import cl.puertasneltume.cotizador.nucleo.modelo.ReferenciaItem
 import cl.puertasneltume.cotizador.nucleo.modelo.RespuestaConsulta
 import cl.puertasneltume.cotizador.nucleo.modelo.TipoMedida
 import cl.puertasneltume.cotizador.nucleo.reglas.CampoMedida
@@ -345,9 +346,14 @@ private fun FormEspecial(vm: CotizadorViewModel, nombreInicial: String, volver: 
     var notas by remember { mutableStateOf("") }
     var errores by remember { mutableStateOf(mapOf<String, String>()) }
     var ocupado by remember { mutableStateOf(false) }
+    // Referencias del cliente (fotos o PDF), como `ReferenciasItem` en el formulario de la web. Mientras una se sube no
+    // se agrega: el producto quedaría sin ella y sin aviso.
+    var referencias by remember { mutableStateOf(listOf<ReferenciaItem>()) }
+    var subiendo by remember { mutableStateOf(false) }
     val libre = familia == "OTRO"
     val puerta = familia == "PUERTA"
     fun agregar() {
+        if (subiendo) return
         val e = mutableMapOf<String, String>()
         if (nombre.isBlank()) e["nombre"] = "Escribe el nombre del producto."
         if (!libre && madera.isBlank()) e["madera"] = "Indica la madera."
@@ -364,7 +370,7 @@ private fun FormEspecial(vm: CotizadorViewModel, nombreInicial: String, volver: 
             try {
                 vm.agregarPersonalizado(
                     nombre.trim(), familia, if (libre) "" else madera.trim(), descripcion.trim().ifEmpty { null }, anchoM, altoM,
-                    if (puerta) tipo else TipoMedida.NO_ESPECIFICADO, n!!, p!!, notas.trim().ifEmpty { null }, emptyList(),
+                    if (puerta) tipo else TipoMedida.NO_ESPECIFICADO, n!!, p!!, notas.trim().ifEmpty { null }, referencias,
                 )
                 alCerrar()
             } catch (x: FalloApi) {
@@ -405,8 +411,15 @@ private fun FormEspecial(vm: CotizadorViewModel, nombreInicial: String, volver: 
         }
         Campo(descripcion, { descripcion = it }, "Descripción para el documento · opcional", largoMaximo = 300)
         Campo(notas, { notas = it }, "Observaciones · opcional", lineas = 2, largoMaximo = Limites.LARGO_OBSERVACION_ITEM)
+        ListaReferencias(
+            referencias,
+            editable = !ocupado,
+            guardar = { referencias = it },
+            alSubir = { subiendo = it },
+            rotulo = if (referencias.isEmpty()) "Agregar imagen o dibujo de referencia" else "Agregar otra referencia",
+        )
         errores["general"]?.let { Aviso(it, tono = TonoAviso.PELIGRO) }
-        BotonPrincipal("Agregar al pedido", ::agregar, Modifier.fillMaxWidth(), cargando = ocupado)
+        BotonPrincipal(if (subiendo) "Subiendo referencia…" else "Agregar al pedido", ::agregar, Modifier.fillMaxWidth(), habilitado = !subiendo, cargando = ocupado)
         Spacer(Modifier.height(24.dp))
     }
 }
