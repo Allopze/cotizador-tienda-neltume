@@ -230,12 +230,12 @@ Ningún archivo grande creció.
 
 ## 7. Riesgos y pendientes
 
-- **Next.js 16.4.3 tiene una vulnerabilidad conocida.** Al arrancar, `next dev` lo avisa y a veces se detiene. Así se cayó la primera corrida de `npm test`: las E2E no alcanzaron a empezar; al repetirla arrancaron. No hice el upgrade: hay que decidirlo aparte y probarlo.
+- **Next.js: resuelto.** Pasó de 16.4.3 a 16.4.6, el último parche de la línea 16.4, que corrige los siete avisos de seguridad que afectaban de 16.0.0 a 16.4.4 (§9). `next dev` ya no se detiene para avisarlo.
 - **`fechaSalida` de pedidos antiguos.** La migración la toma del último evento «despachada». Un pedido despachado antes de que existiera ese evento queda sin fecha, y la fila dice «Salió por {transportista}.».
 - **Etapa por estado.** El filtro y los conteos usan el estado operativo guardado. Un dato inconsistente (todas las notas terminadas pero el estado aún «En producción») se filtraría como Producción. El flujo normal no produce ese caso.
 - **Correlativos en E2E secuencial.** `despachos.e2e.ts` emite y genera notas por su cuenta. En una corrida de un solo grupo (`workers=1`) puede mover los números que espera `flujo.e2e.ts`; ya pasa hoy con `facturacion.e2e.ts`. En `test:e2e:paralelo` va en el grupo independiente.
-- **Ícono.** Despachos usa el ícono de camión que ya existía. `diseno/Iconos.kt` se genera con `android/scripts/iconos-lucide.mjs`; si se quiere un ícono propio, se agrega ahí.
-- **CSV.** El servidor ya lo entrega (`/api/despachos?formato=csv`), pero no hay botón en la web ni en la app: el texto no estaba en la tabla. Para agregarlo basta un botón «Exportar CSV» en las dos.
+- **Ícono: resuelto.** Despachos tiene ícono propio en la app, `package-check` de Lucide, generado con `android/scripts/iconos-lucide.mjs`. El camión sigue en la sección Despacho de la cotización y en Starken.
+- **CSV: resuelto.** «Exportar CSV» está en la web y en la app, con los filtros y el orden de la pantalla y por partes si el listado pasa de 5.000 (§9).
 
 ## 8. Paridad de Despachos entre la web y la app (cierre)
 
@@ -271,6 +271,27 @@ Pruebas, completas y sin filtros, sobre el cierre:
 La E2E web necesitó tres corridas:
 - Dos no llegaron a empezar porque `next dev` se detuvo para mostrar el aviso de seguridad de Next.js (§7).
 - En una, `tests/reparto-fabricas.e2e.ts:93` recibió la descarga anterior («N° 64 Santiago») en vez de la de «N° 950 Panguipulli». Es una carrera entre dos descargas en un flujo que esta rama no toca, y en la corrida siguiente pasó.
+
+## 9. Pendientes de código cerrados después
+
+| Pendiente | Cierre |
+|---|---|
+| Next.js con avisos de seguridad | `next` y `eslint-config-next` 16.4.3 → 16.4.6. `npm audit` ya no lista Next. Quedan avisos solo en herramientas de desarrollo (`vite`, `vitest`, `typescript-eslint`, `minimatch`, `cross-spawn`), que no van al servidor |
+| CSV de Despachos sin botón | Web: «Exportar CSV» en el encabezado. La lógica del Historial salió a `src/app/exportacion-csv.tsx` (`useExportacionCsv`, `AvisoPartesCsv`), que usan las dos pantallas; `historial.tsx` bajó de 658 a 613 líneas. App: el mismo botón con el ícono de descarga, `ApiNeltume.exportarDespachosCsv`, y `comun/ExportacionCsv.kt` compartido con el Historial |
+| E2E `reparto-fabricas` inestable | Espera la descarga del PDF de Santiago en su paso y filtra la de Panguipulli por nombre (`tests/reparto-fabricas.e2e.ts`) |
+| Ícono de Despachos | `Iconos.Despachos` (`package-check`) en la barra y en el vacío |
+
+Pruebas finales, completas y sin filtros, con Next 16.4.6:
+
+| Suite | Resultado |
+|---|---|
+| `npm run typecheck` | Sin errores |
+| `npm run lint` | 0 errores, los 2 avisos de siempre |
+| vitest | 123 archivos, 1796 pruebas, todas pasan |
+| E2E web | flujos-1: 22, flujos-2: 76, aceptación: 14 y 1 omitida; a la primera, sin el aviso de Next |
+| `npm run build` | Compila con Next.js 16.4.6 |
+| Gradle (`:nucleo:test :app:testDebugUnitTest :app:assemblePruebaR8`) | núcleo 12, app 123, 0 fallas |
+| `sh android/scripts/e2e.sh` | 3/3, más el PDF de la revisión |
 
 ## Para Alejandro
 
