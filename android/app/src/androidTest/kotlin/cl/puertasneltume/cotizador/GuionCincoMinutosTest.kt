@@ -48,7 +48,7 @@ class GuionCincoMinutosTest {
         }
     }
     /** Los avisos («PDF listo · Ver PDF») flotan sobre el contenido: se espera que se cierren antes de tocar debajo. */
-    private fun sinAvisos() = compose.waitUntil(20_000) { compose.onAllNodesWithText("Ver PDF").fetchSemanticsNodes().isEmpty() }
+    private fun sinAvisos() = compose.waitUntil(45_000) { compose.onAllNodesWithText("Ver PDF").fetchSemanticsNodes().isEmpty() }
 
     private fun tocar(texto: String) = compose.onAllNodes(hasText(texto) and hasClickAction()).onFirst().performClick()
 

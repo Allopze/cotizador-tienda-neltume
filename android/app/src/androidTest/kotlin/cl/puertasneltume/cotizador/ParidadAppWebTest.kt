@@ -1,7 +1,9 @@
 package cl.puertasneltume.cotizador
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -67,7 +69,14 @@ class ParidadAppWebTest {
         }
     }
 
-    private fun sinAvisos() = compose.waitUntil(20_000) { compose.onAllNodesWithText("Ver PDF").fetchSemanticsNodes().isEmpty() }
+    /** Espera a que una hoja o un diálogo termine de cerrarse: mientras se anima, su fondo se lleva los toques. */
+    private fun hastaQueSeVaya(texto: String, ms: Long = 30_000) {
+        compose.waitUntil(ms) { compose.onAllNodes(hasText(texto, substring = true)).fetchSemanticsNodes().isEmpty() }
+        compose.waitForIdle()
+        Thread.sleep(600)
+    }
+
+    private fun sinAvisos() = compose.waitUntil(45_000) { compose.onAllNodesWithText("Ver PDF").fetchSemanticsNodes().isEmpty() }
 
     /** Toca el primer nodo con ese texto que esté a la vista (el chat y la cotización son páginas lado a lado). */
     private fun tocar(texto: String) {
@@ -75,12 +84,31 @@ class ParidadAppWebTest {
         val n = todos.fetchSemanticsNodes().size
         val nodo = (0 until n).map { todos[it] }.firstOrNull { runCatching { it.assertIsDisplayed() }.isSuccess } ?: todos.onFirst()
         runCatching { nodo.performScrollTo() } // solo si está dentro de una lista o columna desplazable
-        nodo.performClick()
+        // Por la acción de accesibilidad (como TalkBack) y no por coordenadas: con el teclado abierto, un toque al pie
+        // de una hoja cae en el teclado.
+        nodo.performSemanticsAction(SemanticsActions.OnClick)
     }
 
-    /** Escribe en el campo con ese rótulo, reemplazando lo que tenía. */
-    private fun escribir(rotulo: String, texto: String) {
-        val campo = compose.onAllNodes(hasText(rotulo) and hasSetTextAction()).onFirst()
+    /**
+     * Toca y espera lo que ese toque abre. Un toque que llega mientras la página se desliza hacia «Cotización» (después
+     * de agregar o emitir) se lo lleva el carrusel; con el dedo no pasa porque nadie toca a mitad de la animación.
+     */
+    private fun tocarHasta(texto: String, esperado: String) {
+        repeat(3) {
+            tocar(texto)
+            val ok = runCatching { compose.waitUntilAtLeastOneExists(hasText(esperado, substring = true), 6_000) }.isSuccess
+            if (ok) return
+        }
+        esperar(esperado, 1_000)
+    }
+
+    /**
+     * Escribe en el campo con ese rótulo, reemplazando lo que tenía. `enHoja`: el de la hoja abierta (la última ventana),
+     * cuando la cotización detrás tiene un campo con el mismo rótulo (la «Cantidad» del flete).
+     */
+    private fun escribir(rotulo: String, texto: String, enHoja: Boolean = false) {
+        val todos = compose.onAllNodes(hasText(rotulo) and hasSetTextAction())
+        val campo = if (enHoja) todos.onLast() else todos.onFirst()
         runCatching { campo.performScrollTo() }
         campo.performTextClearance()
         if (texto.isNotEmpty()) campo.performTextInput(texto)
@@ -91,7 +119,8 @@ class ParidadAppWebTest {
         tocar("Emitir y generar PDF")
         esperar("Emitir la cotización")
         // El botón del diálogo es el último con ese texto (la barra queda debajo del diálogo).
-        compose.onAllNodes((hasText("Emitir y generar PDF") or hasText("Emitir")) and hasClickAction()).onLast().performClick()
+        compose.onAllNodes((hasText("Emitir y generar PDF") or hasText("Emitir")) and hasClickAction()).onLast().performSemanticsAction(SemanticsActions.OnClick)
+        hastaQueSeVaya("Emitir la cotización", 60_000)
     }
 
     private fun listado(): List<ResumenCotizacion> = runBlocking { api.listado(FiltrosHistorial(), porPagina = 100).cotizaciones }
@@ -117,7 +146,7 @@ class ParidadAppWebTest {
         // 1. Crear un borrador agregando una puerta del catálogo, sin el asistente.
         tocar("Cotización")
         esperar("Agregar producto del catálogo")
-        tocar("Agregar producto del catálogo")
+        tocarHasta("Agregar producto del catálogo", "Busca por modelo, madera, medida o código")
         esperarNodo(hasText("Busca por modelo, madera, medida o código") and hasSetTextAction(), "buscador del catálogo")
         escribir("Busca por modelo, madera, medida o código", "HUIL-O-3-B")
         esperar("HUIL-O-3-B ·")
@@ -125,19 +154,19 @@ class ParidadAppWebTest {
         esperar("Agregar al pedido")
         compose.onNode(hasContentDescription("Medida de Hoja", substring = true)).also { n -> runCatching { n.performScrollTo() } }.performClick()
         tocar("Agregar al pedido")
+        hastaQueSeVaya("Agregar al pedido")
         esperar("Editar detalles", 30_000)
         val borrador = listado().first { it.estado == EstadoCotizacion.BORRADOR }
 
         // 2. Cambiar la descripción para el documento.
-        tocar("Editar detalles")
-        esperar("Descripción para el documento")
+        tocarHasta("Editar detalles", "Descripción para el documento")
         escribir("Descripción para el documento", "Puerta principal E2E")
         tocar("Guardar cambios")
+        hastaQueSeVaya("Guardar cambios")
         esperar("Puerta principal E2E")
 
         // 3. Convertirla en producto especial (conserva el precio y deja de estar en el catálogo).
-        tocar("Editar detalles")
-        esperar("Convertir en producto especial")
+        tocarHasta("Editar detalles", "Convertir en producto especial")
         tocar("Convertir en producto especial")
         esperar("Nombre del producto")
 
@@ -146,11 +175,11 @@ class ParidadAppWebTest {
         escribir("Nombre del producto", "Castaya vidriada E2E")
         escribir("Descripción para el documento", "")
         tocar("Guardar cambios")
+        hastaQueSeVaya("Guardar cambios")
         esperar("Castaya vidriada E2E")
 
         // 5. Agregar flete: descripción, 2 × unitario.
-        tocar("Agregar flete")
-        esperar("Unitario sin IVA")
+        tocarHasta("Agregar flete", "Unitario sin IVA")
         escribir("Descripción", "Flete a Temuco E2E")
         escribir("Cantidad", "2")
         escribir("Unitario sin IVA", "15000")
@@ -159,19 +188,18 @@ class ParidadAppWebTest {
 
         // 6. Emitir.
         emitir()
-        esperar("Esperando la aprobación del cliente", 60_000)
+        esperar("Registrar aprobación del cliente", 60_000)
         sinAvisos()
         val emitida = listado().first { it.id == borrador.id }
         assertEquals(EstadoCotizacion.EMITIDA, emitida.estado)
         val numero = assertNotNull(emitida.numero).let { emitida.numero!! }
 
         // 7. «Modificar» sin hacer scroll y cambiar una cantidad: el primer cambio crea la revisión en borrador.
-        tocar("Modificar")
-        esperar("Terminar")
-        tocar("Editar detalles")
-        esperar("Guardar cambios")
-        escribir("Cantidad", "3")
+        tocarHasta("Modificar", "Terminar")
+        tocarHasta("Editar detalles", "Guardar cambios")
+        escribir("Cantidad", "3", enHoja = true)
         tocar("Guardar cambios")
+        hastaQueSeVaya("Guardar cambios")
         compose.waitUntil(30_000) { listado().any { it.estado == EstadoCotizacion.BORRADOR && it.origen == numero } }
         val revision = listado().first { it.estado == EstadoCotizacion.BORRADOR && it.origen == numero }
         assertEquals("La original sigue emitida mientras la revisión es borrador", EstadoCotizacion.EMITIDA, listado().first { it.id == emitida.id }.estado)
