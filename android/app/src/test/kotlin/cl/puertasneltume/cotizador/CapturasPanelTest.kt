@@ -32,6 +32,7 @@ import cl.puertasneltume.cotizador.cotizar.AccionesCotizar
 import cl.puertasneltume.cotizador.cotizar.CotizadorViewModel
 import cl.puertasneltume.cotizador.cotizar.EstadoCotizador
 import cl.puertasneltume.cotizador.cotizar.LocalCotizador
+import cl.puertasneltume.cotizador.cotizar.PanelChat
 import cl.puertasneltume.cotizador.cotizar.PanelCotizacion
 import cl.puertasneltume.cotizador.cotizar.panel.ETIQUETA_MODIFICAR_FLETE
 import cl.puertasneltume.cotizador.cotizar.panel.EstadoPanel
@@ -162,5 +163,19 @@ class CapturasPanelTest {
         regla.onNode(hasSetTextAction() and hasText("Cantidad")).performTextReplacement("3")
         regla.waitForIdle()
         assert(estado.camposSinGuardar == 1) { "flete: ${estado.camposSinGuardar}" }
+    }
+
+    /** Un borrador con un ítem de modelo desconocido: la pregunta ofrece «Crear en el catálogo» (preguntas-pendientes.tsx). */
+    @Test fun preguntaPendienteOfreceCrearEnElCatalogo() {
+        val q = JsonNeltume.decodeFromString(
+            Cotizacion.serializer(),
+            """{"id":"x","estado":"borrador","actualizada":"","historial":[{"rol":"usuario","texto":"1 XYZ pino oregon"},{"rol":"asistente","texto":"No encontré el modelo XYZ."}],
+               "solicitudes":[{"modelo":"XYZ","madera":"PINO OREGON","cantidad":1}],
+               "incompletos":[{"indice":0,"pregunta":"No encontré el modelo “XYZ”.","rechazo":{"tipo":"modelo_desconocido","valor":"XYZ","disponibles":["HUILO HUILO","RANCO"]}}]}""",
+        )
+        regla.setContent { Marco { vm -> PanelChat(vm, EstadoCotizador(cargando = false, cotizacion = q), acciones) } }
+        regla.onNode(hasScrollAction()).performScrollToNode(hasText("Crear en el catálogo"))
+        regla.onNodeWithText("Crear en el catálogo").assertIsDisplayed()
+        capturar("chat-pregunta-alta-360")
     }
 }
