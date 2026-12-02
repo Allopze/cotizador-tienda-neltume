@@ -110,6 +110,8 @@ sealed interface Efecto {
     data class Documento(val archivo: String, val detalle: String? = null) : Efecto
     data class Anuncio(val texto: String) : Efecto
     data class IrAlFinal(val indice: Int) : Efecto
+    /** Abrir el detalle de un ítem (la copia recién duplicada). */
+    data class AbrirItem(val indice: Int) : Efecto
 }
 
 data class EstadoCotizador(
@@ -631,14 +633,12 @@ class CotizadorViewModel(private val c: Contenedor) : ViewModel() {
             avisar("Ítem quitado.", "Deshacer") { deshacer() }
     }
 
-    fun reordenar(desde: Int, hasta: Int) = lanzar {
-        val actual = q ?: return@lanzar
-        ejecutar(Operacion.EDITAR, Acciones.reordenar(actual.id, actual.actualizada, desde, hasta), actual)
-    }
+    fun reordenar(desde: Int, hasta: Int) = lanzar { q?.let { ejecutar(Operacion.EDITAR, Acciones.reordenar(it.id, it.actualizada, desde, hasta), it) } }
 
+    /** Como la web, la copia queda abierta para cambiar lo que la distingue (medida, descripción, precio). */
     fun duplicarLinea(indice: Int) = lanzar {
         val actual = q ?: return@lanzar
-        ejecutar(Operacion.EDITAR, Acciones.duplicarItem(actual.id, actual.actualizada, indice), actual)
+        if (ejecutar(Operacion.EDITAR, Acciones.duplicarItem(actual.id, actual.actualizada, indice), actual)) efectos.send(Efecto.AbrirItem(indice + 1))
     }
 
     fun deshacer() = aplicarHistorial(true)

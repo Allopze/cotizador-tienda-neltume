@@ -37,23 +37,14 @@ import cl.puertasneltume.cotizador.nucleo.reglas.CODIGO_FLETE
 import cl.puertasneltume.cotizador.nucleo.reglas.aPesos
 import cl.puertasneltume.cotizador.nucleo.reglas.cantidadFlete
 import cl.puertasneltume.cotizador.nucleo.reglas.descripcionFlete
+import cl.puertasneltume.cotizador.nucleo.reglas.errorCantidadFlete
+import cl.puertasneltume.cotizador.nucleo.reglas.errorUnitarioFlete
 import cl.puertasneltume.cotizador.nucleo.reglas.leerPesos
 import cl.puertasneltume.cotizador.nucleo.reglas.pesos
 import cl.puertasneltume.cotizador.nucleo.reglas.unitarioFlete
 
-/** Mensajes de la línea de flete, los de `FilaFlete` en src/app/cotizacion-panel.tsx. */
-const val ERROR_CANTIDAD_FLETE = "La cantidad debe ser un número entero entre 1 y 10.000."
-const val ERROR_UNITARIO_FLETE = "El flete debe ser un monto entero en pesos, entre \$0 y \$100.000.000."
-
-/** Cantidad del flete: entero entre 1 y 10.000 (`fleteLinea.cantidad` del esquema). Null si sirve. */
-fun errorCantidadFlete(texto: String): String? =
-    if (texto.trim().toIntOrNull()?.let { it in 1..10_000 } == true) null else ERROR_CANTIDAD_FLETE
-
-/** Unitario del flete: vacío es $0; entero entre $0 y $100.000.000 (`fleteLinea.unitario`). Null si sirve. */
-fun errorUnitarioFlete(texto: String): String? = if (unitarioEscrito(texto) != null) null else ERROR_UNITARIO_FLETE
-
-private fun unitarioEscrito(texto: String): Long? =
-    (if (texto.isBlank()) 0L else leerPesos(texto).aPesos())?.takeIf { it in 0..100_000_000 }
+/** El unitario escrito en pesos (vacío es $0); null si no sirve. Las validaciones son las del núcleo. */
+private fun unitarioEscrito(texto: String): Long? = if (texto.isEmpty()) 0L else leerPesos(texto).aPesos()
 
 /**
  * El flete como una línea más del detalle: descripción, cantidad y unitario sin IVA (cantidad × unitario), sin
@@ -72,6 +63,12 @@ fun LineaFlete(q: Cotizacion, editable: Boolean, ocupado: Boolean, vm: Cotizador
     val recienAgregada = panel.agregandoFlete == q.id && q.flete <= 0 && q.fleteDescripcion.isNullOrEmpty()
     LaunchedEffect(recienAgregada, editable) { if (recienAgregada && editable) runCatching { foco.requestFocus() } }
     val conDatos = q.flete > 0 || !q.fleteDescripcion.isNullOrEmpty()
+    val unitarioGuardado = if (q.flete > 0) unitarioFlete(q).toString() else ""
+    SinGuardar(
+        "flete",
+        if (!editable) 0
+        else listOf(descripcion != (q.fleteDescripcion ?: ""), cantidad != cantidadFlete(q).toString(), unitario != unitarioGuardado).count { it },
+    )
     Hoja(relleno = PaddingValues(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {

@@ -38,7 +38,7 @@ import {
 import { normalizarRut } from '@/negocio/cliente';
 import { descuentoAutomatico, errorDescuento, errorTramos, textoTramo } from '@/negocio/descuento-cantidad';
 import { errorCantidadFlete, errorUnitarioFlete } from '@/negocio/flete';
-import { errorNumeroManual, errorNumeroNuevo, serieDe, type NumeracionDocumentos } from '@/negocio/numeracion';
+import { errorNumeroManual, errorNumeroNuevo, serieDe, type Numeracion, type NumeracionDocumentos } from '@/negocio/numeracion';
 import {
   descripcionFlete,
   etiquetaEvento,
@@ -50,9 +50,14 @@ import {
 import {
   etiquetaDocumentoFacturacion,
   faltanDatosFactura,
+  combinarReceptorConRegistro,
+  mismosReceptores,
   receptorAGuardar,
+  receptorDesdeSugerencia,
   textoCopiarFactura,
+  validarReceptor,
 } from '@/negocio/facturacion';
+import type { ClienteRegistrado } from '@/negocio/cliente-registro';
 import { descripcionAGuardar, descripcionEditable, descripcionGenerada, descripcionItem } from '@/negocio/descripcion-item';
 import { dimensionesEnMilimetros } from '@/negocio/medidas';
 import { avancePedido } from '@/negocio/pasos';
@@ -322,8 +327,8 @@ function vectores() {
     errorCantidadFlete: casos(errorCantidadFlete, ['1', '10000', '0', '10001', '', ' 5 ', '2.5', '5.0', '1e3', '-3', 'abc'].map((v) => [v])),
     errorUnitarioFlete: casos(errorUnitarioFlete, ['', ' ', '0', '$15.000', '15000', '100.000.000', '100.000.001', '12,5', '45,990', 'abc', '-5'].map((v) => [v])),
     errorNumeroManual: casos(errorNumeroManual, [
-      ...['', '324', '1.323', '1323', '323', '300', '1324', '2000', '0', '00', '12a', '-4', '0300'].map((v) => [v, SERIE] as const),
-      ...['1000000', '-4', ''].map((v) => [v, null] as const),
+      ...['', '324', '1.323', '1323', '323', '300', '1324', '2000', '0', '00', '12a', '-4', '0300'].map((v): [string, Numeracion | null] => [v, SERIE]),
+      ...['1000000', '-4', ''].map((v): [string, Numeracion | null] => [v, null]),
     ]),
     serieDe: casos(serieDe, [
       [NUMERACION, 'cotizacion', null],
@@ -334,9 +339,9 @@ function vectores() {
       [null, 'cotizacion', null],
     ]),
     errorNumeroNuevo: casos(errorNumeroNuevo, [
-      ...['', '  ', '0', '12a', '-5', '323', '1.250', '1 250', '1.323', '1.324', '5000', '100'].map((v) => [v, 323, SERIE] as const),
-      ...['5000', '323'].map((v) => [v, 323, null] as const),
-      ['600', 577, NUMERACION.notas!.panguipulli!] as const,
+      ...['', '  ', '0', '12a', '-5', '323', '1.250', '1 250', '1.323', '1.324', '5000', '100'].map((v): [string, number, Numeracion | null] => [v, 323, SERIE]),
+      ...['5000', '323'].map((v): [string, number, Numeracion | null] => [v, 323, null]),
+      ['600', 577, NUMERACION.notas!.panguipulli!],
     ]),
     errorDescuento: casos(errorDescuento, [
       ['12,5', 50], ['0', 50], ['50', 50], ['51', 50], ['1,234', 50], ['', 50], ['abc', 50], ['-1', 50], ['7.5', 12.5], ['13', 12.5], ['2,5 %', 50],
@@ -355,6 +360,34 @@ function vectores() {
       [{ razonSocial: '', rut: ' 1-2 ', giro: '  ', direccion: 'x', comuna: 'Pucón', correo: '' }],
       [{ razonSocial: 'A', rut: '', giro: 'B', direccion: 'C', comuna: 'D', correo: 'E' }],
       [{ razonSocial: 'A', rut: '7.123.456-k', giro: 'B', direccion: 'C', comuna: 'D', correo: 'E' }],
+    ]),
+    validarReceptor: casos(validarReceptor, [
+      [{ ...EDITABLE_VACIO }],
+      [{ ...EDITABLE_VACIO, rut: '76543210-3', correo: 'facturas@empresa.cl' }],
+      [{ ...EDITABLE_VACIO, rut: '76543210-4', correo: 'facturas@' }],
+      [{ ...EDITABLE_VACIO, rut: '  ', correo: ' a@b.cl ' }],
+      [{ ...EDITABLE_VACIO, rut: 'abc', correo: 'sin arroba' }],
+    ]),
+    mismosReceptores: casos(mismosReceptores, [
+      [null, null],
+      [null, { ...RECEPTOR_VACIO, comuna: '  ' }],
+      [null, RECEPTOR_LINGUE],
+      [RECEPTOR_LINGUE, { ...RECEPTOR_LINGUE }],
+      [RECEPTOR_LINGUE, { ...RECEPTOR_LINGUE, correo: 'otro@b.cl' }],
+      [RECEPTOR_LINGUE, { ...RECEPTOR_LINGUE, comuna: null }],
+    ]),
+    combinarReceptorConRegistro: casos(combinarReceptorConRegistro, [
+      [{ nombre: 'Lingue', rut: '76543210-3', giro: null, direccion: 'Camino 4', comuna: null }, REGISTRO],
+      [null, REGISTRO],
+      [{ nombre: 'Lingue' }, { ...REGISTRO, receptorFacturacion: RECEPTOR_LINGUE }],
+      [{ nombre: 'Lingue' }, { ...REGISTRO, receptorFacturacion: { ...RECEPTOR_LINGUE, correo: null } }],
+      [{ nombre: 'Lingue' }, { ...REGISTRO, receptorFacturacion: { ...RECEPTOR_VACIO, giro: ' ' } }],
+    ]),
+    receptorDesdeSugerencia: casos(receptorDesdeSugerencia, [
+      [{ nombre: 'Lingue', rut: '76543210-3', giro: 'Obras', direccion: null, comuna: 'Pucón', correo: 'a@b.cl', receptorFacturacion: null }],
+      [{ nombre: 'Lingue', correo: 'a@b.cl', receptorFacturacion: { ...RECEPTOR_LINGUE, correo: null } }],
+      [{ nombre: 'Lingue', correo: 'a@b.cl', receptorFacturacion: RECEPTOR_LINGUE }],
+      [{ nombre: 'Lingue', receptorFacturacion: { ...RECEPTOR_VACIO } }],
     ]),
     textoTramo: casos(textoTramo, [[{ desdePuertas: 10, porcentaje: 5 }], [{ desdePuertas: 20, porcentaje: 7.5 }]]),
     errorTramos: casos(errorTramos, [
@@ -532,6 +565,14 @@ const TRAMOS = [
   { desdePuertas: 10, porcentaje: 5 },
   { desdePuertas: 20, porcentaje: 7.5 },
 ];
+const EDITABLE_VACIO = { razonSocial: '', rut: '', giro: '', direccion: '', comuna: '', correo: '' };
+const RECEPTOR_VACIO = { razonSocial: null, rut: null, giro: null, direccion: null, comuna: null, correo: null };
+const RECEPTOR_LINGUE = { razonSocial: 'Lingue SpA', rut: '76.543.210-3', giro: 'Obras', direccion: 'Camino 4', comuna: 'Pucón', correo: 'f@lingue.cl' };
+const REGISTRO: ClienteRegistrado = {
+  id: 'c1', nombre: 'Constructora Lingue', rut: '76.543.210-3', giro: 'Construcción', telefono: null,
+  direccion: 'Av. Sur 1', comuna: 'Temuco', correo: 'contacto@lingue.cl', notas: null, documentoHabitual: null,
+  receptorFacturacion: null, creado: '', actualizado: '', creadoPor: null, actualizadoPor: null,
+};
 const RECEPTORES = [
   { razonSocial: 'Constructora Sur SpA', rut: '76086428-5', giro: 'Construcción', direccion: 'Av. 1', comuna: 'Temuco', correo: 'a@b.cl' },
   { razonSocial: ' ', rut: '1-2', giro: null, direccion: 'x', comuna: null, correo: null },

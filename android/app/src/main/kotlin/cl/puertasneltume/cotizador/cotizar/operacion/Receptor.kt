@@ -30,10 +30,7 @@ import cl.puertasneltume.cotizador.nucleo.modelo.Cliente
 import cl.puertasneltume.cotizador.nucleo.modelo.ClienteDirectorio
 import cl.puertasneltume.cotizador.nucleo.modelo.ClienteRegistrado
 import cl.puertasneltume.cotizador.nucleo.modelo.ReceptorFacturacion
-import cl.puertasneltume.cotizador.nucleo.reglas.correoValido
 import cl.puertasneltume.cotizador.nucleo.reglas.normalizarRut
-import cl.puertasneltume.cotizador.nucleo.reglas.receptorDesdeCliente
-import cl.puertasneltume.cotizador.nucleo.reglas.receptorTieneContenido
 import kotlinx.coroutines.delay
 
 // Receptor de la factura en el seguimiento (receptor-facturacion.tsx y clientes/autocompletar-receptor.tsx).
@@ -41,60 +38,21 @@ import kotlinx.coroutines.delay
 private const val LARGO_CAMPO = 300
 private const val ESPERA_SUGERENCIA_MS = 180L
 
-private fun String?.limpio() = this?.trim()?.ifEmpty { null }
+// Las reglas del receptor viven en el núcleo (nucleo/reglas/Clientes.kt, cubiertas por los vectores de paridad con
+// src/negocio/facturacion.ts). Estos nombres las exponen a Facturacion.kt sin repetirlas.
 
-/** El borrador como se guarda (`editableAReceptor`): sin espacios sobrantes, vacío → null y el RUT con su formato. */
-internal fun receptorLimpio(r: ReceptorFacturacion) = ReceptorFacturacion(
-    razonSocial = r.razonSocial.limpio(),
-    rut = r.rut?.let { normalizarRut(it) ?: it.limpio() },
-    giro = r.giro.limpio(),
-    direccion = r.direccion.limpio(),
-    comuna = r.comuna.limpio(),
-    correo = r.correo.limpio(),
-)
+/** El borrador como se guarda (`receptorAGuardar`). */
+internal fun receptorLimpio(r: ReceptorFacturacion) = cl.puertasneltume.cotizador.nucleo.reglas.receptorAGuardar(r)
 
-/** ¿Dicen lo mismo? Dos receptores vacíos son iguales (`mismosReceptores`). */
-internal fun mismosReceptores(a: ReceptorFacturacion?, b: ReceptorFacturacion?): Boolean {
-    val hayA = receptorTieneContenido(a)
-    val hayB = receptorTieneContenido(b)
-    if (!hayA && !hayB) return true
-    if (!hayA || !hayB) return false
-    return a == b
-}
+internal fun mismosReceptores(a: ReceptorFacturacion?, b: ReceptorFacturacion?) =
+    cl.puertasneltume.cotizador.nucleo.reglas.mismosReceptores(a, b)
 
-/** Formato del RUT y del correo cuando tienen algo escrito (`validarReceptorEditable`). */
-internal fun validarReceptor(r: ReceptorFacturacion): Map<String, String> = buildMap {
-    val rut = r.rut?.trim().orEmpty()
-    val correo = r.correo?.trim().orEmpty()
-    if (rut.isNotEmpty() && normalizarRut(rut) == null) put("rut", "Revisa el RUT (ej. 76.543.210-3).")
-    if (correo.isNotEmpty() && !correoValido(correo)) put("correo", "Revisa el correo (ej. facturas@empresa.cl).")
-}
+internal fun validarReceptor(r: ReceptorFacturacion) = cl.puertasneltume.cotizador.nucleo.reglas.validarReceptor(r)
 
-/**
- * Receptor precargado desde el registro del cliente (`combinarReceptorConRegistro`): el receptor guardado en la ficha
- * si tiene algo; si no, los datos de la cotización completados con los de la ficha.
- */
-internal fun combinarReceptorConRegistro(cliente: Cliente?, registro: ClienteRegistrado): ReceptorFacturacion {
-    val propio = registro.receptorFacturacion
-    if (propio != null && receptorTieneContenido(propio)) return propio.copy(correo = propio.correo ?: registro.correo)
-    return receptorDesdeCliente(
-        Cliente(
-            nombre = cliente?.nombre ?: registro.nombre,
-            rut = cliente?.rut ?: registro.rut,
-            giro = cliente?.giro ?: registro.giro,
-            direccion = cliente?.direccion ?: registro.direccion,
-            comuna = cliente?.comuna ?: registro.comuna,
-        ),
-        registro.correo,
-    )
-}
+internal fun combinarReceptorConRegistro(cliente: Cliente?, registro: ClienteRegistrado) =
+    cl.puertasneltume.cotizador.nucleo.reglas.combinarReceptorConRegistro(cliente, registro)
 
-/** Una ficha sugerida como receptor (`receptorDesdeSugerencia`). */
-internal fun receptorDesdeSugerencia(c: ClienteDirectorio): ReceptorFacturacion {
-    val propio = c.receptorFacturacion
-    if (propio != null && receptorTieneContenido(propio)) return propio.copy(correo = propio.correo ?: c.correo)
-    return ReceptorFacturacion(c.nombre, c.rut, c.giro, c.direccion, c.comuna, c.correo)
-}
+internal fun receptorDesdeSugerencia(c: ClienteDirectorio) = cl.puertasneltume.cotizador.nucleo.reglas.receptorDesdeSugerencia(c)
 
 /**
  * Los campos del receptor, con los rótulos de la web. La razón social y el RUT sugieren clientes frecuentes

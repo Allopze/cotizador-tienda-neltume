@@ -2,8 +2,8 @@
 import { useId } from 'react';
 import { normalizarRut } from '@/negocio/cliente';
 import {
-  correoElectronicoValido,
   receptorAGuardar,
+  validarReceptor,
   type ReceptorEditable,
   type ReceptorFacturacion,
 } from '@/negocio/facturacion';
@@ -32,15 +32,8 @@ export const receptorAEditable = (receptor: Partial<ReceptorFacturacion> | null 
 /** El receptor que se guarda (`receptorAGuardar` de src/negocio/facturacion.ts). */
 export const editableAReceptor = receptorAGuardar;
 
-/** Valida formato de RUT y correo cuando tienen contenido escrito. */
-export function validarReceptorEditable(e: ReceptorEditable): { errorRut: string | null; errorCorreo: string | null } {
-  const rut = e.rut.trim();
-  const correo = e.correo.trim();
-  return {
-    errorRut: rut && !normalizarRut(rut) ? 'Revisa el RUT (ej. 76.543.210-3).' : null,
-    errorCorreo: correo && !correoElectronicoValido(correo) ? 'Revisa el correo (ej. facturas@empresa.cl).' : null,
-  };
-}
+/** Valida formato de RUT y correo cuando tienen contenido escrito (`validarReceptor` de src/negocio/facturacion.ts). */
+export const validarReceptorEditable = validarReceptor;
 
 interface Props {
   valor: ReceptorEditable;

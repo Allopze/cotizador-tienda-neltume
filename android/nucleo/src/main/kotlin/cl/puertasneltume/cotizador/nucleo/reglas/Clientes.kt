@@ -1,6 +1,8 @@
 package cl.puertasneltume.cotizador.nucleo.reglas
 
 import cl.puertasneltume.cotizador.nucleo.modelo.Cliente
+import cl.puertasneltume.cotizador.nucleo.modelo.ClienteDirectorio
+import cl.puertasneltume.cotizador.nucleo.modelo.ClienteRegistrado
 import cl.puertasneltume.cotizador.nucleo.modelo.ReceptorFacturacion
 import cl.puertasneltume.cotizador.nucleo.modelo.TipoDocumento
 
@@ -47,6 +49,53 @@ fun receptorAGuardar(r: ReceptorFacturacion): ReceptorFacturacion {
         comuna = limpio(r.comuna),
         correo = limpio(r.correo),
     )
+}
+
+/**
+ * Formato del RUT y del correo cuando tienen algo escrito (`validarReceptor` de src/negocio/facturacion.ts): las
+ * claves «rut» y «correo» con su mensaje; vacío si los dos sirven.
+ */
+fun validarReceptor(r: ReceptorFacturacion): Map<String, String> = buildMap {
+    val rut = r.rut.orEmpty().trim()
+    val correo = r.correo.orEmpty().trim()
+    if (rut.isNotEmpty() && normalizarRut(rut) == null) put("rut", "Revisa el RUT (ej. 76.543.210-3).")
+    if (correo.isNotEmpty() && !correoValido(correo)) put("correo", "Revisa el correo (ej. facturas@empresa.cl).")
+}
+
+/** ¿Dicen lo mismo? Dos receptores sin contenido son iguales (`mismosReceptores`). */
+fun mismosReceptores(a: ReceptorFacturacion?, b: ReceptorFacturacion?): Boolean {
+    val hayA = receptorTieneContenido(a)
+    val hayB = receptorTieneContenido(b)
+    if (!hayA && !hayB) return true
+    if (!hayA || !hayB) return false
+    return a == b
+}
+
+/**
+ * Receptor precargado desde la ficha del cliente frecuente encontrada por RUT (`combinarReceptorConRegistro`): el
+ * receptor de la ficha si tiene algo (con el correo de la ficha si le falta); si no, los datos de la cotización
+ * completados con los de la ficha.
+ */
+fun combinarReceptorConRegistro(cliente: Cliente?, registro: ClienteRegistrado): ReceptorFacturacion {
+    val propio = registro.receptorFacturacion
+    if (propio != null && receptorTieneContenido(propio)) return propio.copy(correo = propio.correo ?: registro.correo)
+    return receptorDesdeCliente(
+        Cliente(
+            nombre = cliente?.nombre ?: registro.nombre,
+            rut = cliente?.rut ?: registro.rut,
+            giro = cliente?.giro ?: registro.giro,
+            direccion = cliente?.direccion ?: registro.direccion,
+            comuna = cliente?.comuna ?: registro.comuna,
+        ),
+        registro.correo,
+    )
+}
+
+/** Una ficha sugerida como receptor: su receptor propio si tiene, o sus datos de cliente (`receptorDesdeSugerencia`). */
+fun receptorDesdeSugerencia(c: ClienteDirectorio): ReceptorFacturacion {
+    val propio = c.receptorFacturacion
+    if (propio != null && receptorTieneContenido(propio)) return propio.copy(correo = propio.correo ?: c.correo)
+    return ReceptorFacturacion(c.nombre, c.rut, c.giro, c.direccion, c.comuna, c.correo)
 }
 
 fun correoValido(texto: String) = Regex("""^[^\s@]+@[^\s@]+\.[^\s@]+$""").matches(texto.trim())

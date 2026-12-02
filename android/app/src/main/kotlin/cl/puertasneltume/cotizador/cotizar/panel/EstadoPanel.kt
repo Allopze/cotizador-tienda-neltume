@@ -1,6 +1,10 @@
 package cl.puertasneltume.cotizador.cotizar.panel
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -25,6 +29,15 @@ class EstadoPanel(modificando: String? = null, agregandoFlete: String? = null) {
     var agregandoFlete by mutableStateOf(agregandoFlete)
     /** Cada pedido de ir a Despacho (desde el seguimiento) lo suma uno: la sección se abre y la lista baja a ella. */
     var pedidoDespacho by mutableIntStateOf(0)
+    /** Índice del ítem cuyo detalle se abre (la copia recién duplicada); el panel lo abre y lo vuelve a null. */
+    var abrirItem by mutableStateOf<Int?>(null)
+    /** Datos escritos sin guardar, por campo o sección (`camposSueltos` de la web): el diálogo de emitir los advierte. */
+    private val sueltos = mutableStateMapOf<String, Int>()
+    val camposSinGuardar: Int get() = sueltos.values.sum()
+
+    fun marcarSinGuardar(clave: String, cantidad: Int) {
+        if (cantidad > 0) sueltos[clave] = cantidad else sueltos.remove(clave)
+    }
 
     /** `puedeModificar` de la web: todo lo que no es una emitida, o la emitida en modo edición. */
     fun puedeModificar(q: Cotizacion) = q.estado != EstadoCotizacion.EMITIDA || modificando == q.id
@@ -56,6 +69,17 @@ class EstadoPanel(modificando: String? = null, agregandoFlete: String? = null) {
             restore = { EstadoPanel(it[0], it[1]) },
         )
     }
+}
+
+/** El estado del panel abierto, para que cada sección informe lo que tiene escrito sin guardar. */
+val LocalEstadoPanel = staticCompositionLocalOf<EstadoPanel?> { null }
+
+/** Informa cuántos datos tiene `clave` escritos sin guardar; al salir de la pantalla deja de contarlos. */
+@Composable
+fun SinGuardar(clave: String, cantidad: Int) {
+    val panel = LocalEstadoPanel.current ?: return
+    LaunchedEffect(panel, clave, cantidad) { panel.marcarSinGuardar(clave, cantidad) }
+    DisposableEffect(panel, clave) { onDispose { panel.marcarSinGuardar(clave, 0) } }
 }
 
 @Composable

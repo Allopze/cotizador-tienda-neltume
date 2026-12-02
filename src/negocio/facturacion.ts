@@ -1,5 +1,6 @@
 import type { Cliente } from '../catalogo/tipos';
 import { normalizarRut } from './cliente';
+import type { ClienteRegistrado } from './cliente-registro';
 
 export type TipoDocumentoTributario = 'boleta' | 'factura';
 
@@ -37,6 +38,92 @@ export const receptorAGuardar = (e: ReceptorEditable): ReceptorFacturacion => ({
 
 export const correoElectronicoValido = (texto: string) =>
   /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(texto.trim());
+
+/** Formato del RUT y del correo del receptor cuando tienen algo escrito (los demás campos no se validan aquí). */
+export function validarReceptor(e: ReceptorEditable): { errorRut: string | null; errorCorreo: string | null } {
+  const rut = e.rut.trim();
+  const correo = e.correo.trim();
+  return {
+    errorRut: rut && !normalizarRut(rut) ? 'Revisa el RUT (ej. 76.543.210-3).' : null,
+    errorCorreo: correo && !correoElectronicoValido(correo) ? 'Revisa el correo (ej. facturas@empresa.cl).' : null,
+  };
+}
+
+const CAMPOS_RECEPTOR: (keyof ReceptorFacturacion)[] = ['razonSocial', 'rut', 'giro', 'direccion', 'comuna', 'correo'];
+
+/** ¿Dicen lo mismo? Dos receptores sin contenido son iguales aunque uno sea null y el otro tenga campos vacíos. */
+export function mismosReceptores(
+  a: ReceptorFacturacion | null | undefined,
+  b: ReceptorFacturacion | null | undefined,
+): boolean {
+  const hayA = receptorTieneContenido(a);
+  const hayB = receptorTieneContenido(b);
+  if (!hayA && !hayB) return true;
+  if (!hayA || !hayB) return false;
+  return CAMPOS_RECEPTOR.every((c) => (a?.[c] ?? null) === (b?.[c] ?? null));
+}
+
+/**
+ * Combina los datos propios de la cotización con la ficha registrada encontrada por RUT.
+ * Si la ficha tiene un receptor de facturación configurado, respeta sus campos y completa `correo` desde la ficha.
+ * Si no tiene receptor específico, precarga desde los datos de la cotización (completados con la ficha) y `correo`.
+ */
+export function combinarReceptorConRegistro(
+  clienteCotizacion: Partial<Pick<Cliente, 'nombre' | 'rut' | 'giro' | 'direccion' | 'comuna'>> | null | undefined,
+  registro: ClienteRegistrado,
+): ReceptorFacturacion {
+  const regReceptor = registro.receptorFacturacion;
+  if (receptorTieneContenido(regReceptor)) {
+    return {
+      razonSocial: regReceptor!.razonSocial ?? null,
+      rut: regReceptor!.rut ?? null,
+      giro: regReceptor!.giro ?? null,
+      direccion: regReceptor!.direccion ?? null,
+      comuna: regReceptor!.comuna ?? null,
+      correo: regReceptor!.correo ?? registro.correo ?? null,
+    };
+  }
+  return receptorDesdeCliente(
+    {
+      nombre: clienteCotizacion?.nombre ?? registro.nombre,
+      rut: clienteCotizacion?.rut ?? registro.rut,
+      giro: clienteCotizacion?.giro ?? registro.giro,
+      direccion: clienteCotizacion?.direccion ?? registro.direccion,
+      comuna: clienteCotizacion?.comuna ?? registro.comuna,
+    },
+    registro.correo ?? null,
+  );
+}
+
+/** Una ficha sugerida (cliente frecuente) como receptor: su receptor propio si tiene, o sus datos de cliente. */
+export function receptorDesdeSugerencia(c: {
+  nombre?: string | null;
+  rut?: string | null;
+  giro?: string | null;
+  direccion?: string | null;
+  comuna?: string | null;
+  correo?: string | null;
+  receptorFacturacion?: Partial<ReceptorFacturacion> | null;
+}): ReceptorFacturacion {
+  const propio = c.receptorFacturacion;
+  if (receptorTieneContenido(propio))
+    return {
+      razonSocial: propio!.razonSocial ?? null,
+      rut: propio!.rut ?? null,
+      giro: propio!.giro ?? null,
+      direccion: propio!.direccion ?? null,
+      comuna: propio!.comuna ?? null,
+      correo: propio!.correo ?? c.correo ?? null,
+    };
+  return {
+    razonSocial: c.nombre ?? null,
+    rut: c.rut ?? null,
+    giro: c.giro ?? null,
+    direccion: c.direccion ?? null,
+    comuna: c.comuna ?? null,
+    correo: c.correo ?? null,
+  };
+}
 
 export const receptorVacio = (): ReceptorFacturacion => ({
   razonSocial: null,

@@ -46,6 +46,7 @@ import cl.puertasneltume.cotizador.diseno.Neltume
 import cl.puertasneltume.cotizador.diseno.Radios
 import cl.puertasneltume.cotizador.diseno.Rotulo
 import cl.puertasneltume.cotizador.diseno.TonoAviso
+import cl.puertasneltume.cotizador.cotizar.panel.SinGuardar
 import cl.puertasneltume.cotizador.navegacion.Seccion
 import cl.puertasneltume.cotizador.nucleo.api.Acciones
 import cl.puertasneltume.cotizador.nucleo.api.FalloApi
@@ -133,6 +134,7 @@ private fun SeccionCliente(q: Cotizacion, editable: Boolean, e: EstadoCotizador,
         registrado = q.cliente.rut?.let { rut -> runCatching { contenedor.api.clientePorRut(rut) }.getOrNull() }
     }
 
+    SinGuardar("cliente", if (editable) CampoCliente.entries.count { (valores.getValue(it).trim().ifEmpty { null }) != cl.valor(it) } else 0)
     SeccionPlegable("Cliente y facturación", resumen, Iconos.Usuario) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             ETIQUETA_CAMPO.forEach { (campo, etiqueta) ->
@@ -243,6 +245,8 @@ private fun SeccionDespacho(q: Cotizacion, editable: Boolean, e: EstadoCotizador
         else vm.editar("despacho", { despacho(json) })
     }
 
+    val sinGuardar = listOf(destino to d?.destino, direccion to d?.direccion, entrega to d?.entregaComprometida, transporte to d?.transporte).count { (a, b) -> a != (b ?: "") }
+    SinGuardar("despacho", if (puedeEditar) sinGuardar else 0)
     SeccionPlegable("Despacho", resumen, Iconos.Camion, pedidoAbrir = pedidoAbrir) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Campo(destino, { destino = it }, "Destino", habilitado = puedeEditar, largoMaximo = 300, mayusculas = KeyboardCapitalization.Words)
@@ -277,7 +281,7 @@ private fun SeccionDespacho(q: Cotizacion, editable: Boolean, e: EstadoCotizador
                 "Guardar despacho",
                 ::guardar,
                 Modifier.fillMaxWidth(),
-                habilitado = destino != (d?.destino ?: "") || direccion != (d?.direccion ?: "") || entrega != (d?.entregaComprometida ?: "") || transporte != (d?.transporte ?: ""),
+                habilitado = sinGuardar > 0,
                 cargando = e.guardando == "despacho",
             )
             // `admiteCambios && esStarken(transportista guardado)` de la web: `editable` aquí ya es `admiteCambios`.
@@ -411,6 +415,7 @@ private fun CotizarStarken(q: Cotizacion, e: EstadoCotizador, vm: CotizadorViewM
 @Composable
 private fun SeccionObservaciones(q: Cotizacion, editable: Boolean, e: EstadoCotizador, vm: CotizadorViewModel) {
     var texto by remember(q.id, q.actualizada) { mutableStateOf(q.observaciones ?: "") }
+    SinGuardar("observaciones", if (editable && texto.trim() != (q.observaciones ?: "")) 1 else 0)
     SeccionPlegable("Observaciones", q.observaciones?.takeIf { it.isNotBlank() } ?: "Agregar indicaciones para el documento", Iconos.Notas) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Campo(texto, { texto = it }, "Observaciones", lineas = 3, habilitado = editable && !e.ocupado, largoMaximo = 2000)
@@ -427,7 +432,9 @@ private fun SeccionObservaciones(q: Cotizacion, editable: Boolean, e: EstadoCoti
 
 @Composable
 private fun SeccionGanancia(q: Cotizacion, editable: Boolean, e: EstadoCotizador, vm: CotizadorViewModel) {
-    var texto by remember(q.id, q.actualizada) { mutableStateOf(q.margenCotizacion?.let { jsTexto(margenAPorcentaje(it)).replace('.', ',') } ?: "") }
+    val guardado = q.margenCotizacion?.let { jsTexto(margenAPorcentaje(it)).replace('.', ',') } ?: ""
+    var texto by remember(q.id, q.actualizada) { mutableStateOf(guardado) }
+    SinGuardar("ganancia", if (editable && texto != guardado) 1 else 0)
     var error by remember { mutableStateOf<String?>(null) }
     SeccionPlegable(
         "Ganancia especial de la cotización",

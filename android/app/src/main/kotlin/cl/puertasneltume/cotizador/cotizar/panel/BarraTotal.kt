@@ -3,6 +3,10 @@ package cl.puertasneltume.cotizador.cotizar.panel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -48,13 +52,24 @@ const val REGISTRAR_APROBACION = "Registrar aprobación del cliente"
  * aprobación del cliente» debajo, a lo ancho: los dos a la vista sin bajar por la lista, también en 360 dp.
  */
 @Composable
-fun BarraTotal(q: Cotizacion, e: EstadoCotizador, admin: Boolean, panel: EstadoPanel, vm: CotizadorViewModel, irAPendiente: (Int) -> Unit) {
+fun BarraTotal(
+    q: Cotizacion,
+    e: EstadoCotizador,
+    admin: Boolean,
+    panel: EstadoPanel,
+    vm: CotizadorViewModel,
+    irASeguimiento: () -> Unit = {},
+    irAPendiente: (Int) -> Unit,
+) {
     val c = Neltume.colores
     val pendientes = q.incompletos.size
     val sinTipo = indicesMedidaSinTipo(q)
     val margen = LocalMargenAvisos.current
     val densidad = LocalDensity.current
     val emitida = q.estado == EstadoCotizacion.EMITIDA
+    // Como la web: los pendientes cuentan también las puertas sin hoja o vano, y el enlace lleva al primero.
+    val indicePendiente = q.incompletos.firstOrNull()?.indice ?: sinTipo.firstOrNull()
+    val conPrecio = q.solicitudes.size - q.incompletos.map { it.indice }.toSet().size
     DisposableEffect(Unit) { onDispose { margen.valor = 0.dp } }
     Column(
         Modifier
@@ -69,12 +84,16 @@ fun BarraTotal(q: Cotizacion, e: EstadoCotizador, admin: Boolean, panel: EstadoP
             Column(Modifier.weight(1f)) {
                 Rotulo(if (pendientes > 0) "Total parcial" else "Total del pedido")
                 TotalAnimado(q.montos.total, estilo = MaterialTheme.typography.headlineMedium)
-                if (pendientes > 0) Text(
-                    "${plural(pendientes, "pendiente")} sin valorizar ↑",
+                if (pendientes > 0) {
+                    Text("IVA incluido · $conPrecio de ${q.solicitudes.size} ítems con precio", style = MaterialTheme.typography.labelSmall, color = c.apagado)
+                    Avance(conPrecio.toFloat() / q.solicitudes.size.coerceAtLeast(1))
+                } else Text("IVA incluido · CLP", style = MaterialTheme.typography.labelSmall, color = c.apagado)
+                if (indicePendiente != null) Text(
+                    "${plural(pendientes + sinTipo.size, "pendiente")} ↑",
                     style = MaterialTheme.typography.labelMedium,
                     color = c.pendiente,
-                    modifier = Modifier.clickable { irAPendiente(q.incompletos.first().indice) },
-                ) else Text("IVA incluido · CLP", style = MaterialTheme.typography.labelSmall, color = c.apagado)
+                    modifier = Modifier.clickable { irAPendiente(indicePendiente) }.padding(vertical = 4.dp),
+                )
             }
             if (emitida && esEditable(q)) {
                 val modificando = panel.puedeModificar(q)
@@ -111,6 +130,8 @@ fun BarraTotal(q: Cotizacion, e: EstadoCotizador, admin: Boolean, panel: EstadoP
             )
             if (vencida(q)) Text("La vigencia terminó: se pedirá confirmar antes de aprobar.", style = MaterialTheme.typography.labelSmall, color = c.apagado)
         }
+        if (q.estado == EstadoCotizacion.APROBADA)
+            BotonPrincipal("Ver seguimiento del pedido", irASeguimiento, Modifier.fillMaxWidth(), icono = Iconos.Derecha)
         val faltan = buildList {
             if (q.estado == EstadoCotizacion.BORRADOR && q.solicitudes.isEmpty()) add("Agrega al menos un producto.")
             if (pendientes > 0) add("Completa o quita ${plural(pendientes, "ítem pendiente", "ítems pendientes")} para emitir.")
@@ -118,5 +139,14 @@ fun BarraTotal(q: Cotizacion, e: EstadoCotizador, admin: Boolean, panel: EstadoP
         }
         if (q.estado == EstadoCotizacion.BORRADOR && faltan.isNotEmpty())
             Text(faltan.joinToString(" "), style = MaterialTheme.typography.labelSmall, color = c.apagado)
+    }
+}
+
+/** Cuánto del pedido suma ya el total parcial (`quote-avance` de la web): decorativa, el texto de arriba lo dice. */
+@Composable
+private fun Avance(fraccion: Float) {
+    val c = Neltume.colores
+    Box(Modifier.padding(top = 4.dp).fillMaxWidth(0.8f).height(4.dp).clip(Radios.pildora).background(c.linea).clearAndSetSemantics {}) {
+        Box(Modifier.fillMaxWidth(fraccion.coerceIn(0f, 1f)).height(4.dp).clip(Radios.pildora).background(c.verde))
     }
 }

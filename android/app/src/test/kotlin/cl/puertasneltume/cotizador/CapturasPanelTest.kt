@@ -148,4 +148,19 @@ class CapturasPanelTest {
         regla.onNodeWithText("Agregar flete").assertDoesNotExist()
         regla.onNodeWithContentDescription("Quitar flete").assertExists()
     }
+
+    @Test fun aprobadaOfreceVerSeguimiento() {
+        panel(cotizacion("detalle-aprobada"))
+        regla.onNodeWithText("Ver seguimiento del pedido").assertIsDisplayed()
+        capturar("panel-aprobada-barra-360")
+    }
+
+    @Test fun datosSinGuardarSeCuentanEnElPanel() {
+        val estado = EstadoPanel()
+        panel(cotizacion("detalle-borrador"), estado)
+        bajarA("Guardar flete")
+        regla.onNode(hasSetTextAction() and hasText("Cantidad")).performTextReplacement("3")
+        regla.waitForIdle()
+        assert(estado.camposSinGuardar == 1) { "flete: ${estado.camposSinGuardar}" }
+    }
 }

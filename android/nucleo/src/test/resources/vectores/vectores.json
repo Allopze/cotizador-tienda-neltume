@@ -5674,6 +5674,467 @@
    }
   }
  ],
+ "validarReceptor": [
+  {
+   "entrada": [
+    {
+     "razonSocial": "",
+     "rut": "",
+     "giro": "",
+     "direccion": "",
+     "comuna": "",
+     "correo": ""
+    }
+   ],
+   "salida": {
+    "errorRut": null,
+    "errorCorreo": null
+   }
+  },
+  {
+   "entrada": [
+    {
+     "razonSocial": "",
+     "rut": "76543210-3",
+     "giro": "",
+     "direccion": "",
+     "comuna": "",
+     "correo": "facturas@empresa.cl"
+    }
+   ],
+   "salida": {
+    "errorRut": null,
+    "errorCorreo": null
+   }
+  },
+  {
+   "entrada": [
+    {
+     "razonSocial": "",
+     "rut": "76543210-4",
+     "giro": "",
+     "direccion": "",
+     "comuna": "",
+     "correo": "facturas@"
+    }
+   ],
+   "salida": {
+    "errorRut": "Revisa el RUT (ej. 76.543.210-3).",
+    "errorCorreo": "Revisa el correo (ej. facturas@empresa.cl)."
+   }
+  },
+  {
+   "entrada": [
+    {
+     "razonSocial": "",
+     "rut": "  ",
+     "giro": "",
+     "direccion": "",
+     "comuna": "",
+     "correo": " a@b.cl "
+    }
+   ],
+   "salida": {
+    "errorRut": null,
+    "errorCorreo": null
+   }
+  },
+  {
+   "entrada": [
+    {
+     "razonSocial": "",
+     "rut": "abc",
+     "giro": "",
+     "direccion": "",
+     "comuna": "",
+     "correo": "sin arroba"
+    }
+   ],
+   "salida": {
+    "errorRut": "Revisa el RUT (ej. 76.543.210-3).",
+    "errorCorreo": "Revisa el correo (ej. facturas@empresa.cl)."
+   }
+  }
+ ],
+ "mismosReceptores": [
+  {
+   "entrada": [
+    null,
+    null
+   ],
+   "salida": true
+  },
+  {
+   "entrada": [
+    null,
+    {
+     "razonSocial": null,
+     "rut": null,
+     "giro": null,
+     "direccion": null,
+     "comuna": "  ",
+     "correo": null
+    }
+   ],
+   "salida": true
+  },
+  {
+   "entrada": [
+    null,
+    {
+     "razonSocial": "Lingue SpA",
+     "rut": "76.543.210-3",
+     "giro": "Obras",
+     "direccion": "Camino 4",
+     "comuna": "Pucón",
+     "correo": "f@lingue.cl"
+    }
+   ],
+   "salida": false
+  },
+  {
+   "entrada": [
+    {
+     "razonSocial": "Lingue SpA",
+     "rut": "76.543.210-3",
+     "giro": "Obras",
+     "direccion": "Camino 4",
+     "comuna": "Pucón",
+     "correo": "f@lingue.cl"
+    },
+    {
+     "razonSocial": "Lingue SpA",
+     "rut": "76.543.210-3",
+     "giro": "Obras",
+     "direccion": "Camino 4",
+     "comuna": "Pucón",
+     "correo": "f@lingue.cl"
+    }
+   ],
+   "salida": true
+  },
+  {
+   "entrada": [
+    {
+     "razonSocial": "Lingue SpA",
+     "rut": "76.543.210-3",
+     "giro": "Obras",
+     "direccion": "Camino 4",
+     "comuna": "Pucón",
+     "correo": "f@lingue.cl"
+    },
+    {
+     "razonSocial": "Lingue SpA",
+     "rut": "76.543.210-3",
+     "giro": "Obras",
+     "direccion": "Camino 4",
+     "comuna": "Pucón",
+     "correo": "otro@b.cl"
+    }
+   ],
+   "salida": false
+  },
+  {
+   "entrada": [
+    {
+     "razonSocial": "Lingue SpA",
+     "rut": "76.543.210-3",
+     "giro": "Obras",
+     "direccion": "Camino 4",
+     "comuna": "Pucón",
+     "correo": "f@lingue.cl"
+    },
+    {
+     "razonSocial": "Lingue SpA",
+     "rut": "76.543.210-3",
+     "giro": "Obras",
+     "direccion": "Camino 4",
+     "comuna": null,
+     "correo": "f@lingue.cl"
+    }
+   ],
+   "salida": false
+  }
+ ],
+ "combinarReceptorConRegistro": [
+  {
+   "entrada": [
+    {
+     "nombre": "Lingue",
+     "rut": "76543210-3",
+     "giro": null,
+     "direccion": "Camino 4",
+     "comuna": null
+    },
+    {
+     "id": "c1",
+     "nombre": "Constructora Lingue",
+     "rut": "76.543.210-3",
+     "giro": "Construcción",
+     "telefono": null,
+     "direccion": "Av. Sur 1",
+     "comuna": "Temuco",
+     "correo": "contacto@lingue.cl",
+     "notas": null,
+     "documentoHabitual": null,
+     "receptorFacturacion": null,
+     "creado": "",
+     "actualizado": "",
+     "creadoPor": null,
+     "actualizadoPor": null
+    }
+   ],
+   "salida": {
+    "razonSocial": "Lingue",
+    "rut": "76543210-3",
+    "giro": "Construcción",
+    "direccion": "Camino 4",
+    "comuna": "Temuco",
+    "correo": "contacto@lingue.cl"
+   }
+  },
+  {
+   "entrada": [
+    null,
+    {
+     "id": "c1",
+     "nombre": "Constructora Lingue",
+     "rut": "76.543.210-3",
+     "giro": "Construcción",
+     "telefono": null,
+     "direccion": "Av. Sur 1",
+     "comuna": "Temuco",
+     "correo": "contacto@lingue.cl",
+     "notas": null,
+     "documentoHabitual": null,
+     "receptorFacturacion": null,
+     "creado": "",
+     "actualizado": "",
+     "creadoPor": null,
+     "actualizadoPor": null
+    }
+   ],
+   "salida": {
+    "razonSocial": "Constructora Lingue",
+    "rut": "76.543.210-3",
+    "giro": "Construcción",
+    "direccion": "Av. Sur 1",
+    "comuna": "Temuco",
+    "correo": "contacto@lingue.cl"
+   }
+  },
+  {
+   "entrada": [
+    {
+     "nombre": "Lingue"
+    },
+    {
+     "id": "c1",
+     "nombre": "Constructora Lingue",
+     "rut": "76.543.210-3",
+     "giro": "Construcción",
+     "telefono": null,
+     "direccion": "Av. Sur 1",
+     "comuna": "Temuco",
+     "correo": "contacto@lingue.cl",
+     "notas": null,
+     "documentoHabitual": null,
+     "receptorFacturacion": {
+      "razonSocial": "Lingue SpA",
+      "rut": "76.543.210-3",
+      "giro": "Obras",
+      "direccion": "Camino 4",
+      "comuna": "Pucón",
+      "correo": "f@lingue.cl"
+     },
+     "creado": "",
+     "actualizado": "",
+     "creadoPor": null,
+     "actualizadoPor": null
+    }
+   ],
+   "salida": {
+    "razonSocial": "Lingue SpA",
+    "rut": "76.543.210-3",
+    "giro": "Obras",
+    "direccion": "Camino 4",
+    "comuna": "Pucón",
+    "correo": "f@lingue.cl"
+   }
+  },
+  {
+   "entrada": [
+    {
+     "nombre": "Lingue"
+    },
+    {
+     "id": "c1",
+     "nombre": "Constructora Lingue",
+     "rut": "76.543.210-3",
+     "giro": "Construcción",
+     "telefono": null,
+     "direccion": "Av. Sur 1",
+     "comuna": "Temuco",
+     "correo": "contacto@lingue.cl",
+     "notas": null,
+     "documentoHabitual": null,
+     "receptorFacturacion": {
+      "razonSocial": "Lingue SpA",
+      "rut": "76.543.210-3",
+      "giro": "Obras",
+      "direccion": "Camino 4",
+      "comuna": "Pucón",
+      "correo": null
+     },
+     "creado": "",
+     "actualizado": "",
+     "creadoPor": null,
+     "actualizadoPor": null
+    }
+   ],
+   "salida": {
+    "razonSocial": "Lingue SpA",
+    "rut": "76.543.210-3",
+    "giro": "Obras",
+    "direccion": "Camino 4",
+    "comuna": "Pucón",
+    "correo": "contacto@lingue.cl"
+   }
+  },
+  {
+   "entrada": [
+    {
+     "nombre": "Lingue"
+    },
+    {
+     "id": "c1",
+     "nombre": "Constructora Lingue",
+     "rut": "76.543.210-3",
+     "giro": "Construcción",
+     "telefono": null,
+     "direccion": "Av. Sur 1",
+     "comuna": "Temuco",
+     "correo": "contacto@lingue.cl",
+     "notas": null,
+     "documentoHabitual": null,
+     "receptorFacturacion": {
+      "razonSocial": null,
+      "rut": null,
+      "giro": " ",
+      "direccion": null,
+      "comuna": null,
+      "correo": null
+     },
+     "creado": "",
+     "actualizado": "",
+     "creadoPor": null,
+     "actualizadoPor": null
+    }
+   ],
+   "salida": {
+    "razonSocial": "Lingue",
+    "rut": "76.543.210-3",
+    "giro": "Construcción",
+    "direccion": "Av. Sur 1",
+    "comuna": "Temuco",
+    "correo": "contacto@lingue.cl"
+   }
+  }
+ ],
+ "receptorDesdeSugerencia": [
+  {
+   "entrada": [
+    {
+     "nombre": "Lingue",
+     "rut": "76543210-3",
+     "giro": "Obras",
+     "direccion": null,
+     "comuna": "Pucón",
+     "correo": "a@b.cl",
+     "receptorFacturacion": null
+    }
+   ],
+   "salida": {
+    "razonSocial": "Lingue",
+    "rut": "76543210-3",
+    "giro": "Obras",
+    "direccion": null,
+    "comuna": "Pucón",
+    "correo": "a@b.cl"
+   }
+  },
+  {
+   "entrada": [
+    {
+     "nombre": "Lingue",
+     "correo": "a@b.cl",
+     "receptorFacturacion": {
+      "razonSocial": "Lingue SpA",
+      "rut": "76.543.210-3",
+      "giro": "Obras",
+      "direccion": "Camino 4",
+      "comuna": "Pucón",
+      "correo": null
+     }
+    }
+   ],
+   "salida": {
+    "razonSocial": "Lingue SpA",
+    "rut": "76.543.210-3",
+    "giro": "Obras",
+    "direccion": "Camino 4",
+    "comuna": "Pucón",
+    "correo": "a@b.cl"
+   }
+  },
+  {
+   "entrada": [
+    {
+     "nombre": "Lingue",
+     "correo": "a@b.cl",
+     "receptorFacturacion": {
+      "razonSocial": "Lingue SpA",
+      "rut": "76.543.210-3",
+      "giro": "Obras",
+      "direccion": "Camino 4",
+      "comuna": "Pucón",
+      "correo": "f@lingue.cl"
+     }
+    }
+   ],
+   "salida": {
+    "razonSocial": "Lingue SpA",
+    "rut": "76.543.210-3",
+    "giro": "Obras",
+    "direccion": "Camino 4",
+    "comuna": "Pucón",
+    "correo": "f@lingue.cl"
+   }
+  },
+  {
+   "entrada": [
+    {
+     "nombre": "Lingue",
+     "receptorFacturacion": {
+      "razonSocial": null,
+      "rut": null,
+      "giro": null,
+      "direccion": null,
+      "comuna": null,
+      "correo": null
+     }
+    }
+   ],
+   "salida": {
+    "razonSocial": "Lingue",
+    "rut": null,
+    "giro": null,
+    "direccion": null,
+    "comuna": null,
+    "correo": null
+   }
+  }
+ ],
  "textoTramo": [
   {
    "entrada": [

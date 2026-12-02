@@ -76,6 +76,11 @@ import cl.puertasneltume.cotizador.nucleo.reglas.errorNumeroNuevo
 import cl.puertasneltume.cotizador.nucleo.reglas.errorUnitarioFlete
 import cl.puertasneltume.cotizador.nucleo.reglas.receptorAGuardar
 import cl.puertasneltume.cotizador.nucleo.reglas.serieDe
+import cl.puertasneltume.cotizador.nucleo.reglas.validarReceptor
+import cl.puertasneltume.cotizador.nucleo.reglas.mismosReceptores
+import cl.puertasneltume.cotizador.nucleo.reglas.combinarReceptorConRegistro
+import cl.puertasneltume.cotizador.nucleo.reglas.receptorDesdeSugerencia
+import cl.puertasneltume.cotizador.nucleo.modelo.Cliente
 import cl.puertasneltume.cotizador.nucleo.modelo.Fabrica
 import cl.puertasneltume.cotizador.nucleo.modelo.Numeracion
 import cl.puertasneltume.cotizador.nucleo.reglas.validez
@@ -282,6 +287,17 @@ class VectoresTest {
         "errorDescuento" to { a -> txt(errorDescuento(a[0].texto()!!, a[1].doble()!!)) },
         "descuentoAutomatico" to { a -> num(descuentoAutomatico(a[0].como(), a[1].entero()!!)) },
         "receptorAGuardar" to { a -> receptorJson(receptorAGuardar(a[0].como())) },
+        "validarReceptor" to { a ->
+            val e = validarReceptor(a[0].como())
+            buildJsonObject { put("errorRut", e["rut"]); put("errorCorreo", e["correo"]) }
+        },
+        "mismosReceptores" to { a ->
+            JsonPrimitive(mismosReceptores(a[0].takeIf { it !is JsonNull }?.como(), a[1].takeIf { it !is JsonNull }?.como()))
+        },
+        "combinarReceptorConRegistro" to { a ->
+            receptorJson(combinarReceptorConRegistro(a[0].takeIf { it !is JsonNull }?.como<Cliente>(), a[1].como()))
+        },
+        "receptorDesdeSugerencia" to { a -> receptorJson(receptorDesdeSugerencia(a[0].como())) },
         "textoTramo" to { a -> txt(textoTramo(a[0].como())) },
         "errorTramos" to { a ->
             txt(errorTramos(JsonNeltume.decodeFromJsonElement(ListSerializer(TramoDescuento.serializer()), a[0]), a[1].doble()!!))
