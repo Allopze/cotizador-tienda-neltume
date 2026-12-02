@@ -43,6 +43,14 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import cl.puertasneltume.cotizador.comun.LocalContenedor
+import cl.puertasneltume.cotizador.cotizar.panel.BarraTotal
+import cl.puertasneltume.cotizador.cotizar.panel.Documentos
+import cl.puertasneltume.cotizador.cotizar.panel.EstadoPanel
+import cl.puertasneltume.cotizador.cotizar.panel.IndicacionFlete
+import cl.puertasneltume.cotizador.cotizar.panel.LineaFlete
+import cl.puertasneltume.cotizador.cotizar.panel.Totales
+import cl.puertasneltume.cotizador.cotizar.panel.recordarEstadoPanel
+import cl.puertasneltume.cotizador.cotizar.panel.textoAvisoRevision
 import cl.puertasneltume.cotizador.diseno.Aviso
 import cl.puertasneltume.cotizador.diseno.BotonIcono
 import cl.puertasneltume.cotizador.diseno.BotonPrincipal
@@ -64,6 +72,7 @@ import cl.puertasneltume.cotizador.nucleo.reglas.Fechas
 import cl.puertasneltume.cotizador.nucleo.reglas.autoria
 import cl.puertasneltume.cotizador.nucleo.reglas.avancePedido
 import cl.puertasneltume.cotizador.nucleo.reglas.dimensionesEnMilimetros
+import cl.puertasneltume.cotizador.nucleo.reglas.esEditable
 import cl.puertasneltume.cotizador.nucleo.reglas.itemCorregible
 import cl.puertasneltume.cotizador.nucleo.reglas.numeroCotizacion
 import cl.puertasneltume.cotizador.nucleo.reglas.pedidoGenerado
@@ -76,7 +85,7 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 
 /** La cotización: encabezado, seguimiento, productos, secciones y totales, con la barra del total abajo. */
 @Composable
-fun PanelCotizacion(vm: CotizadorViewModel, e: EstadoCotizador, admin: Boolean, acciones: AccionesCotizar) {
+fun PanelCotizacion(vm: CotizadorViewModel, e: EstadoCotizador, admin: Boolean, acciones: AccionesCotizar, panel: EstadoPanel = recordarEstadoPanel()) {
     val c = Neltume.colores
     val q = e.cotizacion
     if (q == null) {
@@ -92,8 +101,9 @@ fun PanelCotizacion(vm: CotizadorViewModel, e: EstadoCotizador, admin: Boolean, 
     val contenedor = LocalContenedor.current
     val ocultarCostos by contenedor.preferencias.modoCliente.collectAsState(false)
     val alcance = rememberCoroutineScope()
-    var modificando by rememberSaveable(q.id) { mutableStateOf(false) }
-    val editable = q.estado == EstadoCotizacion.BORRADOR || (q.estado == EstadoCotizacion.EMITIDA && modificando)
+    // `admiteCambios` de la web: el estado vive en `panel` para que el menú y la barra del total lo compartan.
+    val editable = panel.admiteCambios(q)
+    val conProductos = q.solicitudes.isNotEmpty()
     val pedido = pedidoGenerado(q)
     var detalle by remember { mutableStateOf<Int?>(null) }
     var referencias by remember { mutableStateOf<Int?>(null) }
@@ -108,6 +118,11 @@ fun PanelCotizacion(vm: CotizadorViewModel, e: EstadoCotizador, admin: Boolean, 
         if (i >= 0 && j >= 0) orden = orden.toMutableList().apply { add(j, removeAt(i)) }
         haptico.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
     }
+    val conDocumentos = q.pdf != null || q.notas.isNotEmpty()
+    // «Ir a Despacho» (`panel.pedirDespacho()`): baja a las secciones, después de las que solo van Totales y Documentos.
+    LaunchedEffect(panel.pedidoDespacho) {
+        if (panel.pedidoDespacho > 0) lista.animateScrollToItem((lista.layoutInfo.totalItemsCount - 2 - if (conDocumentos) 1 else 0).coerceAtLeast(0))
+    }
 
     Column(Modifier.fillMaxSize()) {
         LazyColumn(
@@ -117,12 +132,11 @@ fun PanelCotizacion(vm: CotizadorViewModel, e: EstadoCotizador, admin: Boolean, 
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(key = "encabezado") { Encabezado(q) }
-            if (q.estado == EstadoCotizacion.EMITIDA) item(key = "modificar") {
-                Aviso(
-                    if (modificando) "Estás modificando la ${numeroCotizacion(q.numero)}: el primer cambio crea una revisión en borrador y el PDF emitido se conserva."
-                    else "${numeroCotizacion(q.numero)} emitida. Para cambiar algo, toca «Modificar»: se crea una revisión y este PDF se conserva.",
-                    tono = if (modificando) TonoAviso.ATENCION else TonoAviso.INFO,
-                ) { BotonTexto(if (modificando) "Terminar" else "Modificar", { modificando = !modificando }, icono = if (modificando) Iconos.Check else Iconos.Lapiz) }
+            if (q.estado == EstadoCotizacion.EMITIDA && esEditable(q)) item(key = "modificar") {
+                val modificando = panel.puedeModificar(q)
+                Aviso(textoAvisoRevision(modificando), tono = if (modificando) TonoAviso.ATENCION else TonoAviso.INFO) {
+                    BotonTexto(if (modificando) "Terminar" else "Modificar", { panel.alternarModificar(q) }, icono = if (modificando) Iconos.Check else Iconos.Lapiz, habilitado = !e.ocupado)
+                }
             }
             if (q.numero != null && (q.estado == EstadoCotizacion.APROBADA || q.estado == EstadoCotizacion.EMITIDA))
                 item(key = "seguimiento") { SeccionSeguimiento(vm, q, e.ocupado) }
@@ -130,6 +144,7 @@ fun PanelCotizacion(vm: CotizadorViewModel, e: EstadoCotizador, admin: Boolean, 
                 CabeceraProductos(
                     q, editable, ocultarCostos, e,
                     agregar = acciones.agregarProducto,
+                    agregarFlete = if (conProductos && !panel.conFlete(q)) ({ panel.agregandoFlete = q.id }) else null,
                     alternarCostos = { alcance.launch { contenedor.preferencias.guardarModoCliente(!ocultarCostos) } },
                     vm = vm,
                 )
@@ -165,12 +180,14 @@ fun PanelCotizacion(vm: CotizadorViewModel, e: EstadoCotizador, admin: Boolean, 
                     }
                 }
             }
-            if (q.flete > 0 || editable) item(key = "flete") { LineaFlete(q, editable, e.ocupado, vm) }
-            item(key = "secciones") { Secciones(q, editable, ocultarCostos, e, vm) }
+            if (conProductos && panel.conFlete(q)) item(key = "flete") { LineaFlete(q, editable, e.ocupado, vm, panel) }
+            else if (conProductos && q.estado == EstadoCotizacion.EMITIDA && !editable)
+                item(key = "flete") { IndicacionFlete(e.ocupado) { panel.modificarConFlete(q) } }
+            item(key = "secciones") { Secciones(q, editable, ocultarCostos, e, vm, panel.pedidoDespacho) }
             item(key = "totales") { Totales(q, editable, e, vm) }
-            if (q.pdf != null || q.notas.isNotEmpty()) item(key = "documentos") { Documentos(q, admin, e.ocupado, vm, acciones) }
+            if (conDocumentos) item(key = "documentos") { Documentos(q, admin, e.ocupado, vm, acciones) }
         }
-        BarraTotal(q, e, admin, editable, vm, acciones) { indice ->
+        BarraTotal(q, e, admin, panel, vm) { indice ->
             alcance.launch {
                 val posicion = 4 + indice
                 lista.animateScrollToItem(posicion.coerceAtMost(lista.layoutInfo.totalItemsCount - 1))
@@ -218,25 +235,32 @@ private fun CabeceraProductos(
     ocultarCostos: Boolean,
     e: EstadoCotizador,
     agregar: () -> Unit,
+    agregarFlete: (() -> Unit)?,
     alternarCostos: () -> Unit,
     vm: CotizadorViewModel,
 ) {
     val c = Neltume.colores
-    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text("Productos", style = MaterialTheme.typography.headlineSmall, color = c.tinta, modifier = Modifier.semantics { heading() })
-            Text(
-                plural(q.solicitudes.size, "ítem") + if (q.incompletos.isNotEmpty()) " · ${plural(q.incompletos.size, "pendiente")}" else "",
-                style = MaterialTheme.typography.bodySmall,
-                color = if (q.incompletos.isNotEmpty()) c.pendiente else c.apagado,
-            )
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Productos", style = MaterialTheme.typography.headlineSmall, color = c.tinta, modifier = Modifier.semantics { heading() })
+                Text(
+                    plural(q.solicitudes.size, "ítem") + if (q.incompletos.isNotEmpty()) " · ${plural(q.incompletos.size, "pendiente")}" else "",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (q.incompletos.isNotEmpty()) c.pendiente else c.apagado,
+                )
+            }
+            if (editable) {
+                BotonIcono(Iconos.Deshacer, "Deshacer", vm::deshacer, habilitado = e.puedeDeshacer && !e.ocupado)
+                BotonIcono(Iconos.Rehacer, "Rehacer", vm::rehacer, habilitado = e.puedeRehacer && !e.ocupado)
+            }
+            BotonIcono(if (ocultarCostos) Iconos.OjoTachado else Iconos.Ojo, if (ocultarCostos) "Mostrar costos" else "Ocultar costos", alternarCostos)
         }
-        if (editable) {
-            BotonIcono(Iconos.Deshacer, "Deshacer", vm::deshacer, habilitado = e.puedeDeshacer && !e.ocupado)
-            BotonIcono(Iconos.Rehacer, "Rehacer", vm::rehacer, habilitado = e.puedeRehacer && !e.ocupado)
+        // Las mismas acciones que «+ Producto» y «+ Agregar flete» de la cabecera de Productos en la web.
+        if (editable) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BotonSecundario("Producto", agregar, icono = Iconos.Mas, habilitado = !e.ocupado)
+            agregarFlete?.let { BotonSecundario("Agregar flete", it, icono = Iconos.Camion, habilitado = !e.ocupado) }
         }
-        BotonIcono(if (ocultarCostos) Iconos.OjoTachado else Iconos.Ojo, if (ocultarCostos) "Mostrar costos" else "Ocultar costos", alternarCostos)
-        if (editable) BotonSecundario("Producto", agregar, icono = Iconos.Mas, habilitado = !e.ocupado)
     }
 }
 
@@ -248,10 +272,13 @@ fun SeccionPlegable(
     icono: androidx.compose.ui.graphics.vector.ImageVector,
     modifier: Modifier = Modifier,
     abiertaInicial: Boolean = false,
+    /** Cada valor nuevo (mayor que 0) la abre: «ir a Despacho» desde el seguimiento. */
+    pedidoAbrir: Int = 0,
     contenido: @Composable () -> Unit,
 ) {
     val c = Neltume.colores
     var abierta by rememberSaveable(titulo) { mutableStateOf(abiertaInicial) }
+    LaunchedEffect(pedidoAbrir) { if (pedidoAbrir > 0) abierta = true }
     Column(modifier.fillMaxWidth().clip(Radios.xl).background(c.superficie).border(1.dp, c.linea, Radios.xl)) {
         Row(
             Modifier.fillMaxWidth().clickable { abierta = !abierta }.padding(horizontal = 16.dp, vertical = 14.dp),
@@ -272,76 +299,6 @@ fun SeccionPlegable(
         }
     }
 }
-
-/**
- * Barra fija del total: el total que sube contando (o el parcial con lo pendiente) y la acción principal según el
- * estado: emitir, registrar la aprobación o, en una aprobada, ir al seguimiento.
- */
-@Composable
-private fun BarraTotal(q: Cotizacion, e: EstadoCotizador, admin: Boolean, editable: Boolean, vm: CotizadorViewModel, acciones: AccionesCotizar, irAPendiente: (Int) -> Unit) {
-    val c = Neltume.colores
-    val pendientes = q.incompletos.size
-    val sinTipo = cl.puertasneltume.cotizador.nucleo.reglas.indicesMedidaSinTipo(q)
-    val margen = cl.puertasneltume.cotizador.comun.LocalMargenAvisos.current
-    val densidad = androidx.compose.ui.platform.LocalDensity.current
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { margen.valor = 0.dp } }
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .onSizeChanged { margen.valor = with(densidad) { it.height.toDp() } }
-            .shadow(10.dp, Radios.hoja.copy(bottomStart = androidx.compose.foundation.shape.CornerSize(0.dp), bottomEnd = androidx.compose.foundation.shape.CornerSize(0.dp)), ambientColor = androidx.compose.ui.graphics.Color(0x22000000))
-            .background(c.superficie)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Rotulo(if (pendientes > 0) "Total parcial" else "Total del pedido")
-                TotalAnimado(q.montos.total, estilo = MaterialTheme.typography.headlineMedium)
-                if (pendientes > 0) Text(
-                    "${plural(pendientes, "pendiente")} sin valorizar ↑",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = c.pendiente,
-                    modifier = Modifier.clickable { irAPendiente(q.incompletos.first().indice) },
-                ) else Text("IVA incluido · CLP", style = MaterialTheme.typography.labelSmall, color = c.apagado)
-            }
-            Spacer(Modifier.width(12.dp))
-            when {
-                q.estado == EstadoCotizacion.BORRADOR -> {
-                    val puede = q.solicitudes.isNotEmpty() && pendientes == 0 && sinTipo.isEmpty()
-                    BotonPrincipal(
-                        if (sinTipo.isNotEmpty() && pendientes == 0) "Resolver medida" else "Emitir y generar PDF",
-                        { if (sinTipo.isNotEmpty() && pendientes == 0) irAPendiente(sinTipo.first()) else vm.emitir(admin) },
-                        habilitado = (puede || (sinTipo.isNotEmpty() && pendientes == 0)) && !e.ocupado,
-                        cargando = e.enCurso == Operacion.EMITIR,
-                        icono = Iconos.Archivo,
-                    )
-                }
-                q.estado == EstadoCotizacion.EMITIDA && !editable -> BotonPrincipal(
-                    "Registrar aprobación",
-                    vm::aprobar,
-                    habilitado = !e.ocupado,
-                    cargando = e.enCurso == Operacion.APROBAR,
-                    icono = Iconos.Check,
-                )
-                q.estado == EstadoCotizacion.EMITIDA && editable && q.origen == null -> BotonPrincipal(
-                    "Emitir revisión",
-                    { vm.emitir(admin) },
-                    habilitado = !e.ocupado && pendientes == 0,
-                    icono = Iconos.Archivo,
-                )
-                else -> {}
-            }
-        }
-        val faltan = buildList {
-            if (q.estado == EstadoCotizacion.BORRADOR && q.solicitudes.isEmpty()) add("Agrega al menos un producto.")
-            if (pendientes > 0) add("Completa o quita ${plural(pendientes, "ítem pendiente", "ítems pendientes")} para emitir.")
-            if (sinTipo.isNotEmpty()) add("Indica si la medida es de hoja o de vano en ${plural(sinTipo.size, "puerta")}.")
-        }
-        if (q.estado == EstadoCotizacion.BORRADOR && faltan.isNotEmpty())
-            Text(faltan.joinToString(" "), style = MaterialTheme.typography.labelSmall, color = c.apagado, modifier = Modifier.padding(top = 6.dp))
-    }
-}
-
 
 @Composable
 fun LineaPasosCotizacion(q: Cotizacion) {
