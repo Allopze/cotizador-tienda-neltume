@@ -1,9 +1,9 @@
 {
  "filas": [
   {
-   "id": "8bf67b89-4feb-4168-83dd-e544f1521745",
+   "id": "12556711-624d-4f08-9d26-97f549a4fd19",
    "numero": 323,
-   "actualizada": "2026-12-02T20:46:31.118Z",
+   "actualizada": "2026-12-03T16:45:56.636Z",
    "cliente": {
     "nombre": "Juan Pérez",
     "rut": null,
@@ -14,9 +14,9 @@
      "numero": 577,
      "fabrica": "panguipulli",
      "pdf": "nota-pedido-panguipulli-577.pdf",
-     "fecha": "2026-12-02T20:46:30.841Z",
+     "fecha": "2026-12-03T16:45:55.551Z",
      "etapa": "en_produccion",
-     "inicioProduccion": "2026-12-02T20:46:31.087Z",
+     "inicioProduccion": "2026-12-03T16:45:56.098Z",
      "terminoProduccion": null
     }
    ],
@@ -26,7 +26,7 @@
     "entregaComprometida": null,
     "destino": null,
     "valor": 25000,
-    "fechaProgramada": "2026-12-03",
+    "fechaProgramada": "2026-12-04",
     "guia": "G-1001",
     "seguimiento": "ST-55",
     "fechaSalida": null
@@ -44,7 +44,7 @@
     "saldo": 576307
    },
    "estadoOperativo": "en_produccion",
-   "aprobada": "2026-12-02T20:46:30.671Z",
+   "aprobada": "2026-12-03T16:45:55.278Z",
    "completada": null,
    "etapa": {
     "pasos": [
@@ -57,7 +57,7 @@
     "actual": 1,
     "clave": "produccion",
     "etiqueta": "Producción",
-    "falta": "En producción en Panguipulli desde el 02-12.",
+    "falta": "En producción en Panguipulli desde el 03-12.",
     "indicadores": [],
     "accion": {
      "paso": "produccion_terminada",

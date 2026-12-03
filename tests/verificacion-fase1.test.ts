@@ -12,6 +12,7 @@ import { cotizacionSchema } from '../src/servidor/persistencia-esquemas';
 import { generarPdf } from '../src/servidor/pdf';
 import { guardarCatalogo, RepositorioCatalogoSqlite } from '../src/servidor/repositorio-catalogo';
 import { Servicio } from '../src/servidor/servicio';
+import { conReceptor } from './receptor-prueba';
 
 // Fase 1 del plan sobre docs/verificacion-pendiente.md: doble emisión (#1), venta bajo el costo (#2), restaurar un
 // borrador (#3), anular (#4, #16), fechas de pagos y facturas (#12, #42), importar mientras se emite (#15) y avisos
@@ -73,7 +74,7 @@ async function setup({ catalogoVivo = false } = {}) {
   const servicio = new Servicio(fuente, llm, almacen, { nombre: 'Paula', email: 'paula@neltume.cl' });
   let q = (await servicio.ejecutar({ tipo: 'chat', mensaje: 'cotiza MOLCO' })).cotizacion;
   const ejecutar = (accion: Record<string, unknown>) =>
-    servicio.ejecutar({ ...accion, id: q.id, actualizada: q.actualizada } as never);
+    servicio.ejecutar({ ...conReceptor(accion), id: q.id, actualizada: q.actualizada } as never);
   const ir = async (accion: Record<string, unknown>) => {
     const r = await ejecutar(accion);
     q = r.cotizacion;

@@ -22,6 +22,7 @@ import { Almacen, cerrarAlmacen } from '../src/servidor/almacen';
 import { Servicio } from '../src/servidor/servicio';
 import { plantilla } from '../src/servidor/pdf';
 import { estadoPago } from '../src/app/formato';
+import { conReceptor, RECEPTOR_GUARDADO } from './receptor-prueba';
 
 vi.mock('../src/servidor/pdf', () => ({
   prepararPdf: vi.fn(async () => {}),
@@ -81,12 +82,12 @@ async function setup() {
   // Cada paso devuelve la cotización vigente: la versión cambia con cada acción.
   let q = (await servicio.ejecutar({ tipo: 'chat', mensaje: 'cotiza MOLCO' })).cotizacion;
   const ir = async (accion: Record<string, unknown>) => {
-    q = (await servicio.ejecutar({ ...accion, id: q.id, actualizada: q.actualizada } as never)).cotizacion;
+    q = (await servicio.ejecutar({ ...conReceptor(accion), id: q.id, actualizada: q.actualizada } as never)).cotizacion;
     if (accion.tipo === 'aprobar') vi.setSystemTime('2026-10-01T15:00:00.000Z');
     return q;
   };
   const intentar = (accion: Record<string, unknown>) =>
-    servicio.ejecutar({ ...accion, id: q.id, actualizada: q.actualizada } as never);
+    servicio.ejecutar({ ...conReceptor(accion), id: q.id, actualizada: q.actualizada } as never);
   const emitida = async () => ir({ tipo: 'emitir' });
   const aprobada = async () => {
     await emitida();
@@ -463,6 +464,8 @@ describe('despacho después de la aprobación', () => {
       entregaComprometida: 'Semana 42',
       destino: null,
       valor: 0,
+      // `ir` aprueba con quien recibe: queda normalizado (RUT sin puntos, celular +569…).
+      ...RECEPTOR_GUARDADO,
     });
   });
 

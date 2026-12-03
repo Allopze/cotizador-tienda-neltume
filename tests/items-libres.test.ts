@@ -8,6 +8,7 @@ import { calcularBulto } from '../src/negocio/starken';
 import { Almacen, cerrarAlmacen } from '../src/servidor/almacen';
 import { VERSION_ESQUEMA } from '../src/servidor/base-datos';
 import { Servicio } from '../src/servidor/servicio';
+import { RECEPTOR_PRUEBA } from './receptor-prueba';
 
 vi.mock('../src/servidor/pdf', () => ({
   prepararPdf: vi.fn(async () => {}),
@@ -225,7 +226,7 @@ describe('ítem libre y las notas de pedido', () => {
     });
     let q = (await t.servicio.ejecutar({ tipo: 'chat', mensaje })).cotizacion;
     q = (await t.servicio.ejecutar({ tipo: 'emitir', id: q.id, actualizada: q.actualizada })).cotizacion;
-    q = (await t.servicio.ejecutar({ tipo: 'aprobar', id: q.id, actualizada: q.actualizada })).cotizacion;
+    q = (await t.servicio.ejecutar({ tipo: 'aprobar', despacho: RECEPTOR_PRUEBA, id: q.id, actualizada: q.actualizada })).cotizacion;
     q = (
       await t.servicio.ejecutar({ tipo: 'pago', id: q.id, actualizada: q.actualizada, monto: Math.ceil(q.montos.total * 0.5) })
     ).cotizacion;

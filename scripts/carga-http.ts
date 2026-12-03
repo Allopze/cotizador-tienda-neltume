@@ -22,6 +22,9 @@ import { performance } from 'node:perf_hooks';
 import { setTimeout as esperar } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 
+/** Quien recibe, ficticio: la nota de Panguipulli no se genera sin él. */
+const RECEPTOR_CARGA = { recibeNombre: 'Ana Soto', recibeRut: '11.111.111-1', recibeTelefono: '+56 9 1234 5678' };
+
 const { values } = parseArgs({
   options: {
     puerto: { type: 'string', default: '3200' },
@@ -373,7 +376,8 @@ async function resistencia(cookies: string[], hasta: number) {
           if (copia) await accion({ tipo: 'eliminar', id: copia.id, actualizada: copia.actualizada });
           continue;
         }
-        if (!(await paso({ tipo: 'aprobar' }))) continue;
+        // La nota de Panguipulli exige quien recibe (datos ficticios).
+        if (!(await paso({ tipo: 'aprobar', despacho: RECEPTOR_CARGA }))) continue;
         if (!(await paso({ tipo: 'pago', monto: anticipoMinimo(q.montos.total) }))) continue;
         if (!(await paso({ tipo: 'generar_nota', fabrica: 'panguipulli' }))) continue;
         const saldo = q.montos.total - (q.pagos ?? []).reduce((s, p) => s + p.monto, 0);

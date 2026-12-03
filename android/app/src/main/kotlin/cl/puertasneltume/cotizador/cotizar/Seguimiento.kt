@@ -63,6 +63,7 @@ import cl.puertasneltume.cotizador.nucleo.modelo.EstadoCotizacion
 import cl.puertasneltume.cotizador.nucleo.modelo.EstadoOperativo
 import cl.puertasneltume.cotizador.nucleo.modelo.Fabrica
 import cl.puertasneltume.cotizador.nucleo.modelo.NotaPedido
+import cl.puertasneltume.cotizador.nucleo.reglas.exigeReceptor
 import cl.puertasneltume.cotizador.nucleo.reglas.EtapaProduccion
 import cl.puertasneltume.cotizador.nucleo.reglas.FABRICAS
 import cl.puertasneltume.cotizador.nucleo.reglas.Fechas
@@ -287,6 +288,8 @@ fun SeccionSeguimiento(vm: CotizadorViewModel, q: Cotizacion, ocupado: Boolean, 
                         Column(Modifier.weight(1f)) {
                             Text(n.fabrica?.let { "Fábrica ${nombreFabrica[it]}" } ?: "Sin fábrica asignada", style = MaterialTheme.typography.titleSmall, color = c.tinta)
                             Text("N° ${n.numero} · ${plural(n.montos.lineas.size, "ítem")}", style = MaterialTheme.typography.bodySmall, color = c.apagado)
+                            // Nota de Panguipulli: quien recibe, o «No informado» si se generó antes de pedirlo.
+                            if (exigeReceptor(n.fabrica)) Text("Quien recibe: ${n.despacho.recibeNombre?.takeIf { it.isNotBlank() } ?: "No informado"}", style = MaterialTheme.typography.bodySmall, color = c.apagado)
                         }
                         Pildora(if (n.anulada) "Anulada" else etapaProduccion(n).etiqueta, if (n.anulada) c.peligroVelo else c.tonal, if (n.anulada) c.peligro else c.tintaSuave)
                     }

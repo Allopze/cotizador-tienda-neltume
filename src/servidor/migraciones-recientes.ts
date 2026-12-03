@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3';
-import { COLUMNAS_LOGISTICA } from './despacho-bd';
+import { COLUMNAS_LOGISTICA, COLUMNAS_RECEPTOR } from './despacho-bd';
 
 // Migraciones del esquema desde la v30, fuera de base-datos.ts para que ese archivo no siga creciendo. Las llama
 // `crearEsquema` en orden; cada una agrega solo lo que falta, así que repetirlas no cambia nada.
@@ -92,5 +92,17 @@ export function migrarDesde30(db: Database.Database, version: number) {
         WHERE estado_operativo IN ('despachada', 'completada') AND despacho_fecha_salida IS NULL;
         PRAGMA user_version = 32;
       `);
+    }).immediate();
+  if (version < 33)
+    db.transaction(() => {
+      // v33: datos de quien recibe (nota de pedido de Panguipulli). Solo agrega columnas vacías: las cotizaciones y las
+      // notas existentes quedan sin ellos y se siguen leyendo igual.
+      const cotizaciones = columnasDe(db, 'cotizaciones');
+      const notas = columnasDe(db, 'notas_pedido');
+      for (const col of COLUMNAS_RECEPTOR) {
+        if (!cotizaciones.includes(`despacho_${col}`)) db.exec(`ALTER TABLE cotizaciones ADD COLUMN despacho_${col} TEXT;`);
+        if (!notas.includes(col)) db.exec(`ALTER TABLE notas_pedido ADD COLUMN ${col} TEXT;`);
+      }
+      db.exec('PRAGMA user_version = 33;');
     }).immediate();
 }

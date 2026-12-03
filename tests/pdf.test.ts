@@ -10,6 +10,7 @@ import { cerrarBaseDatos } from '../src/servidor/base-datos';
 import { Almacen } from '../src/servidor/almacen';
 import { Servicio } from '../src/servidor/servicio';
 import { productoPersonalizado } from '../src/negocio/personalizados';
+import { conReceptor } from './receptor-prueba';
 
 const navegador = vi.hoisted(() => ({
   demora: 0,
@@ -883,7 +884,7 @@ describe('Notas de pedido emitidas por fábrica', () => {
     const servicio = new Servicio(catalogo, llm, almacen, { nombre: 'Paula', email: 'paula@neltume.cl' });
     let q = (await servicio.ejecutar({ tipo: 'chat', mensaje: 'cotiza MOLCO' })).cotizacion;
     const ir = async (accion: Record<string, unknown>) =>
-      (q = (await servicio.ejecutar({ ...accion, id: q.id, actualizada: q.actualizada } as never)).cotizacion);
+      (q = (await servicio.ejecutar({ ...conReceptor(accion), id: q.id, actualizada: q.actualizada } as never)).cotizacion);
     await ir({ tipo: 'emitir' });
     await ir({ tipo: 'aprobar' });
     await ir({ tipo: 'pago', monto: anticipoMinimo(q.montos.total) });
@@ -950,7 +951,7 @@ describe('PDF fuera del bloqueo del almacén', () => {
     const servicio = new Servicio(catalogo, llm, almacen, { nombre: 'Paula', email: 'paula@neltume.cl' });
     let q = (await servicio.ejecutar({ tipo: 'chat', mensaje: 'cotiza MOLCO' })).cotizacion;
     const intentar = (accion: Record<string, unknown>) =>
-      servicio.ejecutar({ ...accion, id: q.id, actualizada: q.actualizada } as never);
+      servicio.ejecutar({ ...conReceptor(accion), id: q.id, actualizada: q.actualizada } as never);
     const ir = async (accion: Record<string, unknown>) => (q = (await intentar(accion)).cotizacion);
     const bloqueado = () => existsSync(join(dir, '.estado.lock'));
     // La sonda detecta el bloqueo cuando está tomado.

@@ -15,6 +15,9 @@ import { join, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { parseArgs } from 'node:util';
 
+/** Quien recibe, ficticio: la nota de Panguipulli no se genera sin él. */
+const RECEPTOR_CARGA = { recibeNombre: 'Ana Soto', recibeRut: '11.111.111-1', recibeTelefono: '+56 9 1234 5678' };
+
 const { values } = parseArgs({
   options: {
     personas: { type: 'string', default: '3' },
@@ -107,7 +110,8 @@ async function ronda(persona: number, n: number) {
   // Doble envío de «Emitir»: devuelve la misma emitida, sin otro número.
   await accion(persona, { tipo: 'emitir', id: q.id, actualizada: q.actualizada }, 'emitir (repetido)');
   if (n % 3 === 2) return; // Algunas quedan solo emitidas.
-  if (!(await paso({ tipo: 'aprobar' }))) return;
+  // La nota de Panguipulli exige quien recibe (datos ficticios).
+  if (!(await paso({ tipo: 'aprobar', despacho: RECEPTOR_CARGA }))) return;
   if (!(await paso({ tipo: 'pago', monto: anticipoMinimo(q.montos.total) }))) return;
   if (!(await paso({ tipo: 'generar_nota', fabrica: 'panguipulli' }))) return;
   const saldo = q.montos.total - (q.pagos ?? []).reduce((s, p) => s + p.monto, 0);

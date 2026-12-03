@@ -975,6 +975,39 @@
         }
        ]
       },
+      "recibeNombre": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 120
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "recibeRut": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 20
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "recibeTelefono": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 30
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
       "valor": {
        "anyOf": [
         {
@@ -1781,6 +1814,39 @@
           }
          ]
         },
+        "recibeNombre": {
+         "anyOf": [
+          {
+           "type": "string",
+           "maxLength": 120
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "recibeRut": {
+         "anyOf": [
+          {
+           "type": "string",
+           "maxLength": 20
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "recibeTelefono": {
+         "anyOf": [
+          {
+           "type": "string",
+           "maxLength": 30
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
         "valor": {
          "anyOf": [
           {
@@ -2008,6 +2074,39 @@
         {
          "type": "string",
          "maxLength": 300
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "recibeNombre": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 120
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "recibeRut": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 20
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "recibeTelefono": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 30
         },
         {
          "type": "null"
@@ -2348,6 +2447,39 @@
         {
          "type": "string",
          "maxLength": 300
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "recibeNombre": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 120
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "recibeRut": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 20
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "recibeTelefono": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 30
         },
         {
          "type": "null"

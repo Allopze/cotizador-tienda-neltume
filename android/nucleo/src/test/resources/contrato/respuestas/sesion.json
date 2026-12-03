@@ -1,26 +1,26 @@
 {
  "session": {
-  "expiresAt": "2026-12-03T08:46:30.094Z",
+  "expiresAt": "2026-12-04T04:45:52.457Z",
   "token": "token-de-prueba",
-  "createdAt": "2026-12-02T20:46:30.094Z",
-  "updatedAt": "2026-12-02T20:46:30.094Z",
+  "createdAt": "2026-12-03T16:45:52.457Z",
+  "updatedAt": "2026-12-03T16:45:52.457Z",
   "ipAddress": "127.0.0.1",
   "userAgent": "NeltumeCotizador/contrato (Android 16; Pruebas)",
-  "userId": "Q5iTSzl8sDVsixmd1ahqg5VIbs2oCTdZ",
+  "userId": "K2jVEY3bjD410FR8uxEHqrdlgqed1Uei",
   "impersonatedBy": null,
-  "id": "TNy0IzXWYjFHz20SDPf1a9MMP9xWLvFi"
+  "id": "qtSILyVEIviyIeKhJy1XTCUDlbHxFqTn"
  },
  "user": {
   "name": "Administrador de prueba",
   "email": "admin@neltume.test",
   "emailVerified": true,
   "image": null,
-  "createdAt": "2026-12-02T20:46:19.197Z",
-  "updatedAt": "2026-12-02T20:46:19.197Z",
+  "createdAt": "2026-12-03T16:45:46.642Z",
+  "updatedAt": "2026-12-03T16:45:46.642Z",
   "role": "admin",
   "banned": false,
   "banReason": null,
   "banExpires": null,
-  "id": "Q5iTSzl8sDVsixmd1ahqg5VIbs2oCTdZ"
+  "id": "K2jVEY3bjD410FR8uxEHqrdlgqed1Uei"
  }
 }

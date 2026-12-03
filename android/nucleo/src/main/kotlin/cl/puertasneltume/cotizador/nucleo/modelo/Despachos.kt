@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 // de lo que falta y la acción principal los calcula el servidor (src/negocio/despachos.ts): la app solo los dibuja.
 // Tipos de PLAN_DESPACHOS.md §2-4.
 
-/** Despacho de una cotización. Los cuatro últimos campos son la logística de Despachos. */
+/** Despacho de una cotización: la logística de Despachos (fecha programada a salida) y quien recibe. */
 @Serializable
 data class Despacho(
     val direccion: String? = null,
@@ -24,6 +24,10 @@ data class Despacho(
     val seguimiento: String? = null,
     /** Instante de la salida (ISO): lo fija el servidor al registrar el despacho. */
     val fechaSalida: String? = null,
+    /** Quien recibe (solo la nota de Panguipulli): nombre, RUT «12345678-5» y celular «+56912345678», normalizados. */
+    val recibeNombre: String? = null,
+    val recibeRut: String? = null,
+    val recibeTelefono: String? = null,
 )
 
 @Serializable

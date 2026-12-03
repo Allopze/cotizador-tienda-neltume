@@ -113,6 +113,8 @@ class EsquemaAccionTest {
         "pago" to Acciones.pago(id, v, 500000, "2026-11-17", "Transferencia"),
         "anular_pago" to Acciones.anularPago(id, v, "pago-1", "Error de monto"),
         "despacho" to Acciones.despacho(id, v, Acciones.despachoJson("Calle 1", "Starken", "15 de abril")),
+        "despacho con quien recibe" to Acciones.despacho(id, v, Acciones.despachoJson("Calle 1", "Starken", null, "Panguipulli", Acciones.Receptor(" Ana Soto ", "11.111.111-1", "+56 9 1234 5678"))),
+        "despacho quitando quien recibe" to Acciones.despacho(id, v, Acciones.despachoJson("Calle 1", "Starken", null, null, Acciones.Receptor("", "", ""))),
         "comentario" to Acciones.comentario(id, v, "Llamar el lunes"),
         "comercial" to Acciones.comercial(id, v, "seguimiento"),
         "generar_nota" to Acciones.generarNota(id, v, mapOf(0 to Fabrica.PANGUIPULLI, 1 to Fabrica.SANTIAGO)),

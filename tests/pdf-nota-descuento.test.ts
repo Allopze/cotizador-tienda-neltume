@@ -252,9 +252,10 @@ describe.skipIf(!chromiumPath())('nota con descuento especial: PDF real (lo que 
   });
 
   it('el total de la nota no cambia: Neto y Total son los del cálculo', () => {
-    const ultima = nota[nota.length - 1];
-    expect(aLaDerecha(ultima, 'Neto')).toBe(pesos(MONTOS_NOTA.subtotal));
-    expect(aLaDerecha(ultima, 'Total')).toBe(pesos(MONTOS_NOTA.total));
+    // La página donde quedan los totales: con «Datos de quien recibe», «Para fábrica» puede pasar sola a la siguiente.
+    const pagina = (etiqueta: string) => nota.findLast((p) => p.some((f) => f.s === etiqueta)) ?? [];
+    expect(aLaDerecha(pagina('Neto'), 'Neto')).toBe(pesos(MONTOS_NOTA.subtotal));
+    expect(aLaDerecha(pagina('Total'), 'Total')).toBe(pesos(MONTOS_NOTA.total));
   });
 
   it('el descuento especial sigue impreso en la celda del producto, una vez por ítem descontado', () => {

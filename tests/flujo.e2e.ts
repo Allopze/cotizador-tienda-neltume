@@ -7,6 +7,7 @@ import { RepositorioCatalogoSqlite } from '../src/servidor/repositorio-catalogo'
 import { cotizar, MARGENES_INICIALES, pesos, REGLAS } from '../src/negocio/precios';
 import { DIR_E2E, iniciarSesion } from './login-e2e';
 import { resolverMedidasAntesDeEmitir } from './medidas-e2e';
+import { completarReceptorYGenerar } from './receptor-e2e';
 async function textoPdf(ruta: string) {
   const task = getDocument({ data: new Uint8Array(await readFile(ruta)), useSystemFonts: true });
   const doc = await task.promise;
@@ -103,6 +104,8 @@ test('pedido → accesorio incompleto → PDF 323 → aprobación y nota 1', asy
   // Cada paso de la operación pide confirmación.
   await page.getByRole('alertdialog').getByRole('button', { name: 'Todo a Panguipulli' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Generar nota de pedido', exact: true }).click();
+  // La nota de Panguipulli pide quien recibe: se completa en Despacho y se vuelve a generar.
+  await completarReceptorYGenerar(page, panel);
   expect((await notaDownload).suggestedFilename()).toBe('Neltume - Nota de pedido N.º 577 Panguipulli.pdf');
   // En una aprobada el chat solo reparte fábricas y cambia números: el compositor lo dice.
   await expect(page.getByLabel('Escribe tu pedido')).toHaveAttribute('placeholder', /aprobada: puedes repartir/);
@@ -239,6 +242,8 @@ test('aprobación pedida por chat abre el diálogo de despacho y genera la nota'
   // Cada paso de la operación pide confirmación.
   await page.getByRole('alertdialog').getByRole('button', { name: 'Todo a Panguipulli' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Generar nota de pedido', exact: true }).click();
+  // La nota de Panguipulli pide quien recibe: se completa en Despacho y se vuelve a generar.
+  await completarReceptorYGenerar(page, panel);
   expect((await nota).suggestedFilename()).toMatch(/^Neltume - Nota de pedido N\.º \d+ Panguipulli\.pdf$/);
   await expect(page.getByLabel('Escribe tu pedido')).toHaveAttribute('placeholder', /aprobada: puedes repartir/);
 });

@@ -74,7 +74,7 @@ q = d.cotizacion;
 guardar('detalle-emitida', await detalle(q.id));
 d = guardar('resultado-aprobar', await accion({
   tipo: 'aprobar', id: q.id, actualizada: q.actualizada,
-  despacho: { direccion: 'Calle 1', transporte: 'Starken' },
+  despacho: { direccion: 'Calle 1', transporte: 'Starken', recibeNombre: 'Ana Soto', recibeRut: '11.111.111-1', recibeTelefono: '+56 9 1234 5678' },
   facturacion: { documento: 'boleta', receptor: null },
 }));
 q = d.cotizacion;

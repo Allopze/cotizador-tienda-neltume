@@ -32,6 +32,7 @@ import { ErrorUsuario } from '../src/servidor/errores';
 import { completarEstadoLegado } from '../src/servidor/persistencia-esquemas';
 import { plantilla } from '../src/servidor/pdf';
 import { Servicio } from '../src/servidor/servicio';
+import { RECEPTOR_PRUEBA } from './receptor-prueba';
 
 vi.mock('../src/servidor/pdf', () => ({
   prepararPdf: vi.fn(async () => {}),
@@ -901,7 +902,7 @@ describe('documentos y nota de pedido', () => {
     const e = await emitida([puertas(20)]);
     expect(e.descuento).toBe(10);
     expect(e.montos.descuento).toBeGreaterThan(0);
-    let q = (await servicio.ejecutar({ tipo: 'aprobar', id: e.id, actualizada: e.actualizada })).cotizacion;
+    let q = (await servicio.ejecutar({ tipo: 'aprobar', despacho: RECEPTOR_PRUEBA, id: e.id, actualizada: e.actualizada })).cotizacion;
     q = (
       await servicio.ejecutar({
         tipo: 'pago',

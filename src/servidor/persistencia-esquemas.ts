@@ -178,6 +178,13 @@ const rechazoSchema = z.discriminatedUnion('tipo', [
   }),
 ]);
 
+/** Quien recibe (v33): opcionales, una nota o un despacho anterior no los trae. */
+const receptorPersistido = {
+  recibeNombre: z.string().max(120).nullable().optional(),
+  recibeRut: z.string().max(20).nullable().optional(),
+  recibeTelefono: z.string().max(30).nullable().optional(),
+};
+
 const notaSchema = z.object({
   numero: z.number().int(),
   fabrica: z.enum(FABRICAS).optional(),
@@ -190,6 +197,7 @@ const notaSchema = z.object({
     entregaComprometida: z.string().nullable().optional(),
     destino: z.string().nullable().optional(),
     valor: z.number().int().nonnegative().nullable().optional(),
+    ...receptorPersistido,
   }),
   observaciones: z.string().nullable().optional(),
   anulada: z.boolean(),
@@ -264,6 +272,8 @@ const cotizacionBaseSchema = z.looseObject({
       guia: z.string().max(30).nullable().optional(),
       seguimiento: z.string().max(60).nullable().optional(),
       fechaSalida: z.string().nullable().optional(),
+      // Quien recibe (v33).
+      ...receptorPersistido,
     })
     .nullable()
     .optional(),

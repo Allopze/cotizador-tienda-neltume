@@ -7,6 +7,7 @@ import { RepositorioCatalogoSqlite } from '../src/servidor/repositorio-catalogo'
 import { cotizar, descripcionLinea, MARGENES_INICIALES, pesos, REGLAS } from '../src/negocio/precios';
 import { nombreProducto } from '../src/app/formato';
 import { DIR_E2E, iniciarSesion } from './login-e2e';
+import { completarReceptorYGenerar } from './receptor-e2e';
 
 async function textoPdf(ruta: string) {
   const task = getDocument({ data: new Uint8Array(await readFile(ruta)), useSystemFonts: true });
@@ -219,6 +220,8 @@ test('aceptación: pedido en Mara por vano, edición manual, PDF, aprobación, n
   // Cada paso de la operación pide confirmación.
   await page.getByRole('alertdialog').getByRole('button', { name: 'Todo a Panguipulli' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Generar nota de pedido', exact: true }).click();
+  // La nota de Panguipulli pide quien recibe: se completa en Despacho y se vuelve a generar.
+  await completarReceptorYGenerar(page, flujo);
   const numeroNota = await numeroDe(descargaNota, 'Nota de pedido');
   await expect(estados).toContainText('Operación: Nota de pedido generada');
   const notaPdf = await textoPdf(`${DIR_E2E}/pdf/nota-pedido-panguipulli-${numeroNota}.pdf`);
@@ -256,7 +259,10 @@ test('aceptación: pedido en Mara por vano, edición manual, PDF, aprobación, n
   await flujo.getByRole('button', { name: 'Registrar pago' }).click();
   await expect(estados).toContainText('Operación: 100 % pagado');
   await expect(estados).toContainText('Comercial: Vendida');
-  await panel.locator('.quote-details > summary').filter({ hasText: 'Despacho' }).click();
+  // «Ir a Despacho» (datos de quien recibe) pudo dejar la sección abierta: se abre solo si está cerrada.
+  const seccionDespacho = panel.locator('#despacho-details');
+  if ((await seccionDespacho.getAttribute('open')) === null)
+    await panel.locator('.quote-details > summary').filter({ hasText: 'Despacho' }).click();
   await panel.getByRole('button', { name: 'Editar destino', exact: true }).click();
   await panel.getByLabel('Destino', { exact: true }).fill('Osorno');
   await panel.getByRole('button', { name: 'Guardar', exact: true }).click();
@@ -298,6 +304,8 @@ test('aceptación: pedido en Mara por vano, edición manual, PDF, aprobación, n
     'Emitida',
     'Aprobada',
     'Pago registrado',
+    // Quien recibe, completado en Despacho antes de la nota de Panguipulli.
+    'Despacho actualizado',
     'Nota de pedido generada',
     'Producción iniciada',
     'Producción terminada',

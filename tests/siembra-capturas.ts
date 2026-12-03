@@ -3,6 +3,7 @@ import Database from 'better-sqlite3';
 import { join } from 'node:path';
 import { accion, completarOperacion, crearBorrador, rut, totalDe, type CotizacionApi } from './api-e2e';
 import { DIR_E2E } from './datos-e2e';
+import { RECEPTOR_PRUEBA } from './receptor-prueba';
 
 // Siembra de `npm run ss`: llena el historial y el directorio de clientes con cotizaciones variadas para que las
 // capturas se parezcan a la interfaz en uso. Solo corre sobre la base aislada del E2E, nunca sobre la real.
@@ -345,7 +346,7 @@ async function crearCotizaciones(request: APIRequestContext): Promise<string[]> 
     if (estado !== 'borrador')
       q = await accion(request, { tipo: 'emitir', id: q.id, actualizada: q.actualizada });
     if (['aprobada', 'anticipo', 'pagada', 'conNota', 'completada'].includes(estado))
-      q = await accion(request, { tipo: 'aprobar', id: q.id, actualizada: q.actualizada });
+      q = await accion(request, { tipo: 'aprobar', id: q.id, actualizada: q.actualizada, despacho: RECEPTOR_PRUEBA });
     if (estado === 'anticipo' || estado === 'conNota') {
       const total = await totalDe(request, q.id);
       q = await accion(request, {

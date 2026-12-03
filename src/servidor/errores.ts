@@ -18,6 +18,8 @@ export type CodigoError =
   | 'numero_usado'
   | 'fabrica_sin_asignar'
   | 'rut_invalido'
+  | 'telefono_invalido'
+  | 'receptor_incompleto'
   | 'rut_duplicado'
   | 'datos_facturacion_incompletos'
   | 'sin_permiso'

@@ -19,12 +19,14 @@ import {
   type Despacho,
 } from '../negocio/estado';
 import { MARGEN_MAX, MARGEN_MIN } from '../negocio/limites';
+import { receptorDe } from '../negocio/receptor';
 import { esLibre, mismasReferencias } from '../negocio/personalizados';
 import { descuentoItemValido, fleteValido, margenValido, pesos, textoDescuentoItem, type Linea } from '../negocio/precios';
 import { textoTarifaAplicada, type TarifaStarkenAplicada } from '../negocio/starken';
 import type { Accion, CambiosCotizacion } from './acciones';
 import { sanearReferencias } from './archivos-referencia';
 import { ErrorNoEncontrado, ErrorUsuario } from './errores';
+import { aplicarReceptor } from './receptor-despacho';
 
 type Editar = Extract<Accion, { tipo: 'editar' }>;
 /** Cambio de un ítem pedido desde el detalle. */
@@ -157,8 +159,9 @@ export function aplicarDespacho(base: Despacho | null | undefined, cambios: Part
     ...(base?.huella ? { huella: base.huella } : {}),
     // La logística (fecha programada, guía, seguimiento y salida) se edita con su propia acción: aquí solo se conserva.
     ...logisticaDe(base),
+    ...receptorDe(base),
   };
-  const cambiados: { campo: CampoDespacho; texto: string }[] = [];
+  const cambiados: { campo: CampoDespacho | 'receptor'; texto: string }[] = [];
   for (const [campo, etiqueta, largo] of CAMPOS_DESPACHO) {
     if (cambios[campo] === undefined) continue;
     const limpio = limpiarTexto(cambios[campo], largo);
@@ -168,6 +171,9 @@ export function aplicarDespacho(base: Despacho | null | undefined, cambios: Part
     cambiados.push({ campo, texto: `${etiqueta}: ${despacho[campo] ?? '—'} → ${nuevo ?? '—'}` });
     despacho[campo] = nuevo;
   }
+  // Quien recibe: validado y normalizado; la actividad dice qué cambió, nunca el RUT ni el teléfono.
+  const receptor = aplicarReceptor(despacho, cambios);
+  if (receptor) cambiados.push({ campo: 'receptor', texto: receptor });
   return { despacho, cambiados };
 }
 

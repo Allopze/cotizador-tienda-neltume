@@ -26,6 +26,7 @@ import { CAMPOS_ITEM, casoSchema, puntuar } from '../src/asistente/evaluacion';
 import { SYSTEM } from '../src/asistente/llm';
 import { clienteVacio } from '../src/catalogo/tipos';
 import type { Cotizacion } from '../src/negocio/estado';
+import { RECEPTOR_PRUEBA } from './receptor-prueba';
 
 vi.mock('../src/servidor/pdf', () => ({
   prepararPdf: vi.fn(async () => {}),
@@ -268,7 +269,7 @@ describe('descuento especial por ítem en el servicio', () => {
     const t = await preparar();
     await t.descuento(0, { tipo: 'porcentaje', valor: 15 });
     let q = (await t.servicio.ejecutar({ tipo: 'emitir', id: t.q.id, actualizada: t.q.actualizada })).cotizacion;
-    q = (await t.servicio.ejecutar({ tipo: 'aprobar', id: q.id, actualizada: q.actualizada })).cotizacion;
+    q = (await t.servicio.ejecutar({ tipo: 'aprobar', despacho: RECEPTOR_PRUEBA, id: q.id, actualizada: q.actualizada })).cotizacion;
     q = (await t.servicio.ejecutar({ tipo: 'pago', id: q.id, actualizada: q.actualizada, monto: Math.ceil(q.montos.total * 0.5) })).cotizacion;
     q = (await t.servicio.ejecutar({ tipo: 'generar_nota', fabrica: 'panguipulli', id: q.id, actualizada: q.actualizada })).cotizacion;
     const nota = new Almacen(t.dir).obtener(q.id)!.notas[0];

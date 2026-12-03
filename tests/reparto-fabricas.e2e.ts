@@ -1,6 +1,7 @@
 import { test, expect } from './fixtures-e2e';
 import { ADMIN_E2E, iniciarSesion } from './login-e2e';
 import { resolverMedidasAntesDeEmitir } from './medidas-e2e';
+import { completarReceptorYGenerar } from './receptor-e2e';
 
 // Corre después de flujo.e2e.ts (que espera la primera nota de Panguipulli, la 577): sus números salen de la pantalla.
 test('reparto entre fábricas: una nota por fábrica, producción por fábrica y números cambiados desde el documento y por chat', async ({
@@ -57,6 +58,8 @@ test('reparto entre fábricas: una nota por fábrica, producción por fábrica y
   await expect(dialogo).toContainText('Se generarán 2 notas: Panguipulli, 1 ítem · Santiago, 1 ítem');
   const descarga = page.waitForEvent('download');
   await dialogo.getByRole('button', { name: 'Generar notas de pedido' }).click();
+  // La nota de Panguipulli pide quien recibe: se completa en Despacho y se vuelve a generar.
+  await completarReceptorYGenerar(page, flujo);
   expect((await descarga).suggestedFilename()).toMatch(/^Neltume - Nota de pedido N\.º \d+ Panguipulli\.pdf$/);
   await expect(page.getByText(/Se generaron 2 notas de pedido, una por fábrica/)).toBeVisible();
   await expect(estados).toContainText('Operación: Nota de pedido generada');

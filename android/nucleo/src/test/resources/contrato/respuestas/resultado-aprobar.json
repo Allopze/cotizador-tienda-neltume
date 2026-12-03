@@ -1,6 +1,6 @@
 {
  "cotizacion": {
-  "id": "8bf67b89-4feb-4168-83dd-e544f1521745",
+  "id": "12556711-624d-4f08-9d26-97f549a4fd19",
   "numero": 323,
   "estado": "aprobada",
   "cliente": {
@@ -14,7 +14,7 @@
   },
   "solicitudes": [
    {
-    "id": "ad35e2ef-a6f9-4406-8d7b-d4cb399af770",
+    "id": "465d317b-cec3-41dd-84fb-5dc5a007f8e5",
     "modelo": "Huilo Huilo",
     "madera": "PINO OREGON",
     "ancho": 0.8,
@@ -30,7 +30,7 @@
     "fuente": null
    },
    {
-    "id": "02e295e1-c2fa-4d50-a2b5-786e1e380044",
+    "id": "8489ddda-486c-4c66-969f-15ecdae47fc7",
     "modelo": "Instalación",
     "madera": null,
     "ancho": null,
@@ -133,10 +133,10 @@
     "texto": "Agregué 1 producto y actualicé los datos del cliente. Revisa el detalle y genera el PDF cuando esté listo."
    }
   ],
-  "creada": "2026-12-02T20:46:30.206Z",
-  "actualizada": "2026-12-02T20:46:30.671Z",
+  "creada": "2026-12-03T16:45:53.172Z",
+  "actualizada": "2026-12-03T16:45:55.278Z",
   "pdf": "cotizacion-323.pdf",
-  "vence": "2026-12-17",
+  "vence": "2026-12-18",
   "descuento": 0,
   "descuentoManual": false,
   "flete": 25000,
@@ -149,7 +149,10 @@
    "transporte": "Starken",
    "entregaComprometida": null,
    "destino": null,
-   "valor": 25000
+   "valor": 25000,
+   "recibeNombre": "Ana Soto",
+   "recibeRut": "11111111-1",
+   "recibeTelefono": "+56912345678"
   },
   "reglas": {
    "ajuste": 0.25,
@@ -178,7 +181,7 @@
   "fechaAnulacion": null,
   "motivoAnulacion": null,
   "reemplazadaPor": null,
-  "versionCatalogo": "7e1f4dc81db845037fddcb2e514b74cabfcf960fd9ca28c4822a0739f8413bae:2026-12-02T20:46:18.890Z",
+  "versionCatalogo": "7e1f4dc81db845037fddcb2e514b74cabfcf960fd9ca28c4822a0739f8413bae:2026-12-03T16:45:46.373Z",
   "notas": [],
   "estadoComercial": "aprobada",
   "estadoOperativo": "sin_pedido",
@@ -192,7 +195,7 @@
    "identificadorExterno": null,
    "fecha": null
   },
-  "fechaEmision": "2026-12-02T20:46:30.450Z",
-  "fechaAprobacion": "2026-12-02T20:46:30.671Z"
+  "fechaEmision": "2026-12-03T16:45:54.879Z",
+  "fechaAprobacion": "2026-12-03T16:45:55.278Z"
  }
 }
