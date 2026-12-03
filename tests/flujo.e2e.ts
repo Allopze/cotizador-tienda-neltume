@@ -108,7 +108,7 @@ test('pedido → accesorio incompleto → PDF 323 → aprobación y nota 1', asy
   await completarReceptorYGenerar(page, panel);
   expect((await notaDownload).suggestedFilename()).toBe('Neltume - Nota de pedido N.º 577 Panguipulli.pdf');
   // En una aprobada el chat solo reparte fábricas y cambia números: el compositor lo dice.
-  await expect(page.getByLabel('Escribe tu pedido')).toHaveAttribute('placeholder', /aprobada: puedes repartir/);
+  await expect(page.getByLabel('Escribe tu pedido')).toHaveAttribute('placeholder', /aprobada: registra un pago/);
   // Una aprobada no ofrece quitar ítems.
   await expect(page.getByRole('button', { name: /^Quitar ítem 1:/ })).toHaveCount(0);
   const fabrica = cotizar(
@@ -137,7 +137,7 @@ test('pedido → accesorio incompleto → PDF 323 → aprobación y nota 1', asy
   await page.getByRole('link', { name: 'Historial' }).click();
   await page.getByRole('link', { name: /^N° 323/ }).click();
   await expect(page.getByRole('heading', { name: 'N° 323' })).toBeFocused();
-  await expect(page.getByLabel('Escribe tu pedido')).toHaveAttribute('placeholder', /aprobada: puedes repartir/);
+  await expect(page.getByLabel('Escribe tu pedido')).toHaveAttribute('placeholder', /aprobada: registra un pago/);
   await expect(page.getByTestId('total')).toHaveText(pesos(completo.total));
   await page.screenshot({ path: 'test-results/cotizacion-aprobada.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -245,5 +245,5 @@ test('aprobación pedida por chat abre el diálogo de despacho y genera la nota'
   // La nota de Panguipulli pide quien recibe: se completa en Despacho y se vuelve a generar.
   await completarReceptorYGenerar(page, panel);
   expect((await nota).suggestedFilename()).toMatch(/^Neltume - Nota de pedido N\.º \d+ Panguipulli\.pdf$/);
-  await expect(page.getByLabel('Escribe tu pedido')).toHaveAttribute('placeholder', /aprobada: puedes repartir/);
+  await expect(page.getByLabel('Escribe tu pedido')).toHaveAttribute('placeholder', /aprobada: registra un pago/);
 });

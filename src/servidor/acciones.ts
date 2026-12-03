@@ -5,6 +5,7 @@ import type { Cotizacion, Despacho, Fabrica, Mensaje } from '../negocio/estado';
 import type { ReceptorFacturacion, TipoDocumentoTributario } from '../negocio/facturacion';
 import type { TarifaStarkenAplicada } from '../negocio/starken';
 import type { NivelRazonamiento } from '../asistente/configuracion';
+import type { ConfirmarAccion } from './operacion-chat';
 import type { ConfirmarProducto } from './producto-chat';
 import type { OpcionCotizacion } from './referencias';
 
@@ -210,6 +211,11 @@ export interface Resultado {
    * alta del catálogo.
    */
   confirmarProducto?: ConfirmarProducto;
+  /**
+   * Acción pedida por chat después de aprobar (pago, nota de pedido, despacho, facturación, operación…): la interfaz
+   * la confirma y envía `accion` tal cual a /api/accion.
+   */
+  confirmarAccion?: ConfirmarAccion;
   /** Avisos no bloqueantes: precios que cambiaron al emitir, RUT inválido, cantidades descartadas. */
   avisos?: string[];
   cambios?: CambiosCotizacion;

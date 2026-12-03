@@ -45,6 +45,18 @@ export interface Resultado {
     categoria: string | null;
     margenCategoria: number;
   };
+  /**
+   * Acción pedida por chat después de aprobar (pago, nota de pedido, despacho, facturación, operación…): se confirma
+   * y `accion` se envía tal cual a /api/accion.
+   */
+  confirmarAccion?: {
+    accion: { tipo: string; id: string; actualizada: string } & Record<string, unknown>;
+    titulo: string;
+    mensaje: string;
+    detalles: { etiqueta: string; valor: string }[];
+    aceptar: string;
+    peligro?: boolean;
+  };
   avisos?: string[];
   cambios?: CambiosCotizacion;
   eliminada?: true;

@@ -1558,11 +1558,56 @@ export function Cotizador({
     }
   }
 
+  /**
+   * Acción pedida por chat después de aprobar: se confirma aquí y se envía tal cual a /api/accion, que la valida como
+   * si se hubiera hecho desde la pantalla (también trae el PDF de una nota de pedido).
+   */
+  async function accionDesdeChat(c: NonNullable<Resultado['confirmarAccion']>, conversacion: Cotizacion) {
+    const ok = await confirmar({
+      titulo: c.titulo,
+      mensaje: (
+        <>
+          <p>{c.mensaje}</p>
+          {c.detalles.length > 0 && (
+            <dl className="confirmar-producto">
+              {c.detalles.map((d) => (
+                <div key={d.etiqueta}>
+                  <dt>{d.etiqueta}</dt>
+                  <dd>{d.valor}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </>
+      ),
+      aceptar: c.aceptar,
+    });
+    if (!ok) {
+      setNotaLocal({ id: conversacion.id, texto: 'Cancelado: no se guardó nada.' });
+      setAnuncio('Cancelado: no se guardó nada.');
+      return;
+    }
+    setEnCurso('workflow');
+    limpiar('operacion');
+    try {
+      const d = await peticion(c.accion);
+      recibir(d, { previa: conversacion });
+      const listo = `Listo. ${c.mensaje}`;
+      setNotaLocal({ id: d.cotizacion.id, texto: listo });
+      setAnuncio(listo);
+    } catch (e) {
+      fallo(e);
+    } finally {
+      setEnCurso(null);
+    }
+  }
+
   async function responder(d: Resultado, previa: Cotizacion | null) {
     recibir(d, { anunciar: true, previa });
     if (d.confirmar) await aprobarDesdeChat(d.confirmar, d.cotizacion, !!d.efimera);
     if (d.confirmarNumero) await cambiarNumeroDesdeChat(d.confirmarNumero, d.cotizacion);
     if (d.confirmarProducto) await crearProductoDesdeChat(d.confirmarProducto, d.cotizacion, !!d.efimera);
+    if (d.confirmarAccion) await accionDesdeChat(d.confirmarAccion, d.cotizacion);
   }
 
   async function enviar(e: FormEvent) {
@@ -2033,9 +2078,8 @@ export function Cotizador({
             )}
             {aprobada && (
               <p className="chat-readonly-note">
-                Esta cotización está aprobada y no se modifica: duplícala si necesitas una nueva versión. Por
-                chat puedes repartir sus ítems entre las fábricas o cambiar su número o el de sus notas de
-                pedido.
+                Esta cotización está aprobada y sus productos no se modifican: duplícala si necesitas una nueva
+                versión. Por chat puedes registrar pagos, generar la nota de pedido, completar el despacho y la facturación, avanzar la operación, repartir sus ítems entre las fábricas o cambiar un número.
               </p>
             )}
             {bloqueada && actual && (
@@ -2089,7 +2133,7 @@ export function Cotizador({
                     : bloqueada
                       ? `Cotización ${etiquetaEstado[actual!.estado].toLowerCase()}: no admite cambios. Duplícala o crea una nueva.`
                       : actual?.estado === 'aprobada'
-                        ? 'Cotización aprobada: puedes repartir sus ítems entre fábricas o cambiar un número.'
+                        ? 'Cotización aprobada: registra un pago, genera la nota de pedido, completa el despacho…'
                         : seleccion
                           ? 'Elige una de las cotizaciones de arriba.'
                           : estadoChat

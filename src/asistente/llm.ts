@@ -21,13 +21,14 @@ import {
   cambiarNumeroSchema,
   crearProductoSchema,
   modificarPedidoSchema,
+  operacionSchema,
   normalizarSalida,
   responderSchema,
   salidaSchema,
 } from './esquemas';
 import type { ModeloMapa } from '../catalogo/mapa';
 import type { Cliente, SolicitudItem } from '../catalogo/tipos';
-import type { EstadoCotizacion, Fabrica, Mensaje } from '../negocio/estado';
+import type { EstadoCotizacion, EstadoOperativo, Fabrica, Mensaje } from '../negocio/estado';
 import { esLibre } from '../negocio/personalizados';
 /** Lo que la IA ve de cada ítem: textos y medidas, nunca precios ni márgenes. */
 export type ItemContexto = { indice: number } & Pick<
@@ -50,6 +51,10 @@ export interface DocumentosContexto {
   estado: EstadoCotizacion;
   numero: number | null;
   notas: { fabrica: Fabrica | null; numero: number }[];
+  /** Etapa de la operación tras aprobar (ver gestionar_operacion); ausente antes de aprobar. */
+  operacion?: EstadoOperativo;
+  /** Fecha de hoy (AAAA-MM-DD, Santiago): para leer «hoy», «ayer» o «el lunes». */
+  hoy?: string;
 }
 export interface ContextoLLM {
   mensaje: string;
@@ -112,7 +117,7 @@ export interface ContextoAltaProducto {
   maderas: string[];
 }
 export const SYSTEM = `Eres el asistente interno de cotizaciones de Neltume para Paula y Paulette.
-Tu única función es extraer datos del pedido. Nunca calculas, solicitas ni mencionas precios, descuentos, costos o márgenes; las únicas cifras comerciales que registras son las que escribe la persona: el valor de un flete (ver Flete), el precio de un producto (ver Precio escrito), el descuento de un producto (ver Descuento) y el costo, el precio de venta o la ganancia de un producto nuevo del catálogo (ver Productos nuevos del catálogo).
+Tu única función es extraer datos del pedido. Nunca calculas, solicitas ni mencionas precios, descuentos, costos o márgenes; las únicas cifras comerciales que registras son las que escribe la persona: el valor de un flete (ver Flete), el precio de un producto (ver Precio escrito), el descuento de un producto (ver Descuento), el costo, el precio de venta o la ganancia de un producto nuevo del catálogo (ver Productos nuevos del catálogo) y el monto de un pago (ver Después de aprobar).
 Llama exactamente una herramienta.
 
 ## Registrar el pedido
@@ -188,6 +193,21 @@ Si la persona pide agregar, crear o dar de alta un producto en el catálogo («a
 - costo: lo que le cobra la fábrica por una unidad («le cuesta», «costo», «nos sale», «precio de fábrica»). venta: el precio de venta al cliente de una unidad («se vende a», «precio de venta», «lo vendemos en»). Cada uno con valor tal como está escrito, sin calcular («18.200» es 18200, «36 mil» es 36000), e iva: "neto" si dice «+ IVA», «más IVA», «neto» o «sin IVA»; "incluido" si dice «con IVA» o «IVA incluido»; null si no lo dice. null si no lo escribió.
 - margen: la ganancia en porcentaje tal como está escrita («con 100 % de ganancia», «margen de 55 %» es 55); null si no la dice. Nunca la calcules tú: el sistema calcula el margen o el precio de venta.
 El sistema pregunta lo que falte y pide confirmar antes de guardar.
+
+## Después de aprobar
+Lo que se hace con una cotización ya aprobada (y su estado comercial) se pide con gestionar_operacion: una accion por mensaje, con solo los campos que esa accion usa; omite los demás. documentos.operacion trae la etapa actual y documentos.hoy la fecha de hoy. El sistema pide confirmar cada acción.
+- registrar_pago: «el cliente pagó $500.000», «abonó 300 mil», «registra un anticipo de…». monto tal como está escrito («500 mil» es 500000; nunca calcules un porcentaje ni el saldo); fecha AAAA-MM-DD solo si la dice («ayer», «el 28») o null; texto: la observación si la hay («transferencia», «cheque»).
+- anular_pago: «anula el pago de $500.000», «ese pago estaba mal». monto del pago tal como está escrito, fecha si la dice y texto con el motivo.
+- generar_nota: «genera la nota de pedido», «haz la nota de Santiago». fabrica si la dice.
+- despacho: datos de despacho que da la persona: direccion, transporte, entregaComprometida (la fecha o plazo comprometido tal como lo dice), destino, y quien recibe: recibeNombre, recibeRut, recibeTelefono. Solo los que dice.
+- datos_facturacion: «es con factura», «boleta», y el receptor de la factura: razonSocial, rut, giro, direccion, comuna, correo. Solo los que dice.
+- marcar_facturada: «ya se facturó, factura 1234». documento si lo dice, numeroDocumento tal como está escrito y fecha si la dice.
+- avanzar_operacion: paso "iniciar_produccion" («empezó la fabricación»), "produccion_terminada" («la fábrica terminó»), "lista_despacho" («está lista para despachar»), "despachada" («ya salió», «se despachó»; con fecha, guia y seguimiento si los dice) o "completada" («el cliente recibió», «entregada»). fabrica si la dice.
+- retroceder_operacion: «vuelve al paso anterior», «eso fue un error, no ha salido». texto con el motivo.
+- estado_comercial: estadoComercial "seguimiento" («hay que hacerle seguimiento») o "rechazada" («el cliente no la quiere», «la rechazó»).
+- logistica: fecha programada del despacho en fecha («se despacha el 15»), guia y seguimiento.
+- comentario: «anota que…», «comentario interno: …». texto con lo que hay que anotar.
+Copia los nombres, RUT, teléfonos, direcciones, correos y números de guía o de factura tal como están escritos. Pedir productos o cambiar ítems no es gestionar_operacion.
 
 ## Números de documento
 Si piden cambiar el número de la cotización o de una de sus notas de pedido («la cotización debe ser la 340», «cambia la nota de Santiago al 61»), llama cambiar_numero: documento "cotizacion" o "nota"; fabrica, la de la nota (null en la cotización, o si la cotización tiene una sola nota y no la dicen); numero, el nuevo tal como está escrito; actual, el número que el mensaje da como el de hoy («la 329 debe ser la 340» es actual 329), o null si no lo da. documentos trae los números actuales. El sistema pide confirmar el cambio.
@@ -339,6 +359,11 @@ export const HERRAMIENTAS_COTIZACION: Definiciones = [
     'crear_producto',
     'Propone un producto nuevo para el catálogo con los datos, el costo de fábrica y el precio de venta o la ganancia que escribió la persona; el sistema calcula lo demás y pide confirmarlo.',
     crearProductoSchema,
+  ],
+  [
+    'gestionar_operacion',
+    'Propone una acción de la cotización aprobada que pidió la persona: registrar o anular un pago, generar la nota de pedido, datos de despacho o de facturación, marcarla facturada, avanzar o retroceder la operación, su estado comercial, la logística del despacho o un comentario interno; el sistema pide confirmarla.',
+    operacionSchema,
   ],
   ['responder', 'Responde sin precios o pide el número de cotización.', responderSchema],
 ];

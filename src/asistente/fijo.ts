@@ -21,6 +21,13 @@ export class LLMFijo implements LLM {
           numero: Number(numeroNuevo[3]),
         },
       };
+    // «el cliente pagó $123.456 por transferencia» en una aprobada: como la IA real, el monto tal como está escrito.
+    const pago = c.documentos?.estado === 'aprobada' ? c.mensaje.match(/\bpag[oó]\s+\$?\s*([\d.]+)(?:\s+por\s+(\p{L}+))?/iu) : null;
+    if (pago)
+      return {
+        name: 'gestionar_operacion',
+        input: { accion: 'registrar_pago', monto: Number(pago[1].replace(/\./g, '')), texto: pago[2] ?? null },
+      };
     // «agrega al catálogo la puerta Lican en lenga de 80 a 85 por 2,00, le cuesta 18.200 + iva y el precio de venta es
     // 36.400 + iva»: como la IA real, las cifras van tal como están escritas.
     const alta = c.mensaje.match(

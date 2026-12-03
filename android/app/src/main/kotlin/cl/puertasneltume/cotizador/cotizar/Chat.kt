@@ -152,7 +152,7 @@ fun PanelChat(vm: CotizadorViewModel, e: EstadoCotizador, acciones: AccionesCoti
         if (!e.configurado) Aviso(SIN_ASISTENTE, Modifier.padding(horizontal = 16.dp), TonoAviso.ATENCION)
         if (q?.estado == EstadoCotizacion.APROBADA)
             Text(
-                "Esta cotización está aprobada y no se modifica: duplícala si necesitas una nueva versión. Por chat puedes repartir sus ítems entre las fábricas o cambiar su número o el de sus notas de pedido.",
+                "Esta cotización está aprobada y sus productos no se modifican: duplícala si necesitas una nueva versión. Por chat puedes registrar pagos, generar la nota de pedido, completar el despacho y la facturación, avanzar la operación, repartir sus ítems entre las fábricas o cambiar un número.",
                 style = MaterialTheme.typography.bodySmall,
                 color = c.apagado,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),

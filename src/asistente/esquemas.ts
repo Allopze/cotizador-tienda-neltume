@@ -3,7 +3,7 @@ import { LARGO_OBSERVACION_ITEM } from '../negocio/limites';
 import { FABRICAS } from '../negocio/estado';
 const texto = z.string().max(300).nullable();
 /** Campos que el modelo a veces devuelve como texto («"2"»): se convierten antes de validar (auditoría BUG-052). */
-const CAMPOS_NUMERO = new Set(['cantidad', 'ancho', 'alto', 'valor', 'indice', 'anchoMin', 'anchoMax', 'largo', 'margen']);
+const CAMPOS_NUMERO = new Set(['cantidad', 'ancho', 'alto', 'valor', 'indice', 'anchoMin', 'anchoMax', 'largo', 'margen', 'monto']);
 /** Listas de la respuesta que no pueden superar los 100 elementos del límite. */
 const LISTAS = ['items', 'agregar', 'quitar', 'asignaciones'];
 /**
@@ -253,6 +253,71 @@ export const crearProductoSchema = atributosProductoSchema
     margen: z.number().nullable(),
   })
   .strict();
+/** Acciones de una cotización aprobada (o emitida, en el estado comercial) que el chat propone para confirmar. */
+export const ACCIONES_OPERACION = [
+  'registrar_pago',
+  'anular_pago',
+  'generar_nota',
+  'despacho',
+  'datos_facturacion',
+  'marcar_facturada',
+  'avanzar_operacion',
+  'retroceder_operacion',
+  'estado_comercial',
+  'logistica',
+  'comentario',
+] as const;
+export const PASOS_OPERACION = ['iniciar_produccion', 'produccion_terminada', 'lista_despacho', 'despachada', 'completada'] as const;
+const textoCorto = (max: number) => z.string().max(max).nullable().optional();
+/**
+ * Lo que pasa después de aprobar, pedido por chat («registra un pago de $500.000», «genera la nota de Santiago», «ya
+ * salió, guía 12345»). `accion` dice qué hacer; cada campo sirve solo a algunas acciones y lo demás se omite. Las
+ * cifras y los datos van tal como están escritos: el servidor los comprueba, arma la acción y pide confirmarla.
+ */
+export const operacionSchema = z
+  .object({
+    accion: z.enum(ACCIONES_OPERACION),
+    /** Pago o pago a anular: el monto tal como está escrito. */
+    monto: z.number().nullable().optional(),
+    /** Fecha del pago, de la salida del despacho, de la factura o del despacho programado: AAAA-MM-DD. */
+    fecha: textoCorto(10),
+    fabrica: fabricaSchema.optional(),
+    paso: z.enum(PASOS_OPERACION).nullable().optional(),
+    /** Observación del pago, motivo de retroceder o anular un pago, o texto del comentario interno. */
+    texto: textoCorto(2000),
+    despacho: z
+      .object({
+        direccion: textoCorto(300),
+        transporte: textoCorto(120),
+        entregaComprometida: textoCorto(120),
+        destino: textoCorto(300),
+        recibeNombre: textoCorto(120),
+        recibeRut: textoCorto(20),
+        recibeTelefono: textoCorto(30),
+      })
+      .strict()
+      .nullable()
+      .optional(),
+    documento: z.enum(['factura', 'boleta']).nullable().optional(),
+    receptor: z
+      .object({
+        razonSocial: textoCorto(300),
+        rut: textoCorto(300),
+        giro: textoCorto(300),
+        direccion: textoCorto(300),
+        comuna: textoCorto(300),
+        correo: textoCorto(300),
+      })
+      .strict()
+      .nullable()
+      .optional(),
+    /** N° de la factura o boleta emitida. */
+    numeroDocumento: textoCorto(120),
+    guia: textoCorto(30),
+    seguimiento: textoCorto(60),
+    estadoComercial: z.enum(['seguimiento', 'rechazada']).nullable().optional(),
+  })
+  .strict();
 export const salidaSchema = z.discriminatedUnion('name', [
   z.object({ name: z.literal('actualizar_cotizacion'), input: actualizarSchema }).strict(),
   z.object({ name: z.literal('modificar_cotizacion'), input: modificarSchema }).strict(),
@@ -260,5 +325,6 @@ export const salidaSchema = z.discriminatedUnion('name', [
   z.object({ name: z.literal('asignar_fabricas'), input: asignarFabricasSchema }).strict(),
   z.object({ name: z.literal('cambiar_numero'), input: cambiarNumeroSchema }).strict(),
   z.object({ name: z.literal('crear_producto'), input: crearProductoSchema }).strict(),
+  z.object({ name: z.literal('gestionar_operacion'), input: operacionSchema }).strict(),
   z.object({ name: z.literal('responder'), input: responderSchema }).strict(),
 ]);
