@@ -177,7 +177,7 @@ fun PanelChat(vm: CotizadorViewModel, e: EstadoCotizador, acciones: AccionesCoti
             razonamiento = e.razonamiento?.takeIf { e.configurado },
             pista = when {
                 !e.configurado -> "El chat no está disponible por ahora."
-                q?.estado == EstadoCotizacion.APROBADA -> "Repartir ítems entre fábricas o cambiar un número…"
+                q?.estado == EstadoCotizacion.APROBADA -> "Cotización aprobada: registra un pago, genera la nota de pedido, completa el despacho…"
                 e.seleccion != null -> "Elige una de las cotizaciones de arriba."
                 q?.estado == EstadoCotizacion.EMITIDA -> "Escribe un cambio: se creará una revisión de la ${numeroCotizacion(q.numero)}."
                 else -> "Escribe el pedido o agrega un detalle…"

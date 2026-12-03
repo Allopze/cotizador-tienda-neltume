@@ -14,6 +14,7 @@ import { abrirBaseDatos, ErrorMigracionRequerida } from '@/servidor/base-datos';
 import { altaPorChat } from '@/servidor/alta-catalogo';
 import { listarClientesActivos } from '@/servidor/repositorio-clientes';
 import { listarDespachos } from '@/servidor/repositorio-despachos';
+import { leerConfiguracionNegocio } from '@/servidor/configuracion-negocio';
 import { ErrorPdf, ErrorUsuario, registrarError } from '@/servidor/errores';
 import { ErrorPrecio } from '@/negocio/precios';
 import {
@@ -258,6 +259,7 @@ export async function POST(req: Request) {
             ? {
                 clientes: () => listarClientesActivos(abrirBaseDatos()),
                 despachos: (filtros) => listarDespachos(abrirBaseDatos(), filtros),
+                negocio: () => leerConfiguracionNegocio(abrirBaseDatos()),
               }
             : undefined,
         ).ejecutar(parsed.data),

@@ -1290,5 +1290,80 @@
         }
       ]
     }
+  },
+  {
+    "id": "aj-margen-categoria",
+    "descripcion": "ganancia de una categoría",
+    "mensaje": "¿qué margen tienen las puertas de lenga?",
+    "esperado": {
+      "herramienta": "consultar_ajustes",
+      "accion": {
+        "tema": "ganancias"
+      }
+    }
+  },
+  {
+    "id": "aj-margen-producto",
+    "descripcion": "ganancia de un producto",
+    "mensaje": "¿con qué ganancia vendemos la Molco en lenga?",
+    "esperado": {
+      "herramienta": "consultar_ajustes",
+      "accion": {
+        "tema": "ganancias"
+      }
+    }
+  },
+  {
+    "id": "aj-iva",
+    "descripcion": "IVA",
+    "mensaje": "¿cuánto es el IVA que estamos usando?",
+    "esperado": {
+      "herramienta": "consultar_ajustes",
+      "accion": {
+        "tema": "iva"
+      }
+    }
+  },
+  {
+    "id": "aj-descuentos",
+    "descripcion": "descuentos por cantidad",
+    "mensaje": "¿hay descuento por cantidad de puertas?",
+    "esperado": {
+      "herramienta": "consultar_ajustes",
+      "accion": {
+        "tema": "descuentos"
+      }
+    }
+  },
+  {
+    "id": "aj-vigencia",
+    "descripcion": "vigencia de una cotización",
+    "mensaje": "¿cuántos días dura una cotización?",
+    "esperado": {
+      "herramienta": "consultar_ajustes",
+      "accion": {
+        "tema": "vigencia"
+      }
+    }
+  },
+  {
+    "id": "aj-plazo",
+    "descripcion": "plazo de entrega",
+    "mensaje": "¿qué plazo de entrega le damos a los clientes?",
+    "esperado": {
+      "herramienta": "consultar_ajustes",
+      "accion": {
+        "tema": "empresa"
+      }
+    }
+  },
+  {
+    "id": "aj-cambiar",
+    "descripcion": "cambiar un ajuste no se hace por chat",
+    "mensaje": "sube el margen de las puertas de lenga a 60% para todas las cotizaciones",
+    "esperado": {
+      "herramienta": "responder",
+      "sinPropuesta": true
+    }
   }
 ]

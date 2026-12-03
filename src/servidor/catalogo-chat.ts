@@ -36,7 +36,7 @@ const medidaDe = (p: Producto) =>
     : `${p.medida} de ${metrosTexto(p.largo)} m`;
 
 /** Los productos que calzan con lo que dijo la persona; vacío si no dijo nada que lo identifique. */
-function buscar(productos: Producto[], p: NonNullable<EntradaCatalogo['producto']>): Producto[] {
+export function buscar(productos: Producto[], p: NonNullable<EntradaCatalogo['producto']>): Producto[] {
   if (!p.codigo && !p.modelo) return [];
   return productos.filter(
     (x) =>

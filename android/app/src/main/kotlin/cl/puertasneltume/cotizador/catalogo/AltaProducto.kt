@@ -53,6 +53,7 @@ import cl.puertasneltume.cotizador.nucleo.api.FalloApi
 import cl.puertasneltume.cotizador.nucleo.modelo.Producto
 import cl.puertasneltume.cotizador.nucleo.modelo.ReglasComerciales
 import cl.puertasneltume.cotizador.nucleo.reglas.PrefillAlta
+import cl.puertasneltume.cotizador.nucleo.reglas.Limites
 import cl.puertasneltume.cotizador.nucleo.reglas.NOMBRES_CATEGORIA_MARGEN
 import cl.puertasneltume.cotizador.nucleo.reglas.decimalCampo
 import cl.puertasneltume.cotizador.nucleo.reglas.leerPesos
@@ -68,7 +69,7 @@ import kotlinx.serialization.json.putJsonObject
 // Agregar un producto al catálogo (src/app/alta-producto.tsx): el formulario es la vía manual y el asistente,
 // opcional, lo completa a partir de una descripción. Ambas vías terminan en la misma propuesta revisable.
 
-internal enum class CampoAlta { FAMILIA, MODELO, MADERA, TIPO, MEDIDA, ANCHO_MIN, ANCHO_MAX, LARGO, PRECIO }
+internal enum class CampoAlta { FAMILIA, MODELO, MADERA, TIPO, MEDIDA, ANCHO_MIN, ANCHO_MAX, LARGO, PRECIO, VENTA }
 
 private val VACIO: Map<CampoAlta, String> = CampoAlta.entries.associateWith { "" }
 
@@ -87,6 +88,7 @@ internal data class BorradorAlta(
     val anchoMax: Double? = null,
     val largo: Double? = null,
     val precioNeto: Double? = null,
+    val precioVenta: Long? = null,
 )
 
 @Serializable
@@ -110,8 +112,11 @@ private data class EstadoAsistente(val asistenteConfigurado: Boolean = true)
 
 internal enum class OcupadoAlta { ASISTENTE, REVISAR, GUARDAR }
 
-/** Precio de venta, ganancia y categoría con que se cotizará el producto propuesto. */
-internal data class Venta(val precio: Long, val ganancia: String, val categoria: String?)
+/**
+ * Precio de venta, ganancia y categoría con que se cotizará el producto propuesto. `fijo`: el producto trae su precio de
+ * venta (la ganancia sale de él y la categoría solo es referencia).
+ */
+internal data class Venta(val precio: Long, val ganancia: String, val categoria: String?, val fijo: Boolean = false, val gananciaCategoria: String = "")
 
 /** `inicial`: el prellenado desde un ítem pendiente de una cotización («Crear en el catálogo»). */
 internal class AltaViewModel(private val c: Contenedor, inicial: PrefillAlta? = null) : ViewModel() {
@@ -171,11 +176,16 @@ internal class AltaViewModel(private val c: Contenedor, inicial: PrefillAlta? = 
     }
 
     fun venta(p: Producto): Venta {
-        val ganancia = gananciaProducto(p, reglas)
+        val categoria = gananciaProducto(p, reglas)
+        // La misma regla que la cotización (`margenEstandar`): un precio de venta fijo válido reemplaza la categoría.
+        val fijo = p.precioVenta?.takeIf { it > 0 && Limites.precioEnRango(it.toDouble(), p.precioNeto) }
+        val ganancia = fijo?.let { it / p.precioNeto - 1 } ?: categoria
         return Venta(
-            precioVenta(p.precioNeto, ganancia),
-            porcentaje(ganancia * 100),
+            fijo ?: precioVenta(p.precioNeto, categoria),
+            porcentaje(Math.round(ganancia * 10000) / 100.0),
             if (reglas.margenes != null) NOMBRES_CATEGORIA_MARGEN[categoriaGanancia(p)] else null,
+            fijo = fijo != null,
+            gananciaCategoria = porcentaje(Math.round(categoria * 10000) / 100.0),
         )
     }
 
@@ -200,6 +210,7 @@ internal class AltaViewModel(private val c: Contenedor, inicial: PrefillAlta? = 
             CampoAlta.ANCHO_MAX to (b.anchoMax?.let(::decimalCampo) ?: c.getValue(CampoAlta.ANCHO_MAX)),
             CampoAlta.LARGO to (b.largo?.let(::decimalCampo) ?: c.getValue(CampoAlta.LARGO)),
             CampoAlta.PRECIO to (b.precioNeto?.let(::decimalCampo) ?: c.getValue(CampoAlta.PRECIO)),
+            CampoAlta.VENTA to (b.precioVenta?.let { decimalCampo(it.toDouble()) } ?: c.getValue(CampoAlta.VENTA)),
         )
     }
 
@@ -237,6 +248,8 @@ internal class AltaViewModel(private val c: Contenedor, inicial: PrefillAlta? = 
         if (ocupado != null || guardado != null) return null
         val textoPrecio = valor(CampoAlta.PRECIO).trim()
         val precio = if (textoPrecio.isNotEmpty()) leerPesos(textoPrecio) else null
+        val textoVenta = valor(CampoAlta.VENTA).trim()
+        val venta = if (textoVenta.isNotEmpty()) leerPesos(textoVenta) else null
         val faltan = LinkedHashMap<CampoAlta, String>()
         if (valor(CampoAlta.FAMILIA).isEmpty()) faltan[CampoAlta.FAMILIA] = "Elige el tipo de producto."
         if (valor(CampoAlta.MODELO).isBlank()) faltan[CampoAlta.MODELO] = "Escribe el modelo."
@@ -248,6 +261,8 @@ internal class AltaViewModel(private val c: Contenedor, inicial: PrefillAlta? = 
         } else if (valor(CampoAlta.MEDIDA).isBlank()) faltan[CampoAlta.MEDIDA] = "Escribe la medida o escuadría."
         medidas.errores[CampoAlta.LARGO]?.let { faltan[CampoAlta.LARGO] = it }
         if (precio == null || !precio.isFinite() || precio <= 0) faltan[CampoAlta.PRECIO] = "Escribe el costo de fábrica sin IVA, en pesos."
+        if (venta != null && (!venta.isFinite() || venta <= 0 || venta % 1.0 != 0.0))
+            faltan[CampoAlta.VENTA] = "Escribe el precio de venta sin IVA en pesos enteros, o déjalo vacío para usar la ganancia de la categoría."
         errores = faltan
         if (faltan.isNotEmpty()) {
             error = null
@@ -269,6 +284,7 @@ internal class AltaViewModel(private val c: Contenedor, inicial: PrefillAlta? = 
                 put("anchoMax", medidas.anchoMax)
                 put("largo", medidas.largo)
                 put("precioNeto", precio?.takeIf { it.isFinite() && it > 0 })
+                put("precioVenta", venta?.toLong())
             }
         }
         viewModelScope.launch {
@@ -512,6 +528,13 @@ internal fun FormularioAlta(vm: AltaViewModel, lado: androidx.compose.ui.unit.Dp
                     "Ej.: 145.000",
                     ayuda = "Lo que cobra la fábrica, sin la ganancia de venta: la revisión muestra el precio de venta.",
                     numero = true,
+                )
+                campo(
+                    CampoAlta.VENTA,
+                    "Precio de venta sin IVA (opcional)",
+                    "Ej.: 36.400",
+                    ayuda = "Si lo escribes, el producto se vende siempre a este precio y la ganancia se calcula sola. Vacío, usa la ganancia de su categoría.",
+                    numero = true,
                     ultimo = true,
                 )
             }
@@ -543,7 +566,9 @@ internal fun FormularioAlta(vm: AltaViewModel, lado: androidx.compose.ui.unit.Dp
                     Dato("Tipo de producto", etiquetaFamilia(p.familia))
                     Dato("Costo de fábrica sin IVA", pesos(p.precioNeto))
                     Dato("Precio de venta sin IVA (ganancia ${venta.ganancia})", pesos(venta.precio), destacado = true)
-                    venta.categoria?.let { Dato("Categoría de ganancia", it) }
+                    if (venta.fijo)
+                        Dato("Ganancia", "Fija por el precio de venta${venta.categoria?.let { " (la categoría $it usa ${venta.gananciaCategoria})" } ?: ""}")
+                    else venta.categoria?.let { Dato("Categoría de ganancia", it) }
                 }
                 if (vm.avisos.isNotEmpty()) {
                     Spacer(Modifier.height(12.dp))
@@ -569,7 +594,7 @@ internal fun FormularioAlta(vm: AltaViewModel, lado: androidx.compose.ui.unit.Dp
                 DialogoConfirmacion(
                     "Agregar al catálogo",
                     "¿Agregar «${p.descripcion}» al catálogo con costo de fábrica sin IVA ${pesos(p.precioNeto)}? " +
-                        "Se venderá a ${pesos(venta.precio)} sin IVA (ganancia de ${venta.ganancia}).",
+                        "Se venderá a ${pesos(venta.precio)} sin IVA (ganancia de ${venta.ganancia}${if (venta.fijo) ", con precio de venta fijo" else ""}).",
                     "Agregar al catálogo",
                 ) { ok ->
                     confirmar = false

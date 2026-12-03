@@ -164,7 +164,13 @@ class DespachosTest {
         q = accion(Acciones.emitir(q.id, q.actualizada))
         q = accion(Acciones.aprobar(
             q.id, q.actualizada,
-            despacho = buildJsonObject { put("direccion", "Los Robles 1, Temuco") },
+            // Con quien recibe: la nota de Panguipulli no se genera sin él (datos ficticios, como en las E2E de la web).
+            despacho = buildJsonObject {
+                put("direccion", "Los Robles 1, Temuco")
+                put("recibeNombre", "Ana Soto")
+                put("recibeRut", "11.111.111-1")
+                put("recibeTelefono", "+56 9 1234 5678")
+            },
             facturacion = buildJsonObject {
                 put("documento", "factura")
                 put("receptor", Acciones.receptorJson(ReceptorFacturacion(razon, "76.543.210-3", "Construcción", "Los Robles 1", "Temuco", null)))
