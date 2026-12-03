@@ -23,6 +23,7 @@ import cl.puertasneltume.cotizador.nucleo.reglas.limpiarTermino
 import cl.puertasneltume.cotizador.nucleo.reglas.partesCsv
 import cl.puertasneltume.cotizador.nucleo.reglas.MAX_EXPORTACION
 import cl.puertasneltume.cotizador.nucleo.reglas.categoriaMargen
+import cl.puertasneltume.cotizador.nucleo.reglas.margenEstandar
 import cl.puertasneltume.cotizador.nucleo.reglas.margenProducto
 import cl.puertasneltume.cotizador.nucleo.reglas.textoMargen
 import cl.puertasneltume.cotizador.nucleo.reglas.errorDescuentoItem
@@ -175,6 +176,11 @@ class VectoresTest {
             val r = a[1].jsonObject
             val margenes = (r["margenes"] as? JsonObject)?.mapValues { it.value.doble()!! }
             num(margenProducto(a[0].como(), r["ajuste"]!!.doble()!!, margenes))
+        },
+        "margenEstandar" to { a ->
+            val r = a[1].jsonObject
+            val margenes = (r["margenes"] as? JsonObject)?.mapValues { it.value.doble()!! }
+            num(margenEstandar(a[0].como(), r["ajuste"]!!.doble()!!, margenes))
         },
         "textoMargen" to { a -> txt(textoMargen(a[0].doble()!!, a[1].doble()!!, OrigenMargen.valueOf(a[2].texto()!!.uppercase()))) },
         "errorDescuentoItem" to { a -> txt(errorDescuentoItem(a[0].texto()!!, a[1].texto()!!, a[2].largo()!!)) },

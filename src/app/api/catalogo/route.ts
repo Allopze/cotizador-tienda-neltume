@@ -19,7 +19,7 @@ import { leerConfiguracionNegocio } from '@/servidor/configuracion-negocio';
 import type { Producto } from '@/catalogo/tipos';
 import { ORIGENES_CATALOGO, type OrigenCatalogo } from '@/catalogo/origenes';
 import type { LLM } from '@/asistente/llm';
-import { margenProducto, precioConMargen } from '@/negocio/precios';
+import { precioCatalogo } from '@/negocio/precios';
 import { describirBusqueda, filtrarCatalogo, interpretarBusqueda } from '@/catalogo/busqueda';
 import { modeloDelCatalogo } from '@/catalogo/resolver';
 import { nombreProducto } from '@/app/formato';
@@ -51,7 +51,11 @@ const peticionSchema = z.discriminatedUnion('tipo', [
       tipo: z.literal('manual'),
       id: z.uuid().optional(),
       producto: atributosProductoSchema
-        .extend({ precioNeto: z.number().positive().max(100_000_000).nullable() })
+        .extend({
+          precioNeto: z.number().positive().max(100_000_000).nullable(),
+          // Precio de venta sin IVA fijo; sin él, el producto usa la ganancia de su categoría.
+          precioVenta: z.number().int().positive().max(100_000_000).nullable().optional(),
+        })
         .strict(),
     })
     .strict(),
@@ -75,6 +79,7 @@ const peticionSchema = z.discriminatedUnion('tipo', [
           altoMax: z.number().finite().positive().max(100).nullable().optional(),
           largo: z.number().finite().min(LARGO.min).max(LARGO.max).optional(),
           precioNeto: z.number().positive().max(100_000_000).optional(),
+          precioVenta: z.number().int().positive().max(100_000_000).nullable().optional(),
           descripcion: z.string().trim().min(1).max(300).optional(),
           tipo: z.string().trim().max(120).nullable().optional(),
         })
@@ -227,7 +232,7 @@ export async function GET(req: Request) {
           altoMax: p.altoMax ?? null,
           descripcion: p.descripcion,
           // La misma fórmula que la cotización (auditoría BUG-034 y 2026-11, H16).
-          unitario: precioConMargen(p.precioNeto, margenProducto(p, reglas)),
+          unitario: precioCatalogo(p, reglas).precio,
           manual: manuales.has(p.codigo),
         })),
       },

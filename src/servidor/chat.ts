@@ -97,8 +97,10 @@ import {
 import { estaVencida, fechaChilena } from '../negocio/vigencia';
 import type { Accion, AsignacionFabrica, CambiosCotizacion, CategoriaAviso, DiagnosticoTurno, Resultado } from './acciones';
 import type { Almacen, Unidad } from './almacen';
+import type { AltaProductosChat } from './producto-chat';
 import { cambioDescuento, claveDescuento, descuentoDe, marca, textoCambios } from './edicion';
 import { ErrorConflicto, ErrorNoEncontrado, ErrorUsuario, VERSION_OBSOLETA } from './errores';
+import { proponerProductoPorChat } from './producto-chat';
 import { resolverReferencia } from './referencias';
 
 /** Lo que el chat usa del servicio: su catálogo, la IA, el almacén y las reglas de edición de la cotización. */
@@ -109,6 +111,8 @@ export interface ContextoChat {
   autor: string | null;
   /** Recibe cada mensaje del chat ya guardado; no cambia lo que se responde. */
   diagnostico?: (d: DiagnosticoTurno) => void;
+  /** Alta de productos del catálogo (`crear_producto`); sin ella el chat responde que no puede. */
+  altaProductos?: AltaProductosChat;
   nueva(): Cotizacion;
   obtener(u: Unidad, id: string): Cotizacion;
   exigirEditable(q: Cotizacion): void;
@@ -157,6 +161,11 @@ const SOLICITUD_APROBACION =
  */
 const CAMBIO_NUMERO =
   /\b(?:n[uú]mero|correlativo|numeraci[oó]n|renumer\w*)\b|\b(?:nota|orden|ot)\b[^.\n]*\b(?:a|al|sea|ser|por|es)\s+(?:la\s+|el\s+)?(?:n[°º.]?\s*)?\d|\b(?:tiene que|debe|deber[ií]a)\s+ser\s+(?:la|el)\s+(?:n[°º.]?\s*)?\d/iu;
+/**
+ * El mensaje pide agregar un producto al catálogo («agrega al catálogo…», «da de alta la puerta…»): sus cifras son
+ * costos y precios, no el número de otra cotización.
+ */
+const ALTA_CATALOGO = /\bcat[aá]logo\b|\bd(?:a|ar|ale|ele)\s+de\s+alta\b/iu;
 const NO_EDITABLE_APROBADA =
   'La cotización está aprobada y no se puede editar. Por chat puedes repartir sus ítems entre las fábricas (antes de generar las notas de pedido) o cambiar su número o el de sus notas.';
 const PREGUNTA_FABRICA =
@@ -1149,7 +1158,9 @@ export async function procesarChat(ctx: ContextoChat, accion: Extract<Accion, { 
     // Las cifras de un cambio de número son números de documento: con una conversación abierta, el cambio es sobre
     // ella (o sobre el documento que nombre la IA en `actual`), no sobre la cotización que tenga ese número.
     const referencia =
-      SOLICITUD_APROBACION.test(accion.mensaje) || (conversacion && CAMBIO_NUMERO.test(accion.mensaje))
+      SOLICITUD_APROBACION.test(accion.mensaje) ||
+      ALTA_CATALOGO.test(accion.mensaje) ||
+      (conversacion && CAMBIO_NUMERO.test(accion.mensaje))
         ? { tipo: 'ninguna' as const }
         : resolverReferencia(accion.mensaje, ctx.almacen.candidatas(), conversacion?.id);
     if (referencia.tipo === 'inexistente')
@@ -1236,6 +1247,19 @@ export async function procesarChat(ctx: ContextoChat, accion: Extract<Accion, { 
     for (const texto of avisos) categorias.set(texto, categoria);
     return avisos;
   };
+  // Un producto nuevo del catálogo se propone antes de abrir la transacción de la cotización: su propuesta vive en
+  // otra tabla y no depende de ella. Cada cifra tiene que estar escrita por la persona en la conversación.
+  const pedidoProducto = salidaSchema.safeParse(salida);
+  const altaProducto =
+    pedidoProducto.success && pedidoProducto.data.name === 'crear_producto'
+      ? proponerProductoPorChat(
+          ctx.altaProductos,
+          pedidoProducto.data.input,
+          ctx.llm.verificarCifras
+            ? [accion.mensaje, ...historialIA.filter((m) => m.rol === 'usuario').map((m) => m.texto)]
+            : null,
+        )
+      : null;
   const resultado = await ctx.almacen.transaccion((u): Resultado => {
     let q: Cotizacion;
     if (nuevo) {
@@ -1261,6 +1285,12 @@ export async function procesarChat(ctx: ContextoChat, accion: Extract<Accion, { 
     if (!parsed.success) return responder(NO_ENTENDI);
     const res = parsed.data;
     if (!directa) herramienta = res.name;
+    // No cambia la cotización: vale también en una emitida o aprobada.
+    if (res.name === 'crear_producto' && altaProducto)
+      return responder(
+        altaProducto.texto,
+        altaProducto.confirmarProducto ? { confirmarProducto: altaProducto.confirmarProducto } : {},
+      );
     if (res.name === 'aprobar_cotizacion') {
       const numero = res.input.numero;
       // El número de la cotización tiene que estar escrito: la IA no lo propone de la nada (auditoría BUG-051).

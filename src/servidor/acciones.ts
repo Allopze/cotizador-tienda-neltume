@@ -5,6 +5,7 @@ import type { Cotizacion, Despacho, Fabrica, Mensaje } from '../negocio/estado';
 import type { ReceptorFacturacion, TipoDocumentoTributario } from '../negocio/facturacion';
 import type { TarifaStarkenAplicada } from '../negocio/starken';
 import type { NivelRazonamiento } from '../asistente/configuracion';
+import type { ConfirmarProducto } from './producto-chat';
 import type { OpcionCotizacion } from './referencias';
 
 export type Accion =
@@ -204,6 +205,11 @@ export interface Resultado {
     actual: number;
     numero: number;
   };
+  /**
+   * Producto nuevo pedido por chat: la interfaz lo confirma con `{ tipo: 'confirmar', id }` en /api/catalogo, como el
+   * alta del catálogo.
+   */
+  confirmarProducto?: ConfirmarProducto;
   /** Avisos no bloqueantes: precios que cambiaron al emitir, RUT inválido, cantidades descartadas. */
   avisos?: string[];
   cambios?: CambiosCotizacion;

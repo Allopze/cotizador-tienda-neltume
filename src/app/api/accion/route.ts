@@ -10,7 +10,8 @@ import { accionSchema } from '@/servidor/esquema-accion';
 import { leerJson } from '@/servidor/cuerpo';
 import type { LLM } from '@/asistente/llm';
 import { asistenteConfigurado, crearLLM, llmFijoDePrueba } from '@/servidor/ajustes-ia';
-import { ErrorMigracionRequerida } from '@/servidor/base-datos';
+import { abrirBaseDatos, ErrorMigracionRequerida } from '@/servidor/base-datos';
+import { altaPorChat } from '@/servidor/alta-catalogo';
 import { ErrorPdf, ErrorUsuario, registrarError } from '@/servidor/errores';
 import { ErrorPrecio } from '@/negocio/precios';
 import {
@@ -242,7 +243,15 @@ export async function POST(req: Request) {
       console.info('[asistente]', JSON.stringify({ herramienta: d.herramienta, modelo: d.modelo, respaldo: d.respaldo, razonamiento, avisos, ms: Date.now() - inicio }));
     };
     return Response.json(
-      { ...await new Servicio(catalogo, llm, new Almacen(), { nombre, email, admin }, registrarTurno).ejecutar(parsed.data),
+      { ...await new Servicio(
+          catalogo,
+          llm,
+          new Almacen(),
+          { nombre, email, admin },
+          registrarTurno,
+          // El chat puede proponer productos para el catálogo; quedan pendientes a nombre de quien escribe.
+          parsed.data.tipo === 'chat' ? altaPorChat(abrirBaseDatos(), catalogo, sesion.usuario.id) : undefined,
+        ).ejecutar(parsed.data),
         ...(parsed.data.tipo === 'chat' ? { diagnostico: { modelo: llm.modeloEfectivo ?? null, respaldo: llm.usoRespaldo ?? false, ms: Date.now() - inicio } } : {}) },
       {
         headers: sinCache,

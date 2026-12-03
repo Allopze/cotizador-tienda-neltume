@@ -16,7 +16,7 @@ import cl.puertasneltume.cotizador.nucleo.reglas.familiaEspecial
 import cl.puertasneltume.cotizador.nucleo.reglas.jsTexto
 import cl.puertasneltume.cotizador.nucleo.reglas.lineaDe
 import cl.puertasneltume.cotizador.nucleo.reglas.origenMargen
-import cl.puertasneltume.cotizador.nucleo.reglas.margenProducto
+import cl.puertasneltume.cotizador.nucleo.reglas.margenEstandar
 import cl.puertasneltume.cotizador.nucleo.reglas.textoMargen
 import cl.puertasneltume.cotizador.nucleo.reglas.SIN_CATALOGO
 import cl.puertasneltume.cotizador.nucleo.reglas.pesos
@@ -105,7 +105,7 @@ fun resumenDescuento(l: Linea): String {
 /** «Ganancia estándar: 85 % · Ganancia aplicada: 42 % · cambiada a mano en esta línea», como `MargenLinea` de la web. */
 fun textoGananciaAplicada(q: Cotizacion, l: Linea): String? {
     val reglas = q.reglas
-    val estandar = margenProducto(l.producto, reglas?.ajuste ?: 0.25, reglas?.margenes)
+    val estandar = margenEstandar(l.producto, reglas?.ajuste ?: 0.25, reglas?.margenes)
     return textoMargen(estandar, l.margen ?: estandar, origenMargen(l, q.margenCotizacion))
 }
 

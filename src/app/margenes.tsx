@@ -7,7 +7,7 @@ import {
   margenAPorcentaje,
   porcentajeAMargen,
 } from '@/negocio/cifras';
-import { margenProducto, origenMargen, porcentaje, REGLAS, type Linea } from '@/negocio/precios';
+import { margenEstandar, origenMargen, porcentaje, REGLAS, type Linea } from '@/negocio/precios';
 import { textoMargen } from '@/negocio/ganancia';
 import { CampoEditable } from './campo-editable';
 import { MARGEN_MAX, MARGEN_MIN } from '@/negocio/limites';
@@ -19,7 +19,7 @@ type Editar = (cambios: CambiosEdicion, campo: string) => Promise<boolean>;
 export function textoMargenLinea(actual: Cotizacion, linea: Linea) {
   const origen = origenMargen(linea, actual.margenCotizacion);
   if (origen === 'categoria') return null;
-  const estandar = margenProducto(linea.producto, actual.reglas ?? REGLAS);
+  const estandar = margenEstandar(linea.producto, actual.reglas ?? REGLAS);
   return textoMargen(estandar, linea.margen ?? estandar, origen);
 }
 
@@ -45,7 +45,7 @@ export function MargenLinea({
   const entrada = useRef<HTMLInputElement>(null);
   const enCurso = useRef(false);
   const [error, setError] = useState('');
-  const estandar = margenProducto(linea.producto, actual.reglas ?? REGLAS);
+  const estandar = margenEstandar(linea.producto, actual.reglas ?? REGLAS);
   const aplicado = linea.margen ?? estandar;
   const guardado = margenAPorcentaje(aplicado);
   // Lo guardado llega al campo solo si no se está escribiendo en él: al volver a la pestaña o cuando otra vendedora

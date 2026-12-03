@@ -32,6 +32,19 @@ export interface Resultado {
     actual: number;
     numero: number;
   };
+  /** Producto nuevo pedido por chat, a confirmar con `{ tipo: 'confirmar', id }` en /api/catalogo. */
+  confirmarProducto?: {
+    id: string;
+    producto: Producto;
+    /** Precio de venta sin IVA con que se cotizará. */
+    precioVenta: number;
+    /** Ganancia que deja ese precio (fracción: 1 = 100 %). */
+    margen: number;
+    /** El precio de venta queda fijo en el producto. */
+    fijo: boolean;
+    categoria: string | null;
+    margenCategoria: number;
+  };
   avisos?: string[];
   cambios?: CambiosCotizacion;
   eliminada?: true;

@@ -56,6 +56,7 @@ describe('Proveedor CommandCode', () => {
       'aprobar_cotizacion',
       'asignar_fabricas',
       'cambiar_numero',
+      'crear_producto',
       'responder',
     ]);
     expect(JSON.parse(body.messages[0].content)).toEqual(contexto);

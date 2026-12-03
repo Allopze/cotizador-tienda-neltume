@@ -78,6 +78,7 @@ import type {
 import { Almacen, type Unidad } from './almacen';
 import { sanearReferencias } from './archivos-referencia';
 import { procesarChat, type ContextoChat } from './chat';
+import type { AltaProductosChat } from './producto-chat';
 import {
   aplicarCambiosItems,
   aplicarDespacho,
@@ -176,6 +177,8 @@ export class Servicio {
     usuario: UsuarioServicio | null = null,
     /** Recibe cada mensaje del chat ya guardado; no cambia lo que se responde. */
     private diagnostico?: (d: DiagnosticoTurno) => void,
+    /** Alta de productos del catálogo pedida por chat, con la cuenta de quien escribe. */
+    private altaProductos?: AltaProductosChat,
   ) {
     this.autor = usuario ? usuario.nombre || usuario.email : null;
     // Sin usuario (pruebas, scripts) no hay una sesión que restringir.
@@ -2325,6 +2328,7 @@ export class Servicio {
       almacen: this.almacen,
       autor: this.autor,
       diagnostico: this.diagnostico,
+      altaProductos: this.altaProductos,
       nueva: () => this.nueva(),
       obtener: (u, id) => this.obtener(u, id),
       exigirEditable: (q) => this.exigirEditable(q),

@@ -242,9 +242,11 @@ export function cotizar(
     if (!Number.isFinite(producto.precioNeto) || producto.precioNeto <= 0)
       throw new ErrorPrecio('precio_invalido');
     const precioUnitarioPersonalizado = item.precioUnitario ?? null;
-    // Prioridad: margen de la línea > margen especial de la cotización > margen de la categoría.
+    // Prioridad: margen de la línea > margen especial de la cotización > precio de venta del producto > margen de
+    // la categoría.
     const margenManual = item.margen ?? margenCotizacion;
-    const margenCalculado = margenManual ?? margenProducto(producto, reglas);
+    const base = precioCatalogo(producto, reglas, margenManual);
+    const margenCalculado = base.margen;
     if (
       precioUnitarioPersonalizado !== null &&
       (!Number.isSafeInteger(precioUnitarioPersonalizado) ||
@@ -254,7 +256,7 @@ export function cotizar(
       throw new ErrorPrecio('precio_invalido');
     if (!Number.isFinite(margenCalculado) || margenCalculado < MARGEN_MIN || margenCalculado > MARGEN_MAX || (margenManual !== null && !margenValido(margenManual)))
       throw new ErrorPrecio('margen_invalido');
-    const precioUnitario = precioUnitarioPersonalizado ?? precioConMargen(producto.precioNeto, margenCalculado);
+    const precioUnitario = precioUnitarioPersonalizado ?? base.precio;
     const margen = precioUnitarioPersonalizado === null ? margenCalculado : precioUnitario / producto.precioNeto - 1;
     // El margen calculado ya se validó arriba; un precio escrito debe caer en el rango que deja ese margen.
     if (precioUnitarioPersonalizado !== null && !precioEnRango(precioUnitarioPersonalizado, producto.precioNeto))
@@ -364,6 +366,42 @@ export function margenProducto(
   if (!margenes) return reglas.ajuste;
   return margenes[categoriaMargen(producto)] ?? margenes.otros ?? reglas.ajuste;
 }
+
+/**
+ * Precio de venta sin IVA fijado en el producto, si lo tiene y vale: pesos enteros dentro del rango de márgenes
+ * permitido sobre su costo. Si no, null y el producto se vende con el margen de su categoría.
+ */
+export const precioVentaFijo = (producto: Pick<Producto, 'precioNeto' | 'precioVenta'>): number | null =>
+  producto.precioVenta != null &&
+  Number.isSafeInteger(producto.precioVenta) &&
+  producto.precioVenta > 0 &&
+  precioEnRango(producto.precioVenta, producto.precioNeto)
+    ? producto.precioVenta
+    : null;
+
+/**
+ * Precio de catálogo de una unidad y el margen que deja. Con un margen manual (de la línea o de la cotización), ese
+ * margen sobre el costo. Sin él, el precio de venta fijado en el producto o, si no tiene, el margen de su categoría.
+ * Lo usan el cálculo de la cotización, la validación de los ítems y la consulta del catálogo.
+ */
+export function precioCatalogo(
+  producto: Producto,
+  reglas: Pick<ReglasComerciales, 'ajuste'> & Partial<Pick<ReglasComerciales, 'margenes'>>,
+  margenManual: number | null = null,
+): { precio: number; margen: number } {
+  if (margenManual === null) {
+    const fijo = precioVentaFijo(producto);
+    if (fijo !== null) return { precio: fijo, margen: fijo / producto.precioNeto - 1 };
+  }
+  const margen = margenManual ?? margenProducto(producto, reglas);
+  return { precio: precioConMargen(producto.precioNeto, margen), margen };
+}
+
+/** Margen estándar de un producto: el que deja su precio de venta fijo o, si no tiene, el de su categoría. */
+export const margenEstandar = (
+  producto: Producto,
+  reglas: Pick<ReglasComerciales, 'ajuste'> & Partial<Pick<ReglasComerciales, 'margenes'>>,
+) => precioCatalogo(producto, reglas).margen;
 
 /** De dónde sale el margen aplicado a una línea, para explicarlo en la interfaz. */
 export type OrigenMargen = 'linea' | 'precio' | 'cotizacion' | 'categoria';

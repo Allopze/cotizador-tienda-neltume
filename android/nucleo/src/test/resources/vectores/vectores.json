@@ -8590,6 +8590,146 @@
    "salida": 0.3
   }
  ],
+ "margenEstandar": [
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "HUILO HUILO",
+     "familia": "PUERTA",
+     "tipo": null,
+     "madera": "PINO OREGON",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 120000,
+     "descripcion": "HUILO HUILO PINO OREGON 0,8 A 0,85 MT X 2,1 MT",
+     "filaOrigen": 10
+    },
+    {
+     "ajuste": 0.25,
+     "margenes": {
+      "puertas_solidas_mara_lenga": 0.55,
+      "puertas_solidas_oregon": 0.85,
+      "puertas_solidas_rauli": 0.55,
+      "puertas_prepintadas": 1.4,
+      "puertas_enchapadas_mara": 0.75,
+      "marcos_finger_sin_enchape": 1,
+      "marcos_finger_enchapados": 0.75,
+      "marcos_solidos_oregon": 0.85,
+      "marcos_solidos_lenga": 0.55,
+      "accesorios_madera_solida": 0.25,
+      "otros": 0.25
+     }
+    }
+   ],
+   "salida": 0.85
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "HUILO HUILO",
+     "familia": "PUERTA",
+     "tipo": null,
+     "madera": "PINO OREGON",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 18200,
+     "descripcion": "HUILO HUILO PINO OREGON 0,8 A 0,85 MT X 2,1 MT",
+     "filaOrigen": 10,
+     "precioVenta": 36400
+    },
+    {
+     "ajuste": 0.25,
+     "margenes": {
+      "puertas_solidas_mara_lenga": 0.55,
+      "puertas_solidas_oregon": 0.85,
+      "puertas_solidas_rauli": 0.55,
+      "puertas_prepintadas": 1.4,
+      "puertas_enchapadas_mara": 0.75,
+      "marcos_finger_sin_enchape": 1,
+      "marcos_finger_enchapados": 0.75,
+      "marcos_solidos_oregon": 0.85,
+      "marcos_solidos_lenga": 0.55,
+      "accesorios_madera_solida": 0.25,
+      "otros": 0.25
+     }
+    }
+   ],
+   "salida": 1
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "HUILO HUILO",
+     "familia": "PUERTA",
+     "tipo": null,
+     "madera": "PINO OREGON",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 12345,
+     "descripcion": "HUILO HUILO PINO OREGON 0,8 A 0,85 MT X 2,1 MT",
+     "filaOrigen": 10,
+     "precioVenta": 20000
+    },
+    {
+     "ajuste": 0.25
+    }
+   ],
+   "salida": 0.6200891049007695
+  },
+  {
+   "entrada": [
+    {
+     "codigo": "HUIL-O-3",
+     "modelo": "HUILO HUILO",
+     "familia": "PUERTA",
+     "tipo": null,
+     "madera": "PINO OREGON",
+     "medida": "0,8 A 0,85",
+     "anchoMin": 0.8,
+     "anchoMax": 0.85,
+     "altoMin": null,
+     "altoMax": null,
+     "largo": 2.1,
+     "precioNeto": 18200,
+     "descripcion": "HUILO HUILO PINO OREGON 0,8 A 0,85 MT X 2,1 MT",
+     "filaOrigen": 10,
+     "precioVenta": 200000
+    },
+    {
+     "ajuste": 0.25,
+     "margenes": {
+      "puertas_solidas_mara_lenga": 0.55,
+      "puertas_solidas_oregon": 0.85,
+      "puertas_solidas_rauli": 0.55,
+      "puertas_prepintadas": 1.4,
+      "puertas_enchapadas_mara": 0.75,
+      "marcos_finger_sin_enchape": 1,
+      "marcos_finger_enchapados": 0.75,
+      "marcos_solidos_oregon": 0.85,
+      "marcos_solidos_lenga": 0.55,
+      "accesorios_madera_solida": 0.25,
+      "otros": 0.25
+     }
+    }
+   ],
+   "salida": 0.85
+  }
+ ],
  "textoMargen": [
   {
    "entrada": [

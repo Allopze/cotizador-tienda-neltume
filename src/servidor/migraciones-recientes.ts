@@ -105,4 +105,16 @@ export function migrarDesde30(db: Database.Database, version: number) {
       }
       db.exec('PRAGMA user_version = 33;');
     }).immediate();
+  if (version < 34)
+    db.transaction(() => {
+      // v34: precio de venta sin IVA fijo de un producto («cuesta $18.200 y se vende a $36.400»). Va en las dos tablas
+      // de productos (la consulta del catálogo las une) y en las líneas guardadas, para que el margen estándar de una
+      // línea siga siendo el de su producto. Solo agrega columnas vacías: todo lo existente se vende como antes.
+      for (const tabla of TABLAS_PRECIO_VENTA)
+        if (!columnasDe(db, tabla).includes('precio_venta')) db.exec(`ALTER TABLE ${tabla} ADD COLUMN precio_venta REAL;`);
+      db.exec('PRAGMA user_version = 34;');
+    }).immediate();
 }
+
+/** Tablas con la columna `precio_venta` (v34): los productos del catálogo y las líneas guardadas de cada documento. */
+export const TABLAS_PRECIO_VENTA = ['productos_catalogo', 'productos_adicionales', 'cotizacion_lineas', 'nota_lineas'] as const;

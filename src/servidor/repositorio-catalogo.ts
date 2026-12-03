@@ -1,4 +1,5 @@
-import { errorMedida, rangoCampoMedida, rangoMedidas, textoRangoMedida } from '../negocio/limites';
+import { errorMedida, precioEnRango, RANGO_MARGEN, rangoCampoMedida, rangoMedidas, rangoPrecio, textoRangoMedida } from '../negocio/limites';
+import { pesos } from '../negocio/precios';
 import { createHash, randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { z } from 'zod';
@@ -74,6 +75,7 @@ const productoEnPapeleraSchema = z.looseObject({
   altoMax: z.number().nullable().optional(),
   largo: z.number(),
   precioNeto: z.number(),
+  precioVenta: z.number().int().positive().nullable().optional(),
   descripcion: z.string(),
   filaOrigen: z.number().int().optional(),
   creada: z.string().optional(),
@@ -98,6 +100,7 @@ function leerProductoEnPapelera(contenido: string) {
       ...(resto.altoMax != null ? { altoMax: resto.altoMax } : {}),
       largo: resto.largo,
       precioNeto: resto.precioNeto,
+      ...(resto.precioVenta != null ? { precioVenta: resto.precioVenta } : {}),
       descripcion: resto.descripcion,
       filaOrigen,
     };
@@ -118,6 +121,8 @@ export interface CambiosProductoManual {
   altoMax?: number | null;
   largo?: number;
   precioNeto?: number;
+  /** Precio de venta sin IVA fijo; null lo quita y el producto vuelve a la ganancia de su categoría. */
+  precioVenta?: number | null;
   descripcion?: string;
   tipo?: string | null;
 }
@@ -142,6 +147,8 @@ type FilaProducto = {
   alto_max: number | null;
   largo: number;
   precio_neto: number;
+  /** Solo en productos agregados a mano con precio de venta; ausente en consultas que no la piden. */
+  precio_venta?: number | null;
   descripcion: string;
   fila_origen: number;
 };
@@ -159,6 +166,7 @@ const convertirProducto = (p: FilaProducto): Producto => ({
   ...(p.alto_max !== null ? { altoMax: p.alto_max } : {}),
   largo: p.largo,
   precioNeto: p.precio_neto,
+  ...(p.precio_venta != null ? { precioVenta: p.precio_venta } : {}),
   descripcion: p.descripcion,
   filaOrigen: p.fila_origen,
 });
@@ -176,7 +184,7 @@ const MINIMO_PRODUCTOS_CONSERVADOS = 0.9;
 const POSICION_PLANILLA = `(CASE origen WHEN 'principal' THEN 0 WHEN 'enchapadas' THEN 1 ELSE 2 END) * 1000000000 + orden`;
 const POSICION_MANUAL = '3000000000 + rowid';
 const COLUMNAS_PRODUCTO = `codigo, modelo, familia, tipo, madera, medida, ancho_min, ancho_max, alto_min, alto_max,
-               largo, precio_neto, descripcion, fila_origen`;
+               largo, precio_neto, precio_venta, descripcion, fila_origen`;
 
 const lista = (items: string[], max = 5) =>
   items.slice(0, max).join(', ') + (items.length > max ? ` y ${items.length - max} más` : '');
@@ -555,12 +563,10 @@ export class RepositorioCatalogoSqlite implements FuenteCatalogo {
     const fila = this.db
       .prepare(
         `
-        SELECT codigo, modelo, familia, tipo, madera, medida, ancho_min, ancho_max, alto_min, alto_max,
-               largo, precio_neto, descripcion, fila_origen
+        SELECT ${COLUMNAS_PRODUCTO}
         FROM productos_catalogo WHERE codigo = ?
         UNION ALL
-        SELECT codigo, modelo, familia, tipo, madera, medida, ancho_min, ancho_max, alto_min, alto_max,
-               largo, precio_neto, descripcion, fila_origen
+        SELECT ${COLUMNAS_PRODUCTO}
         FROM productos_adicionales WHERE codigo = ?
         LIMIT 1
       `,
@@ -663,7 +669,7 @@ export class RepositorioCatalogoSqlite implements FuenteCatalogo {
       .prepare(
         `
         SELECT codigo, modelo, familia, tipo, madera, medida, ancho_min, ancho_max, alto_min, alto_max, largo, precio_neto,
-               descripcion, fila_origen, creada, creada_por, actualizada
+               precio_venta, descripcion, fila_origen, creada, creada_por, actualizada
         FROM productos_adicionales ${codigo === undefined ? '' : 'WHERE codigo = ?'} ORDER BY creada DESC, rowid DESC
       `,
       )
@@ -691,12 +697,12 @@ export class RepositorioCatalogoSqlite implements FuenteCatalogo {
         `
         SELECT 'planilla' AS fuente, NULL AS creada, NULL AS creada_por, NULL AS actualizada,
                codigo, modelo, familia, tipo, madera, medida, ancho_min, ancho_max, alto_min, alto_max, largo, precio_neto,
-               descripcion, fila_origen, ${POSICION_PLANILLA} AS orden_fuente
+               precio_venta, descripcion, fila_origen, ${POSICION_PLANILLA} AS orden_fuente
         FROM productos_catalogo
         UNION ALL
         SELECT 'manual' AS fuente, creada, creada_por, actualizada,
                codigo, modelo, familia, tipo, madera, medida, ancho_min, ancho_max, alto_min, alto_max, largo, precio_neto,
-               descripcion, fila_origen, rowid AS orden_fuente
+               precio_venta, descripcion, fila_origen, rowid AS orden_fuente
         FROM productos_adicionales
         ORDER BY fuente, orden_fuente
       `,
@@ -806,6 +812,12 @@ export class RepositorioCatalogoSqlite implements FuenteCatalogo {
           throw new ErrorUsuarioCatalogo(
             'El costo de fábrica sin IVA debe ser mayor que $0 y no superar $100.000.000.',
           );
+        // Un precio de venta fijo tiene que seguir dentro del rango de ganancia también si cambia el costo.
+        const precioVenta = cambios.precioVenta === undefined ? (actual.precioVenta ?? null) : cambios.precioVenta;
+        if (precioVenta !== null && (!Number.isSafeInteger(precioVenta) || !precioEnRango(precioVenta, precioNeto)))
+          throw new ErrorUsuarioCatalogo(
+            `El precio de venta sin IVA debe quedar entre ${pesos(Math.ceil(rangoPrecio(precioNeto).min))} y ${pesos(Math.floor(rangoPrecio(precioNeto).max))} con un costo de ${pesos(precioNeto)} (ganancia de ${RANGO_MARGEN}). Cámbialo o quítalo.`,
+          );
         const descripcion = cambios.descripcion?.replace(/\s+/g, ' ').trim() || actual.descripcion;
         const tipo =
           cambios.tipo === undefined ? actual.tipo : cambios.tipo?.trim().toLocaleUpperCase('es-CL') || null;
@@ -821,6 +833,7 @@ export class RepositorioCatalogoSqlite implements FuenteCatalogo {
           altoMax,
           largo,
           precioNeto,
+          precioVenta,
           descripcion,
           tipo,
         };
@@ -847,7 +860,7 @@ export class RepositorioCatalogoSqlite implements FuenteCatalogo {
             .prepare(
               `UPDATE productos_adicionales SET
                 modelo = ?, modelo_normalizado = ?, familia = ?, madera = ?, medida = ?, ancho_min = ?, ancho_max = ?, alto_min = ?, alto_max = ?,
-                largo = ?, precio_neto = ?, descripcion = ?, tipo = ?, actualizada = ? WHERE codigo = ?`,
+                largo = ?, precio_neto = ?, precio_venta = ?, descripcion = ?, tipo = ?, actualizada = ? WHERE codigo = ?`,
             )
             .run(
               modelo,
@@ -861,6 +874,7 @@ export class RepositorioCatalogoSqlite implements FuenteCatalogo {
               altoMax,
               largo,
               precioNeto,
+              precioVenta,
               descripcion.slice(0, 300),
               tipo,
               new Date().toISOString(),
@@ -871,7 +885,7 @@ export class RepositorioCatalogoSqlite implements FuenteCatalogo {
             .prepare(
               `UPDATE productos_catalogo SET
                 modelo = ?, modelo_normalizado = ?, familia = ?, madera = ?, medida = ?, ancho_min = ?, ancho_max = ?, alto_min = ?, alto_max = ?,
-                largo = ?, precio_neto = ?, descripcion = ?, tipo = ? WHERE codigo = ?`,
+                largo = ?, precio_neto = ?, precio_venta = ?, descripcion = ?, tipo = ? WHERE codigo = ?`,
             )
             .run(
               modelo,
@@ -885,6 +899,7 @@ export class RepositorioCatalogoSqlite implements FuenteCatalogo {
               altoMax,
               largo,
               precioNeto,
+              precioVenta,
               descripcion.slice(0, 300),
               tipo,
               codigo,
@@ -1268,10 +1283,10 @@ export class RepositorioCatalogoSqlite implements FuenteCatalogo {
             `
           INSERT INTO productos_adicionales (
             codigo, modelo, modelo_normalizado, familia, tipo, madera, medida, ancho_min, ancho_max, alto_min, alto_max,
-            largo, precio_neto, descripcion, fila_origen, creada, creada_por, actualizada
+            largo, precio_neto, precio_venta, descripcion, fila_origen, creada, creada_por, actualizada
           ) VALUES (
             @codigo, @modelo, @modelo_normalizado, @familia, @tipo, @madera, @medida, @ancho_min, @ancho_max, @alto_min, @alto_max,
-            @largo, @precio_neto, @descripcion, 0, @creada, @creada_por, @actualizada
+            @largo, @precio_neto, @precio_venta, @descripcion, 0, @creada, @creada_por, @actualizada
           )
         `,
           )
@@ -1289,6 +1304,7 @@ export class RepositorioCatalogoSqlite implements FuenteCatalogo {
             alto_max: producto.altoMax ?? null,
             largo: producto.largo,
             precio_neto: producto.precioNeto,
+            precio_venta: producto.precioVenta ?? null,
             descripcion: producto.descripcion,
             creada,
             creada_por: creadaPor,

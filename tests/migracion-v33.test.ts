@@ -90,8 +90,8 @@ describe('Migración v32 → v33: datos de quien recibe', () => {
     cruda.close();
 
     const migrada = abrirBaseDatos(ruta, { cachear: false });
-    expect(VERSION_ESQUEMA).toBe(33);
-    expect(migrada.pragma('user_version', { simple: true })).toBe(33);
+    expect(migrada.pragma('user_version', { simple: true })).toBe(VERSION_ESQUEMA);
+    expect(VERSION_ESQUEMA).toBeGreaterThanOrEqual(33);
     const columnas = (tabla: string) => (migrada.pragma(`table_info(${tabla})`) as { name: string }[]).map((c) => c.name);
     for (const col of COLUMNAS_RECEPTOR) {
       expect(columnas('cotizaciones')).toContain(`despacho_${col}`);

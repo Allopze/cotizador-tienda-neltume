@@ -8,7 +8,7 @@ import { textoBusqueda } from './busqueda';
 import { migrarDesde30 } from './migraciones-recientes';
 
 /** Versión del esquema que deja `crearEsquema`; las pruebas de migración la comparan con `user_version`. */
-export const VERSION_ESQUEMA = 33;
+export const VERSION_ESQUEMA = 34;
 const SQLITE_GLOBAL = '__neltumeSqliteConnections';
 const SQLITE_CLEANUP = '__neltumeSqliteCleanup';
 type GlobalWithConnections = typeof globalThis & {
