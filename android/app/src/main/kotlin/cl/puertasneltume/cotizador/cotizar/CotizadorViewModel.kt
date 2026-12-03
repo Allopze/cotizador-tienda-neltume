@@ -495,7 +495,7 @@ class CotizadorViewModel(private val c: Contenedor) : ViewModel() {
         d.confirmar?.let { aprobarDesdeChat(it, d.cotizacion, d.efimera) }
         d.confirmarNumero?.let { cambiarNumeroDesdeChat(it, d.cotizacion) }
         d.confirmarProducto?.let { crearProductoDesdeChat(it, d.cotizacion, d.efimera) }
-        d.confirmarAccion?.let { accionDesdeChat(it, d.cotizacion) }
+        d.confirmarAccion?.let { accionDesdeChat(it, d.cotizacion, d.efimera) }
     }
 
     fun elegirReferencia(opcion: OpcionCotizacion) {
@@ -627,21 +627,35 @@ class CotizadorViewModel(private val c: Contenedor) : ViewModel() {
      * Acción pedida por chat después de aprobar: se confirma aquí y se envía tal cual a `POST /api/accion`, que la
      * valida como si se hubiera hecho desde la pantalla. Como en la web.
      */
-    private suspend fun accionDesdeChat(c: ConfirmarAccion, conversacion: Cotizacion) {
+    private suspend fun accionDesdeChat(c: ConfirmarAccion, conversacion: Cotizacion, efimera: Boolean) {
+        val catalogo = c.destino == "catalogo"
         // Emitir usa el diálogo de emisión, que ya es su confirmación (total, medidas, número).
-        if (c.accion.texto("tipo") == "emitir") return emitirCon(conversacion, this.c.sesion.esAdmin)
+        if (!catalogo && c.accion.texto("tipo") == "emitir") return emitirCon(conversacion, this.c.sesion.esAdmin)
         val ok = confirmar(c.titulo, c.mensaje, c.aceptar, c.detalles.map { "${it.etiqueta}: ${it.valor}" }, c.peligro)
-        if (!ok) {
-            _estado.update { it.copy(nota = "Cancelado: no se guardó nada.") }
-            efectos.send(Efecto.Anuncio("Cancelado: no se guardó nada."))
+        suspend fun anotar(texto: String) {
+            if (efimera) _estado.update { it.copy(charla = it.charla + Mensaje("asistente", texto)) }
+            else _estado.update { it.copy(nota = texto) }
+            efectos.send(Efecto.Anuncio(texto))
+        }
+        if (!ok) return anotar("Cancelado: no se guardó nada.")
+        if (catalogo) {
+            _estado.update { it.copy(enCurso = Operacion.FLUJO) }
+            try {
+                api.catalogoAccion(c.accion)
+                anotar("Listo. ${c.mensaje.replace(Regex(": el cambio vale.*$"), ".")}")
+            } catch (e: FalloApi) {
+                fallo(e, conversacion)
+                return
+            } finally {
+                _estado.update { it.copy(enCurso = null) }
+            }
+            // Un borrador abierto se recalcula para que tome el catálogo nuevo (editar sin cambios, como tras un alta).
+            if (!efimera && conversacion.estado == EstadoCotizacion.BORRADOR && conversacion.solicitudes.isNotEmpty())
+                ejecutar(Operacion.EDITAR, Acciones.editar(conversacion.id, conversacion.actualizada) {}, conversacion)
             return
         }
         if (c.accion.texto("tipo") == "duplicar") return duplicarCon(conversacion.id, conversacion.numero)
-        if (ejecutar(Operacion.FLUJO, c.accion, conversacion)) {
-            val listo = "Listo. ${c.mensaje}"
-            _estado.update { it.copy(nota = listo) }
-            efectos.send(Efecto.Anuncio(listo))
-        }
+        if (ejecutar(Operacion.FLUJO, c.accion, conversacion)) anotar("Listo. ${c.mensaje}")
     }
 
     // --- Diálogos ---------------------------------------------------------------------------------------------

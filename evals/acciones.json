@@ -990,5 +990,140 @@
       ],
       "total": 1000000
     }
+  },
+  {
+    "id": "cat-costo",
+    "descripcion": "nuevo costo de un producto del catálogo",
+    "mensaje": "la Molco en lenga de 80 a 85 por 2 metros ahora nos cuesta 360 mil + iva",
+    "esperado": {
+      "herramienta": "gestionar_catalogo",
+      "accion": {
+        "tipo": "editar",
+        "codigo": "MOL-L-3-A",
+        "cambios": {
+          "precioNeto": 360000
+        }
+      }
+    }
+  },
+  {
+    "id": "cat-venta",
+    "descripcion": "precio de venta fijo de un producto",
+    "mensaje": "en el catálogo, la Molco lenga de 80x200 véndela a $650.000 más IVA",
+    "esperado": {
+      "herramienta": "gestionar_catalogo",
+      "accion": {
+        "tipo": "editar",
+        "codigo": "MOL-L-3-A",
+        "cambios": {
+          "precioVenta": 650000
+        }
+      }
+    }
+  },
+  {
+    "id": "cat-ganancia",
+    "descripcion": "ganancia de un producto del catálogo",
+    "mensaje": "en el catálogo, que la Molco lenga de 80 a 85 de 2,10 se venda con 70% de ganancia",
+    "esperado": {
+      "herramienta": "gestionar_catalogo",
+      "accion": {
+        "tipo": "editar",
+        "codigo": "MOL-L-3-B"
+      }
+    }
+  },
+  {
+    "id": "cat-quitar-venta",
+    "descripcion": "volver a la ganancia de la categoría",
+    "mensaje": "la Molco lenga de 80 por 2 del catálogo, que vuelva a la ganancia de su categoría",
+    "esperado": {
+      "herramienta": "gestionar_catalogo",
+      "accion": {
+        "tipo": "editar",
+        "codigo": "MOL-L-3-A",
+        "cambios": {
+          "precioVenta": null
+        }
+      }
+    }
+  },
+  {
+    "id": "cat-ambiguo",
+    "descripcion": "sin madera ni medida: pregunta cuál",
+    "mensaje": "en el catálogo la Molco ahora cuesta 400 mil",
+    "esperado": {
+      "sinPropuesta": true
+    }
+  },
+  {
+    "id": "cat-duplicar",
+    "descripcion": "duplicar un modelo más caro",
+    "mensaje": "crea un modelo nuevo Licanray igual a la Molco pero 15% más caro",
+    "esperado": {
+      "herramienta": "gestionar_catalogo",
+      "accion": {
+        "tipo": "duplicar_modelo",
+        "origen": "MOLCO",
+        "nombre": "Licanray",
+        "factor": 1.15
+      }
+    }
+  },
+  {
+    "id": "cat-duplicar-barato",
+    "descripcion": "duplicar en una madera, más barato",
+    "mensaje": "haz el modelo Caburgua copiando la Ranco, solo en lenga, 5% más barato",
+    "esperado": {
+      "herramienta": "gestionar_catalogo",
+      "accion": {
+        "tipo": "duplicar_modelo",
+        "origen": "RANCO",
+        "nombre": "Caburgua",
+        "factor": 0.95,
+        "maderas": [
+          "lenga"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cat-renombrar",
+    "descripcion": "renombrar un modelo",
+    "mensaje": "cambia el nombre del modelo Puñir a Puñir Clásica",
+    "esperado": {
+      "herramienta": "gestionar_catalogo",
+      "accion": {
+        "tipo": "renombrar_modelo",
+        "anterior": "PUÑIR",
+        "nombre": "Puñir Clásica"
+      }
+    }
+  },
+  {
+    "id": "cat-eliminar-planilla",
+    "descripcion": "un producto de la planilla no se borra por chat",
+    "mensaje": "borra del catálogo la Molco lenga de 80 por 2",
+    "esperado": {
+      "herramienta": "gestionar_catalogo",
+      "sinPropuesta": true
+    }
+  },
+  {
+    "id": "precio-esta-cotizacion",
+    "descripcion": "el precio en esta cotización no es el catálogo",
+    "mensaje": "en esta cotización deja la Molco a $600.000 + IVA",
+    "esperado": {
+      "herramienta": "modificar_cotizacion"
+    },
+    "cotizacion": {
+      "estado": "borrador",
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "LENGA"
+        }
+      ]
+    }
   }
 ]

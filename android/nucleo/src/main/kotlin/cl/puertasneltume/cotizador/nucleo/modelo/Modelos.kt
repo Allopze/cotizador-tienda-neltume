@@ -469,6 +469,8 @@ data class ConfirmarAccion(
     val detalles: List<DetalleConfirmacion> = emptyList(),
     val aceptar: String,
     val peligro: Boolean = false,
+    /** "catalogo": la acción va a `POST /api/catalogo` (un cambio del catálogo, no de la cotización). */
+    val destino: String? = null,
 )
 
 @Serializable

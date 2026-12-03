@@ -353,6 +353,55 @@ export const cotizacionSchema = z
     restaurar: z.boolean().optional(),
   })
   .strict();
+/** Cambios del catálogo pedidos por chat (los productos nuevos van en crear_producto). */
+export const ACCIONES_CATALOGO = [
+  'editar_producto',
+  'eliminar_producto',
+  'restaurar_producto',
+  'duplicar_modelo',
+  'renombrar_modelo',
+] as const;
+/**
+ * El catálogo, pedido por chat: «la Molco oregón de 80 a 85 ahora cuesta $105.000 + IVA», «véndela a $210.000»,
+ * «borra la Lican en lenga», «crea el modelo Pucón igual que la Molco, 10 % más caro», «renombra la Lican a Licán
+ * Ray». `producto` identifica el producto como lo dice la persona; el servidor lo busca en el catálogo.
+ */
+export const catalogoSchema = z
+  .object({
+    accion: z.enum(ACCIONES_CATALOGO),
+    producto: z
+      .object({
+        codigo: textoCorto(80),
+        modelo: textoCorto(100),
+        madera: textoCorto(80),
+        /** Un ancho que el producto cubre, en metros. */
+        ancho: z.number().nullable().optional(),
+        /** Alto o largo, en metros. */
+        alto: z.number().nullable().optional(),
+        medida: textoCorto(60),
+      })
+      .strict()
+      .nullable()
+      .optional(),
+    /** Costo de fábrica nuevo de una unidad, tal como está escrito. */
+    costo: precioSchema.nullable().optional(),
+    /** Precio de venta nuevo de una unidad, tal como está escrito. */
+    venta: precioSchema.nullable().optional(),
+    /** Quitar el precio de venta fijo: vuelve a la ganancia de su categoría. */
+    quitarVenta: z.boolean().optional(),
+    /**
+     * Porcentaje tal como está escrito: en editar_producto, la ganancia con que se vende; en duplicar_modelo, cuánto
+     * más caro (positivo) o más barato (negativo) es el modelo nuevo.
+     */
+    porcentaje: z.number().nullable().optional(),
+    /** duplicar_modelo y renombrar_modelo: el modelo que existe. */
+    modelo: textoCorto(100),
+    /** duplicar_modelo y renombrar_modelo: el nombre nuevo. */
+    nombre: textoCorto(100),
+    /** duplicar_modelo: solo estas maderas; omitido, todas. */
+    maderas: z.array(z.string().max(80)).max(30).nullable().optional(),
+  })
+  .strict();
 export const salidaSchema = z.discriminatedUnion('name', [
   z.object({ name: z.literal('actualizar_cotizacion'), input: actualizarSchema }).strict(),
   z.object({ name: z.literal('modificar_cotizacion'), input: modificarSchema }).strict(),
@@ -362,5 +411,6 @@ export const salidaSchema = z.discriminatedUnion('name', [
   z.object({ name: z.literal('crear_producto'), input: crearProductoSchema }).strict(),
   z.object({ name: z.literal('gestionar_operacion'), input: operacionSchema }).strict(),
   z.object({ name: z.literal('gestionar_cotizacion'), input: cotizacionSchema }).strict(),
+  z.object({ name: z.literal('gestionar_catalogo'), input: catalogoSchema }).strict(),
   z.object({ name: z.literal('responder'), input: responderSchema }).strict(),
 ]);

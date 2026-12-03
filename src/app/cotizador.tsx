@@ -1568,9 +1568,13 @@ export function Cotizador({
    * Acción pedida por chat (la cotización misma o lo que pasa después de aprobar): se confirma aquí y se envía tal cual
    * a /api/accion, que la valida como si se hubiera hecho desde la pantalla (también trae el PDF de una nota de pedido).
    */
-  async function accionDesdeChat(c: NonNullable<Resultado['confirmarAccion']>, conversacion: Cotizacion) {
+  async function accionDesdeChat(
+    c: NonNullable<Resultado['confirmarAccion']>,
+    conversacion: Cotizacion,
+    efimera: boolean,
+  ) {
     // Emitir usa el diálogo de la pantalla, que ya es su confirmación (total, medidas, número).
-    if (c.accion.tipo === 'emitir') return emitirCotizacion(conversacion);
+    if (c.destino !== 'catalogo' && c.accion.tipo === 'emitir') return emitirCotizacion(conversacion);
     const ok = await confirmar({
       titulo: c.titulo,
       mensaje: (
@@ -1590,21 +1594,41 @@ export function Cotizador({
       ),
       aceptar: c.aceptar,
     });
+    const anotar = (texto: string, id = conversacion.id) => {
+      if (efimera) setCharla((m) => [...m, { rol: 'asistente', texto }]);
+      else setNotaLocal({ id, texto });
+      setAnuncio(texto);
+    };
     if (!ok) {
-      setNotaLocal({ id: conversacion.id, texto: 'Cancelado: no se guardó nada.' });
-      setAnuncio('Cancelado: no se guardó nada.');
+      anotar('Cancelado: no se guardó nada.');
+      return;
+    }
+    if (c.destino === 'catalogo') {
+      setEnCurso('workflow');
+      limpiar('operacion');
+      try {
+        await pedirJSON('/api/catalogo', { json: c.accion });
+        anotar(`Listo. ${c.mensaje.replace(/: el cambio vale.*$/, '.')}`);
+        // Un borrador abierto se recalcula para que tome el catálogo nuevo (editar sin cambios, como tras un alta).
+        if (!efimera && conversacion.estado === 'borrador' && conversacion.solicitudes.length)
+          recibir(await peticion({ tipo: 'editar', id: conversacion.id, actualizada: conversacion.actualizada }), {
+            previa: conversacion,
+          });
+      } catch (e) {
+        fallo(e);
+      } finally {
+        setEnCurso(null);
+      }
       return;
     }
     // Duplicar con la función de la pantalla: un reintento devuelve la copia ya creada y abre el borrador nuevo.
-    if (c.accion.tipo === 'duplicar') return duplicar(c.accion.id, conversacion.numero);
+    if (c.accion.tipo === 'duplicar') return duplicar(c.accion.id!, conversacion.numero);
     setEnCurso('workflow');
     limpiar('operacion');
     try {
       const d = await peticion(c.accion);
       recibir(d, { previa: conversacion });
-      const listo = `Listo. ${c.mensaje}`;
-      setNotaLocal({ id: d.cotizacion.id, texto: listo });
-      setAnuncio(listo);
+      anotar(`Listo. ${c.mensaje}`, d.cotizacion.id);
     } catch (e) {
       fallo(e);
     } finally {
@@ -1617,7 +1641,7 @@ export function Cotizador({
     if (d.confirmar) await aprobarDesdeChat(d.confirmar, d.cotizacion, !!d.efimera);
     if (d.confirmarNumero) await cambiarNumeroDesdeChat(d.confirmarNumero, d.cotizacion);
     if (d.confirmarProducto) await crearProductoDesdeChat(d.confirmarProducto, d.cotizacion, !!d.efimera);
-    if (d.confirmarAccion) await accionDesdeChat(d.confirmarAccion, d.cotizacion);
+    if (d.confirmarAccion) await accionDesdeChat(d.confirmarAccion, d.cotizacion, !!d.efimera);
   }
 
   async function enviar(e: FormEvent) {

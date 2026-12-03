@@ -31,6 +31,24 @@ export class LLMFijo implements LLM {
         name: 'gestionar_operacion',
         input: { accion: 'registrar_pago', monto: Number(pago[1].replace(/\./g, '')), texto: pago[2] ?? null },
       };
+    // «en el catálogo la Lican lenga de 80 a 85 por 2,00 véndela a 40.000 + iva»: un cambio del catálogo.
+    const cambio = c.mensaje.match(
+      /\ben el cat[aá]logo la (\p{L}+) (\p{L}+) de (\d+) a (\d+) por (\d+(?:,\d+)?) v[eé]ndela a ([\d.]+)/iu,
+    );
+    if (cambio)
+      return {
+        name: 'gestionar_catalogo',
+        input: {
+          accion: 'editar_producto',
+          producto: {
+            modelo: cambio[1].toUpperCase(),
+            madera: cambio[2].toUpperCase(),
+            ancho: Number(cambio[3]) / 100,
+            alto: Number(cambio[5].replace(',', '.')),
+          },
+          venta: { valor: Number(cambio[6].replace(/\./g, '')), iva: 'neto' },
+        },
+      };
     // «agrega al catálogo la puerta Lican en lenga de 80 a 85 por 2,00, le cuesta 18.200 + iva y el precio de venta es
     // 36.400 + iva»: como la IA real, las cifras van tal como están escritas.
     const alta = c.mensaje.match(

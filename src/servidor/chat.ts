@@ -101,6 +101,7 @@ import type { Almacen, Unidad } from './almacen';
 import type { AltaProductosChat } from './producto-chat';
 import { cambioDescuento, claveDescuento, descuentoDe, marca, textoCambios } from './edicion';
 import { ErrorConflicto, ErrorNoEncontrado, ErrorUsuario, VERSION_OBSOLETA } from './errores';
+import { proponerCatalogoPorChat } from './catalogo-chat';
 import { proponerCotizacionPorChat } from './cotizacion-chat';
 import { proponerOperacionPorChat, type ResultadoOperacionChat } from './operacion-chat';
 import { proponerProductoPorChat } from './producto-chat';
@@ -1314,16 +1315,21 @@ export async function procesarChat(ctx: ContextoChat, accion: Extract<Accion, { 
       );
     // La cotización misma y lo que pasa después de aprobar: la acción se propone y la persona la confirma; se envía
     // tal cual a /api/accion.
-    if (res.name === 'gestionar_operacion' || res.name === 'gestionar_cotizacion') {
+    if (res.name === 'gestionar_operacion' || res.name === 'gestionar_cotizacion' || res.name === 'gestionar_catalogo') {
       const textos = ctx.llm.verificarCifras
         ? [accion.mensaje, ...historialIA.filter((m) => m.rol === 'usuario').map((m) => m.texto)]
         : null;
       const r: ResultadoOperacionChat =
         res.name === 'gestionar_operacion'
           ? proponerOperacionPorChat(q, res.input, textos)
-          : proponerCotizacionPorChat(q, res.input, textos, { admin: ctx.admin, describir: (s) => ctx.describir(s) });
+          : res.name === 'gestionar_catalogo'
+            ? proponerCatalogoPorChat(ctx.altaProductos, res.input, textos, ctx.admin)
+            : proponerCotizacionPorChat(q, res.input, textos, { admin: ctx.admin, describir: (s) => ctx.describir(s) });
       const resultado = responder(r.texto);
-      if (!r.propuesta || resultado.efimera) return resultado;
+      if (!r.propuesta) return resultado;
+      // Un cambio del catálogo no es de la cotización: vale también sin una abierta (ni id ni versión).
+      if (r.propuesta.destino === 'catalogo') return { ...resultado, confirmarAccion: r.propuesta };
+      if (resultado.efimera) return resultado;
       // La versión es la de la cotización ya guardada con este mensaje.
       const { sinVersion, ...propuesta } = r.propuesta;
       return {

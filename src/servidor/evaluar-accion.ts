@@ -14,6 +14,7 @@ import { clienteVacio, type Producto, type SolicitudItem } from '../catalogo/tip
 import { FABRICAS, operacionDe, type Cotizacion, type EstadoOperativo } from '../negocio/estado';
 import { MARGENES_INICIALES, REGLAS } from '../negocio/precios';
 import { fechaLocal } from '../negocio/vigencia';
+import { proponerCatalogoPorChat } from './catalogo-chat';
 import { proponerCotizacionPorChat } from './cotizacion-chat';
 import { ErrorUsuario } from './errores';
 import { proponerOperacionPorChat } from './operacion-chat';
@@ -132,8 +133,17 @@ export function contextoDeCaso(caso: CasoAccion, catalogo: CatalogoConsultable):
   );
 }
 
-/** Alta del catálogo sin base: arma la propuesta con los datos o dice qué falta, como el alta real. */
-const altaSimulada: AltaProductosChat = {
+/**
+ * Alta del catálogo sin base: arma la propuesta con los datos o dice qué falta, como el alta real. Los cambios del
+ * catálogo buscan en `productos` (el catálogo real), sin productos manuales ni papelera.
+ */
+const altaSimulada = (productos: Producto[]): AltaProductosChat => ({
+  catalogo: {
+    productos: () => productos,
+    manuales: () => new Set(),
+    eliminados: () => [],
+    modelos: () => [...new Set(productos.map((p) => p.modelo))],
+  },
   proponer(datos) {
     const faltan = [
       !datos.modelo && 'el nombre del modelo',
@@ -162,7 +172,7 @@ const altaSimulada: AltaProductosChat = {
     return { id: 'eval', propuesta: producto, avisos: [] };
   },
   reglas: () => ({ ...REGLAS, margenes: MARGENES_INICIALES }),
-};
+});
 
 export interface ResultadoAccion {
   herramienta: string | null;
@@ -173,24 +183,26 @@ export interface ResultadoAccion {
 }
 
 /** Lo que haría el servidor con la salida de la IA para este caso. */
-export function resultadoDeSalida(caso: CasoAccion, salida: unknown): ResultadoAccion {
+export function resultadoDeSalida(caso: CasoAccion, salida: unknown, productos: Producto[] = []): ResultadoAccion {
   const parsed = salidaSchema.safeParse(salida);
   if (!parsed.success) return { herramienta: null, accion: null, producto: null, texto: 'Salida inválida' };
   const res = parsed.data;
   const q = cotizacionDeCaso(caso);
   const textos = [caso.mensaje];
   if (res.name === 'crear_producto') {
-    const r = proponerProductoPorChat(altaSimulada, res.input, textos);
+    const r = proponerProductoPorChat(altaSimulada(productos), res.input, textos);
     return { herramienta: res.name, accion: null, producto: (r.confirmarProducto as unknown as Record<string, unknown>) ?? null, texto: r.texto };
   }
-  if (res.name === 'gestionar_operacion' || res.name === 'gestionar_cotizacion') {
+  if (res.name === 'gestionar_operacion' || res.name === 'gestionar_cotizacion' || res.name === 'gestionar_catalogo') {
     const r =
       res.name === 'gestionar_operacion'
         ? proponerOperacionPorChat(q, res.input, textos)
-        : proponerCotizacionPorChat(q, res.input, textos, {
-            admin: true,
-            describir: (s) => [s.modelo, s.madera].filter(Boolean).join(' '),
-          });
+        : res.name === 'gestionar_catalogo'
+          ? proponerCatalogoPorChat(altaSimulada(productos), res.input, textos, true)
+          : proponerCotizacionPorChat(q, res.input, textos, {
+              admin: true,
+              describir: (s) => [s.modelo, s.madera].filter(Boolean).join(' '),
+            });
     return { herramienta: res.name, accion: r.propuesta?.accion ?? null, producto: null, texto: r.texto };
   }
   return { herramienta: res.name, accion: null, producto: null, texto: res.name === 'responder' ? res.input.texto : '' };

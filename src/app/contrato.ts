@@ -50,7 +50,9 @@ export interface Resultado {
    * y `accion` se envía tal cual a /api/accion.
    */
   confirmarAccion?: {
-    accion: { tipo: string; id: string; actualizada?: string } & Record<string, unknown>;
+    accion: { tipo: string; id?: string; actualizada?: string } & Record<string, unknown>;
+    /** «catalogo»: la acción va a /api/catalogo (un cambio del catálogo, no de la cotización). */
+    destino?: 'catalogo';
     titulo: string;
     mensaje: string;
     detalles: { etiqueta: string; valor: string }[];

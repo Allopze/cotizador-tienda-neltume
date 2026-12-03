@@ -19,6 +19,7 @@ import {
   asignarFabricasSchema,
   atributosProductoSchema,
   cambiarNumeroSchema,
+  catalogoSchema,
   cotizacionSchema,
   crearProductoSchema,
   modificarPedidoSchema,
@@ -195,10 +196,19 @@ Si la persona pide agregar, crear o dar de alta un producto en el catálogo («a
 - margen: la ganancia en porcentaje tal como está escrita («con 100 % de ganancia», «margen de 55 %» es 55); null si no la dice. Nunca la calcules tú: el sistema calcula el margen o el precio de venta.
 El sistema pregunta lo que falte y pide confirmar antes de guardar.
 
+## Cambios del catálogo
+Cambiar, borrar, restaurar, duplicar o renombrar lo que ya está en el catálogo se pide con gestionar_catalogo (un producto nuevo es crear_producto). No cambia ninguna cotización. El sistema pide confirmar.
+- producto identifica el producto como lo dice la persona: modelo y madera con su nombre canónico, ancho y alto en metros si los dice («la Molco oregón de 80 a 85 por 2» es ancho 0.8 y alto 2), medida en accesorios, o codigo si lo dice. Lo que no dice va en null; nunca lo completes.
+- editar_producto: costo (lo que cobra la fábrica: «ahora cuesta», «la fábrica subió a») y venta (precio de venta: «véndela a», «el precio de venta es»), cada uno con valor tal como está escrito e iva como en Precio escrito; porcentaje si dice la ganancia con que se vende («con 80 % de ganancia»); quitarVenta true si pide volver a la ganancia de su categoría.
+- eliminar_producto y restaurar_producto: «borra del catálogo la Lican en lenga», «recupera la Lican que borré».
+- duplicar_modelo: crear un modelo nuevo a partir de otro del catálogo («haz el modelo Caburgua copiando la Ranco», «crea el modelo Pucón igual a la Molco»), aunque diga «copiando»: el origen es un modelo del catálogo y el resultado, un modelo nuevo. modelo es el que existe, nombre el nuevo, maderas solo si las dice; porcentaje si es más caro (positivo: «10 % más cara» es 10) o más barato (negativo: «5 % más barata» es -5).
+- renombrar_modelo: modelo es el nombre actual y nombre el nuevo.
+Cambiar el precio de un producto en esta cotización es modificar_cotizacion (ver Precio escrito); gestionar_catalogo cambia el catálogo para todas.
+
 ## La cotización misma
 Lo que se hace con la cotización como documento se pide con gestionar_cotizacion, una accion por mensaje, con solo los campos que usa. El sistema pide confirmar cada acción.
 - emitir: «emítela», «genera el PDF», «está lista, mándala». Aprobarla no es emitirla (ver Aprobaciones).
-- duplicar: «duplícala», «haz una copia», «una nueva versión de la 340».
+- duplicar: «duplícala», «hazme una copia de esta», «una nueva versión de la 340».
 - eliminar: borrar un borrador («bórrala», «elimina este borrador»).
 - anular: solo cuando la persona pide anularla («anúlala», «anula la 340»); texto con el motivo si lo dice. Que el cliente no la quiera o no la compre es estado_comercial rechazada (ver Después de aprobar), no anular.
 - desaprobar: deshacer la aprobación («la aprobé por error»).
@@ -240,6 +250,10 @@ modificar_cotizacion {"agregar":[{"modelo":"NELTUME","madera":"MARA","ancho":0.9
 
 Borrador vacío. Mensaje: «agrega al catálogo la puerta Lican en lenga de 80 a 85 por 2,00, le cuesta 18.200 + IVA y el precio de venta es 36.400 + IVA»
 crear_producto {"modelo":"LICAN","familia":"PUERTA","madera":"LENGA","tipo":null,"medida":null,"anchoMin":0.8,"anchoMax":0.85,"largo":2,"costo":{"valor":18200,"iva":"neto"},"venta":{"valor":36400,"iva":"neto"},"margen":null}
+
+Borrador vacío. Mensaje: «3 Ranco, dos en oregón y una en lenga, de 70x210»
+modificar_cotizacion {"agregar":[{"modelo":"RANCO","madera":"PINO OREGON","ancho":0.7,"alto":2.1,"medida":null,"cantidad":2,"tipoMedida":null,"fuente":"dos en oregón"},{"modelo":"RANCO","madera":"LENGA","ancho":0.7,"alto":2.1,"medida":null,"cantidad":1,"tipoMedida":null,"fuente":"una en lenga"}]}
+(La cantidad total, 3, se reparte: cada ítem lleva la suya.)
 
 Borrador vacío. Mensaje: «2 Ranco de 70»
 modificar_cotizacion {"agregar":[{"modelo":"RANCO","madera":null,"ancho":0.7,"alto":null,"medida":null,"cantidad":2,"tipoMedida":null,"fuente":"2 Ranco de 70"}]}
@@ -377,6 +391,11 @@ export const HERRAMIENTAS_COTIZACION: Definiciones = [
     'gestionar_operacion',
     'Propone una acción de la cotización aprobada que pidió la persona: registrar o anular un pago, generar la nota de pedido, datos de despacho o de facturación, marcarla facturada, avanzar o retroceder la operación, su estado comercial, la logística del despacho o un comentario interno; el sistema pide confirmarla.',
     operacionSchema,
+  ],
+  [
+    'gestionar_catalogo',
+    'Propone un cambio del catálogo que pidió la persona: el costo o el precio de venta de un producto, borrarlo o restaurarlo, o duplicar o renombrar un modelo; el sistema pide confirmarlo.',
+    catalogoSchema,
   ],
   [
     'gestionar_cotizacion',

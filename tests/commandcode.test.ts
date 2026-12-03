@@ -58,6 +58,7 @@ describe('Proveedor CommandCode', () => {
       'cambiar_numero',
       'crear_producto',
       'gestionar_operacion',
+      'gestionar_catalogo',
       'gestionar_cotizacion',
       'responder',
     ]);
