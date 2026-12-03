@@ -17,7 +17,12 @@ type EntradaOperacion = z.infer<typeof operacionSchema>;
 export interface ConfirmarAccion {
   /** Cuerpo de la petición: en /api/accion, con el id y la versión de la cotización. */
   accion: { tipo: string; id?: string; actualizada?: string } & Record<string, unknown>;
-  destino?: 'catalogo';
+  /**
+   * Adónde va: sin indicar, /api/accion; «catalogo», /api/catalogo; «clientes», /api/clientes con `metodo` (y sin el
+   * campo `tipo`, que esa ruta no recibe).
+   */
+  destino?: 'catalogo' | 'clientes';
+  metodo?: 'POST' | 'PATCH' | 'DELETE';
   titulo: string;
   mensaje: string;
   detalles: { etiqueta: string; valor: string }[];

@@ -1125,5 +1125,170 @@
         }
       ]
     }
+  },
+  {
+    "id": "cli-guardar",
+    "descripcion": "guardar el cliente de la cotización",
+    "mensaje": "guarda este cliente en los frecuentes",
+    "esperado": {
+      "herramienta": "gestionar_cliente",
+      "accion": {
+        "tipo": "registrar",
+        "nombre": "Cliente de prueba"
+      }
+    },
+    "cotizacion": {
+      "estado": "borrador",
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "LENGA"
+        }
+      ]
+    }
+  },
+  {
+    "id": "cli-registrar",
+    "descripcion": "registrar un cliente con sus datos",
+    "mensaje": "registra como cliente a Maderas del Sur Ltda, RUT 77.222.333-4, fono +56 9 5555 4444",
+    "esperado": {
+      "herramienta": "gestionar_cliente",
+      "accion": {
+        "tipo": "registrar",
+        "nombre": "Maderas del Sur Ltda",
+        "rut": "77222333-4",
+        "telefono": "+56955554444"
+      }
+    }
+  },
+  {
+    "id": "cli-editar",
+    "descripcion": "cambiar un dato de un registrado",
+    "mensaje": "el correo de Constructora Sur ahora es compras@sur.cl",
+    "esperado": {
+      "herramienta": "gestionar_cliente",
+      "accion": {
+        "tipo": "editar",
+        "nombre": "Constructora Sur SpA",
+        "correo": "compras@sur.cl"
+      }
+    }
+  },
+  {
+    "id": "cli-eliminar",
+    "descripcion": "sacar un cliente de los frecuentes",
+    "mensaje": "saca a Juan Pérez de los clientes frecuentes",
+    "esperado": {
+      "herramienta": "gestionar_cliente",
+      "accion": {
+        "tipo": "eliminar",
+        "id": "00000000-0000-4000-8000-0000000000c2"
+      }
+    }
+  },
+  {
+    "id": "cli-consultar",
+    "descripcion": "consultar un dato",
+    "mensaje": "¿qué RUT tiene Constructora Sur?",
+    "esperado": {
+      "herramienta": "gestionar_cliente",
+      "sinPropuesta": true
+    }
+  },
+  {
+    "id": "cli-no-es-registro",
+    "descripcion": "el cliente de la cotización no es un registro",
+    "mensaje": "el cliente es Juan Pérez de Temuco",
+    "esperado": {
+      "herramienta": "modificar_cotizacion"
+    },
+    "cotizacion": {
+      "estado": "borrador",
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "LENGA"
+        }
+      ]
+    }
+  },
+  {
+    "id": "desp-atrasados",
+    "descripcion": "despachos atrasados",
+    "mensaje": "¿qué despachos están atrasados?",
+    "esperado": {
+      "herramienta": "consultar_despachos",
+      "accion": {
+        "atrasados": true
+      }
+    }
+  },
+  {
+    "id": "desp-santiago-sin-guia",
+    "descripcion": "fábrica y sin guía",
+    "mensaje": "muéstrame los pedidos de Santiago que no tienen guía",
+    "esperado": {
+      "herramienta": "consultar_despachos",
+      "accion": {
+        "fabrica": "santiago",
+        "sinGuia": true
+      }
+    }
+  },
+  {
+    "id": "desp-csv",
+    "descripcion": "exportar con transportista y etapa",
+    "mensaje": "exporta a CSV los despachados por Starken",
+    "esperado": {
+      "herramienta": "consultar_despachos",
+      "accion": {
+        "etapa": [
+          "despachada"
+        ],
+        "transportista": "Starken",
+        "exportar": true
+      }
+    }
+  },
+  {
+    "id": "desp-facturar",
+    "descripcion": "por facturar",
+    "mensaje": "¿qué pedidos faltan por facturar?",
+    "esperado": {
+      "herramienta": "consultar_despachos",
+      "accion": {
+        "porFacturar": true
+      }
+    }
+  },
+  {
+    "id": "desp-produccion",
+    "descripcion": "en producción",
+    "mensaje": "¿cuáles están en producción?",
+    "esperado": {
+      "herramienta": "consultar_despachos",
+      "accion": {
+        "etapa": [
+          "produccion"
+        ]
+      }
+    }
+  },
+  {
+    "id": "pedido-del-catalogo",
+    "descripcion": "pedir un producto «del catálogo» sigue siendo un pedido",
+    "mensaje": "agrega del catálogo una Molco lenga de 80x200",
+    "esperado": {
+      "herramienta": "modificar_cotizacion"
+    },
+    "cotizacion": {
+      "estado": "borrador",
+      "items": [
+        {
+          "modelo": "RANCO",
+          "madera": "LENGA"
+        }
+      ]
+    }
   }
 ]

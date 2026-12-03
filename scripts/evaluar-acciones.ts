@@ -16,7 +16,7 @@ import { parseArgs } from 'node:util';
 import { CommandCodeLLM } from '../src/asistente/llm';
 import { leerAjustesIA, leerClaveCommandCode } from '../src/servidor/ajustes-ia';
 import { cargarCatalogo } from '../src/servidor/catalogo';
-import { correccionAprobada } from '../src/servidor/chat';
+import { correccionAcciones } from '../src/servidor/chat';
 import {
   casosAccionSchema,
   contextoDeCaso,
@@ -65,7 +65,7 @@ async function correr(llm: CommandCodeLLM, caso: CasoAccion): Promise<Corrida> {
   try {
     // La misma revisión del servidor que en la app: en una aprobada, un cambio del pedido se devuelve a la IA.
     const salida = await llm.interpretar(contextoDeCaso(caso, catalogo), {
-      revisar: (s) => correccionAprobada(s, caso.cotizacion.estado),
+      revisar: (s) => correccionAcciones(s, caso.cotizacion.estado, caso.mensaje),
     });
     const resultado = resultadoDeSalida(caso, salida, productos);
     return { resultado, errores: evaluarResultado(caso, resultado), ms: Date.now() - inicio };

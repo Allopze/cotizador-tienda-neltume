@@ -115,6 +115,8 @@ sealed interface Efecto {
     data class IrAlFinal(val indice: Int) : Efecto
     /** Abrir el detalle de un ítem (la copia recién duplicada). */
     data class AbrirItem(val indice: Int) : Efecto
+    /** Un CSV que pidió el chat: se entrega con el menú de compartir, como desde Despachos. */
+    data class CompartirCsv(val descarga: cl.puertasneltume.cotizador.nucleo.api.Descarga, val nombre: String) : Efecto
 }
 
 data class EstadoCotizador(
@@ -496,6 +498,13 @@ class CotizadorViewModel(private val c: Contenedor) : ViewModel() {
         d.confirmarNumero?.let { cambiarNumeroDesdeChat(it, d.cotizacion) }
         d.confirmarProducto?.let { crearProductoDesdeChat(it, d.cotizacion, d.efimera) }
         d.confirmarAccion?.let { accionDesdeChat(it, d.cotizacion, d.efimera) }
+        d.descargar?.let { pedido ->
+            try {
+                efectos.send(Efecto.CompartirCsv(api.descargarRuta(pedido.ruta, pedido.parametros), pedido.nombre))
+            } catch (e: FalloApi) {
+                fallo(e, null)
+            }
+        }
     }
 
     fun elegirReferencia(opcion: OpcionCotizacion) {
@@ -638,6 +647,19 @@ class CotizadorViewModel(private val c: Contenedor) : ViewModel() {
             efectos.send(Efecto.Anuncio(texto))
         }
         if (!ok) return anotar("Cancelado: no se guardó nada.")
+        if (c.destino == "clientes") {
+            _estado.update { it.copy(enCurso = Operacion.FLUJO) }
+            try {
+                // /api/clientes no recibe `tipo`: solo dice qué se propuso.
+                api.enviarJson("api/clientes", JsonObject(c.accion - "tipo"), c.metodo ?: "POST")
+                anotar("Listo. ${c.mensaje}")
+            } catch (e: FalloApi) {
+                fallo(e, conversacion)
+            } finally {
+                _estado.update { it.copy(enCurso = null) }
+            }
+            return
+        }
         if (catalogo) {
             _estado.update { it.copy(enCurso = Operacion.FLUJO) }
             try {

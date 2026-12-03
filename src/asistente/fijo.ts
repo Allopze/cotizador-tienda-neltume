@@ -21,6 +21,9 @@ export class LLMFijo implements LLM {
           numero: Number(numeroNuevo[3]),
         },
       };
+    // «guarda este cliente»: el cliente de la cotización pasa a los clientes frecuentes.
+    if (/\bguarda (?:a )?este cliente\b/i.test(c.mensaje))
+      return { name: 'gestionar_cliente', input: { accion: 'registrar', desdeCotizacion: true } };
     // «emítela», «emite la cotización»: como la IA real, la acción sobre la cotización misma.
     if (/\bem[ií]te(?:la|\s+la\s+cotizaci[oó]n)\b/i.test(c.mensaje))
       return { name: 'gestionar_cotizacion', input: { accion: 'emitir' } };

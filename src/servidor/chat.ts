@@ -102,6 +102,8 @@ import type { AltaProductosChat } from './producto-chat';
 import { cambioDescuento, claveDescuento, descuentoDe, marca, textoCambios } from './edicion';
 import { ErrorConflicto, ErrorNoEncontrado, ErrorUsuario, VERSION_OBSOLETA } from './errores';
 import { proponerCatalogoPorChat } from './catalogo-chat';
+import { consultarDespachosPorChat, proponerClientePorChat, type ConsultasChat } from './consultas-chat';
+import { MAX_EXPORTACION } from './exportar';
 import { proponerCotizacionPorChat } from './cotizacion-chat';
 import { proponerOperacionPorChat, type ResultadoOperacionChat } from './operacion-chat';
 import { proponerProductoPorChat } from './producto-chat';
@@ -115,6 +117,8 @@ export interface ContextoChat {
   autor: string | null;
   /** Recibe cada mensaje del chat ya guardado; no cambia lo que se responde. */
   diagnostico?: (d: DiagnosticoTurno) => void;
+  /** Clientes frecuentes y Despachos para el chat (`gestionar_cliente`, `consultar_despachos`). */
+  consultas?: ConsultasChat;
   /** Cuenta administradora: regenera PDF y cambia números, también por chat. */
   admin: boolean;
   /** Alta de productos del catálogo (`crear_producto`); sin ella el chat responde que no puede. */
@@ -442,6 +446,20 @@ export function correccionAprobada(salida: unknown, estado: Cotizacion['estado']
 }
 
 /**
+ * Revisión de las acciones del chat sobre una respuesta de la IA: la de una aprobada (`correccionAprobada`) y la de un
+ * mensaje que habla del catálogo leído como un cambio del pedido. La segunda deja repetir modificar_cotizacion si el
+ * mensaje sí pide productos del catálogo para esta cotización («agrega del catálogo una Molco»).
+ */
+export function correccionAcciones(salida: unknown, estado: Cotizacion['estado'], mensaje: string): string | null {
+  const aprobada = correccionAprobada(salida, estado);
+  if (aprobada) return aprobada;
+  const parsed = salidaSchema.safeParse(salida);
+  if (parsed.success && parsed.data.name === 'modificar_cotizacion' && ALTA_CATALOGO.test(mensaje) && !soloFabricas(parsed.data.input))
+    return 'El mensaje habla del catálogo. Si pide cambiar, crear, borrar o renombrar algo del catálogo (para todas las cotizaciones), responde con gestionar_catalogo o crear_producto; si pide productos del catálogo para esta cotización, repite modificar_cotizacion.';
+  return null;
+}
+
+/**
  * Corrección para la IA si su respuesta deja fuera pedidos del mensaje o pregunta por el chat lo que debía
  * registrar como ítem pendiente, o si no asigna la fábrica que el mensaje dice; null si la respuesta sirve. En modo
  * «avisar» (`corrige` falso) no se revisan los omitidos: Qwen3.7-Flash responde «¿De qué madera quieres las 3
@@ -460,8 +478,8 @@ function revisarSalida(
   const parsed = salidaSchema.safeParse(salida);
   if (!parsed.success) return null;
   const res = parsed.data;
-  const aprobada = correccionAprobada(salida, base.estado);
-  if (aprobada) return aprobada;
+  const accionPedida = correccionAcciones(salida, base.estado, mensaje);
+  if (accionPedida) return accionPedida;
   if (res.name === 'modificar_cotizacion') {
     const faltan = corrige ? pedidosOmitidos(ctx, res.input, mensaje, base, resolver) : [];
     if (!faltan.length) {
@@ -1315,7 +1333,17 @@ export async function procesarChat(ctx: ContextoChat, accion: Extract<Accion, { 
       );
     // La cotización misma y lo que pasa después de aprobar: la acción se propone y la persona la confirma; se envía
     // tal cual a /api/accion.
-    if (res.name === 'gestionar_operacion' || res.name === 'gestionar_cotizacion' || res.name === 'gestionar_catalogo') {
+    // Despachos: una consulta, que responde en el chat o entrega el CSV; no cambia nada.
+    if (res.name === 'consultar_despachos') {
+      const r = consultarDespachosPorChat(ctx.consultas, res.input, ctx.admin, MAX_EXPORTACION);
+      return responder(r.texto, r.descargar ? { descargar: r.descargar } : {});
+    }
+    if (
+      res.name === 'gestionar_operacion' ||
+      res.name === 'gestionar_cotizacion' ||
+      res.name === 'gestionar_catalogo' ||
+      res.name === 'gestionar_cliente'
+    ) {
       const textos = ctx.llm.verificarCifras
         ? [accion.mensaje, ...historialIA.filter((m) => m.rol === 'usuario').map((m) => m.texto)]
         : null;
@@ -1324,11 +1352,13 @@ export async function procesarChat(ctx: ContextoChat, accion: Extract<Accion, { 
           ? proponerOperacionPorChat(q, res.input, textos)
           : res.name === 'gestionar_catalogo'
             ? proponerCatalogoPorChat(ctx.altaProductos, res.input, textos, ctx.admin)
-            : proponerCotizacionPorChat(q, res.input, textos, { admin: ctx.admin, describir: (s) => ctx.describir(s) });
+            : res.name === 'gestionar_cliente'
+              ? proponerClientePorChat(ctx.consultas, q, res.input, textos, ctx.admin)
+              : proponerCotizacionPorChat(q, res.input, textos, { admin: ctx.admin, describir: (s) => ctx.describir(s) });
       const resultado = responder(r.texto);
       if (!r.propuesta) return resultado;
-      // Un cambio del catálogo no es de la cotización: vale también sin una abierta (ni id ni versión).
-      if (r.propuesta.destino === 'catalogo') return { ...resultado, confirmarAccion: r.propuesta };
+      // Un cambio del catálogo o de un cliente no es de la cotización: vale también sin una abierta (ni id ni versión).
+      if (r.propuesta.destino) return { ...resultado, confirmarAccion: r.propuesta };
       if (resultado.efimera) return resultado;
       // La versión es la de la cotización ya guardada con este mensaje.
       const { sinVersion, ...propuesta } = r.propuesta;
