@@ -301,11 +301,19 @@ export async function POST(req: Request) {
       return Response.json(catalogo.renombrarModelo(peticion.anterior, peticion.nombre), { headers: sinCache });
     if (peticion.tipo === 'listar_manuales')
       return Response.json({ productos: catalogo.listarManuales() }, { headers: sinCache });
-    if (peticion.tipo === 'listar_productos')
-      return Response.json(catalogo.listarAdministrables(peticion.q), { headers: sinCache });
+    // Gestionar catálogo muestra el precio de venta con que se cotiza cada producto (`unitario`, la misma regla que la
+    // cotización) y su precio fijo explícito: null si no tiene, para que la pantalla lo quite al editarlo.
+    const conVenta = <P extends Producto>(p: P) => {
+      const reglas = leerConfiguracionNegocio(abrirBaseDatos()).reglas;
+      return { ...p, precioVenta: p.precioVenta ?? null, unitario: precioCatalogo(p, reglas).precio };
+    };
+    if (peticion.tipo === 'listar_productos') {
+      const lista = catalogo.listarAdministrables(peticion.q);
+      return Response.json({ ...lista, productos: lista.productos.map(conVenta) }, { headers: sinCache });
+    }
     if (peticion.tipo === 'editar')
       return Response.json(
-        { producto: catalogo.editarProducto(peticion.codigo, peticion.cambios) },
+        { producto: conVenta(catalogo.editarProducto(peticion.codigo, peticion.cambios)) },
         { headers: sinCache },
       );
     if (peticion.tipo === 'eliminar') {

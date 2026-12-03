@@ -154,3 +154,27 @@ describe('edición de productos importados', () => {
     expect(m.repo().buscarPorCodigo('MOL-O-3-A')?.largo).toBe(2);
   });
 });
+
+describe('precio de venta fijo en Gestionar catálogo', () => {
+  it('la lista y la edición traen el precio con que se cotiza y el fijo; se fija, se rechaza fuera de rango y se quita', async () => {
+    const m = await montar();
+    // Sin precio fijo: el de la ganancia de su categoría (Pino Oregón, 85 %) y precioVenta null explícito.
+    let lista = await m.pedir({ tipo: 'listar_productos', q: 'MOL-O-3-A' });
+    expect(lista.cuerpo.productos).toEqual([expect.objectContaining({ codigo: 'MOL-O-3-A', precioVenta: null, unitario: 185000 })]);
+
+    let r = await m.pedir({ tipo: 'editar', codigo: 'MOL-O-3-A', cambios: { precioVenta: 200000 } });
+    expect(r).toMatchObject({ status: 200, cuerpo: { producto: { precioVenta: 200000, unitario: 200000 } } });
+    lista = await m.pedir({ tipo: 'listar_productos', q: 'MOL-O-3-A' });
+    expect(lista.cuerpo.productos[0]).toMatchObject({ precioVenta: 200000, unitario: 200000 });
+
+    // Un costo que deja el precio fijo sobre el 500 % de ganancia se rechaza con el motivo, y no cambia nada.
+    r = await m.pedir({ tipo: 'editar', codigo: 'MOL-O-3-A', cambios: { precioNeto: 20000 } });
+    expect(r.status).toBe(400);
+    expect(r.cuerpo.error).toContain('El precio de venta sin IVA debe quedar entre');
+    expect(m.repo().buscarPorCodigo('MOL-O-3-A')).toMatchObject({ precioNeto: 100000, precioVenta: 200000 });
+
+    // Quitarlo vuelve a la ganancia de su categoría.
+    r = await m.pedir({ tipo: 'editar', codigo: 'MOL-O-3-A', cambios: { precioVenta: null } });
+    expect(r).toMatchObject({ status: 200, cuerpo: { producto: { precioVenta: null, unitario: 185000 } } });
+  });
+});
