@@ -2329,6 +2329,7 @@ export class Servicio {
       autor: this.autor,
       diagnostico: this.diagnostico,
       altaProductos: this.altaProductos,
+      admin: this.admin,
       nueva: () => this.nueva(),
       obtener: (u, id) => this.obtener(u, id),
       exigirEditable: (q) => this.exigirEditable(q),

@@ -13,7 +13,7 @@ type EntradaOperacion = z.infer<typeof operacionSchema>;
 /** Acción del chat que la persona confirma en la interfaz; al confirmarla se envía `accion` a /api/accion. */
 export interface ConfirmarAccion {
   /** Cuerpo de /api/accion, con el id y la versión de la cotización. */
-  accion: { tipo: string; id: string; actualizada: string } & Record<string, unknown>;
+  accion: { tipo: string; id: string; actualizada?: string } & Record<string, unknown>;
   titulo: string;
   mensaje: string;
   detalles: { etiqueta: string; valor: string }[];
@@ -21,8 +21,14 @@ export interface ConfirmarAccion {
   /** Deshace algo registrado (anular un pago, retroceder, rechazar): la interfaz lo destaca. */
   peligro?: boolean;
 }
-/** La acción sin id ni versión: se completan con los de la cotización ya guardada con el mensaje. */
-export type AccionPropuesta = Omit<ConfirmarAccion, 'accion'> & { accion: { tipo: string } & Record<string, unknown> };
+/**
+ * La acción sin id ni versión: se completan con los de la cotización ya guardada con el mensaje. `sinVersion`: la
+ * acción no lleva versión (duplicar).
+ */
+export type AccionPropuesta = Omit<ConfirmarAccion, 'accion'> & {
+  accion: { tipo: string } & Record<string, unknown>;
+  sinVersion?: true;
+};
 export type ResultadoOperacionChat = { texto: string; propuesta?: AccionPropuesta };
 
 const ETIQUETA_PASO: Record<NonNullable<EntradaOperacion['paso']>, string> = {

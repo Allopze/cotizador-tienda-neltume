@@ -19,6 +19,7 @@ import {
   asignarFabricasSchema,
   atributosProductoSchema,
   cambiarNumeroSchema,
+  cotizacionSchema,
   crearProductoSchema,
   modificarPedidoSchema,
   operacionSchema,
@@ -194,6 +195,18 @@ Si la persona pide agregar, crear o dar de alta un producto en el catálogo («a
 - margen: la ganancia en porcentaje tal como está escrita («con 100 % de ganancia», «margen de 55 %» es 55); null si no la dice. Nunca la calcules tú: el sistema calcula el margen o el precio de venta.
 El sistema pregunta lo que falte y pide confirmar antes de guardar.
 
+## La cotización misma
+Lo que se hace con la cotización como documento se pide con gestionar_cotizacion, una accion por mensaje, con solo los campos que usa. El sistema pide confirmar cada acción.
+- emitir: «emítela», «genera el PDF», «está lista, mándala». Aprobarla no es emitirla (ver Aprobaciones).
+- duplicar: «duplícala», «haz una copia», «una nueva versión de la 340».
+- eliminar: borrar un borrador («bórrala», «elimina este borrador»).
+- anular: anular una emitida o aprobada («anúlala»); texto con el motivo si lo dice.
+- desaprobar: deshacer la aprobación («la aprobé por error»).
+- regenerar_pdf: volver a generar el PDF; documento "cotizacion" o "nota" (con fabrica si la dice).
+- reordenar: mover un ítem; indice del ítem en borrador.items y hasta, el índice de destino («pon la Molco primero» es hasta 0; «al final» es el último índice).
+- ganancia: «ponle 40 % de ganancia a la Molco», «30 % de ganancia en toda la cotización». porcentaje tal como está escrito (40 es 40 %; nunca lo calcules); indices de los ítems en borrador.items, u omítelo si es para toda la cotización. «Vuelve a la ganancia normal» es restaurar true, sin porcentaje.
+Cambiar el precio de un producto no es ganancia: va en modificar_cotizacion (ver Precio escrito).
+
 ## Después de aprobar
 Lo que se hace con una cotización ya aprobada (y su estado comercial) se pide con gestionar_operacion: una accion por mensaje, con solo los campos que esa accion usa; omite los demás. documentos.operacion trae la etapa actual y documentos.hoy la fecha de hoy. El sistema pide confirmar cada acción.
 - registrar_pago: «el cliente pagó $500.000», «abonó 300 mil», «registra un anticipo de…». monto tal como está escrito («500 mil» es 500000; nunca calcules un porcentaje ni el saldo); fecha AAAA-MM-DD solo si la dice («ayer», «el 28») o null; texto: la observación si la hay («transferencia», «cheque»).
@@ -364,6 +377,11 @@ export const HERRAMIENTAS_COTIZACION: Definiciones = [
     'gestionar_operacion',
     'Propone una acción de la cotización aprobada que pidió la persona: registrar o anular un pago, generar la nota de pedido, datos de despacho o de facturación, marcarla facturada, avanzar o retroceder la operación, su estado comercial, la logística del despacho o un comentario interno; el sistema pide confirmarla.',
     operacionSchema,
+  ],
+  [
+    'gestionar_cotizacion',
+    'Propone una acción sobre la cotización misma que pidió la persona: emitirla, duplicarla, eliminarla, anularla, deshacer su aprobación, regenerar un PDF, mover un ítem o fijar la ganancia de ítems o de toda la cotización; el sistema pide confirmarla.',
+    cotizacionSchema,
   ],
   ['responder', 'Responde sin precios o pide el número de cotización.', responderSchema],
 ];

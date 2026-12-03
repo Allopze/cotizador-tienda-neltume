@@ -628,12 +628,15 @@ class CotizadorViewModel(private val c: Contenedor) : ViewModel() {
      * valida como si se hubiera hecho desde la pantalla. Como en la web.
      */
     private suspend fun accionDesdeChat(c: ConfirmarAccion, conversacion: Cotizacion) {
+        // Emitir usa el diálogo de emisión, que ya es su confirmación (total, medidas, número).
+        if (c.accion.texto("tipo") == "emitir") return emitirCon(conversacion, this.c.sesion.esAdmin)
         val ok = confirmar(c.titulo, c.mensaje, c.aceptar, c.detalles.map { "${it.etiqueta}: ${it.valor}" }, c.peligro)
         if (!ok) {
             _estado.update { it.copy(nota = "Cancelado: no se guardó nada.") }
             efectos.send(Efecto.Anuncio("Cancelado: no se guardó nada."))
             return
         }
+        if (c.accion.texto("tipo") == "duplicar") return duplicarCon(conversacion.id, conversacion.numero)
         if (ejecutar(Operacion.FLUJO, c.accion, conversacion)) {
             val listo = "Listo. ${c.mensaje}"
             _estado.update { it.copy(nota = listo) }
@@ -795,10 +798,12 @@ class CotizadorViewModel(private val c: Contenedor) : ViewModel() {
 
     // --- Ciclo de la cotización -------------------------------------------------------------------------------
 
-    fun emitir(admin: Boolean) = lanzar {
-        val actual = q ?: return@lanzar
+    fun emitir(admin: Boolean) = lanzar { q?.let { emitirCon(it, admin) } }
+
+    /** Emitir con el diálogo de emisión; lo usan el botón y el chat («emítela»), cada uno con su versión. */
+    private suspend fun emitirCon(actual: Cotizacion, admin: Boolean) {
         val d = Dialogo.Emision(actual, admin)
-        val numero: Int? = pedir(d, d.respuesta).also { if (it == CANCELADO) return@lanzar }
+        val numero: Int? = pedir(d, d.respuesta).also { if (it == CANCELADO) return }
         _estado.update { it.copy(enCurso = Operacion.EMITIR) }
         try {
             try {
@@ -815,7 +820,7 @@ class CotizadorViewModel(private val c: Contenedor) : ViewModel() {
                     "Emitir con los montos actualizados",
                     avisos,
                 )
-                if (!ok) return@lanzar
+                if (!ok) return
                 val v = vigente.valor
                 recibir(api.accionCruda(Acciones.emitir(v.id, v.actualizada, numero?.takeIf { it > 0 })), v)
             }
@@ -859,8 +864,11 @@ class CotizadorViewModel(private val c: Contenedor) : ViewModel() {
         }
     }
 
-    fun duplicar(id: String = q?.id ?: "", numero: Int? = q?.numero) = lanzar {
-        if (id.isEmpty()) return@lanzar
+    fun duplicar(id: String = q?.id ?: "", numero: Int? = q?.numero) = lanzar { duplicarCon(id, numero) }
+
+    /** Duplicar: un reintento devuelve la copia ya creada. Lo usan el botón y el chat («duplícala»). */
+    private suspend fun duplicarCon(id: String, numero: Int?) {
+        if (id.isEmpty()) return
         if (duplicadoPendiente?.first != id) duplicadoPendiente = id to idNuevo()
         _estado.update { it.copy(enCurso = Operacion.DUPLICAR) }
         try {

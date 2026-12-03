@@ -101,7 +101,8 @@ import type { Almacen, Unidad } from './almacen';
 import type { AltaProductosChat } from './producto-chat';
 import { cambioDescuento, claveDescuento, descuentoDe, marca, textoCambios } from './edicion';
 import { ErrorConflicto, ErrorNoEncontrado, ErrorUsuario, VERSION_OBSOLETA } from './errores';
-import { proponerOperacionPorChat } from './operacion-chat';
+import { proponerCotizacionPorChat } from './cotizacion-chat';
+import { proponerOperacionPorChat, type ResultadoOperacionChat } from './operacion-chat';
 import { proponerProductoPorChat } from './producto-chat';
 import { resolverReferencia } from './referencias';
 
@@ -113,6 +114,8 @@ export interface ContextoChat {
   autor: string | null;
   /** Recibe cada mensaje del chat ya guardado; no cambia lo que se responde. */
   diagnostico?: (d: DiagnosticoTurno) => void;
+  /** Cuenta administradora: regenera PDF y cambia números, también por chat. */
+  admin: boolean;
   /** Alta de productos del catálogo (`crear_producto`); sin ella el chat responde que no puede. */
   altaProductos?: AltaProductosChat;
   nueva(): Cotizacion;
@@ -1295,23 +1298,29 @@ export async function procesarChat(ctx: ContextoChat, accion: Extract<Accion, { 
         altaProducto.texto,
         altaProducto.confirmarProducto ? { confirmarProducto: altaProducto.confirmarProducto } : {},
       );
-    // Después de aprobar: la acción se propone y la persona la confirma; se envía tal cual a /api/accion.
-    if (res.name === 'gestionar_operacion') {
-      const r = proponerOperacionPorChat(
-        q,
-        res.input,
-        ctx.llm.verificarCifras
-          ? [accion.mensaje, ...historialIA.filter((m) => m.rol === 'usuario').map((m) => m.texto)]
-          : null,
-      );
+    // La cotización misma y lo que pasa después de aprobar: la acción se propone y la persona la confirma; se envía
+    // tal cual a /api/accion.
+    if (res.name === 'gestionar_operacion' || res.name === 'gestionar_cotizacion') {
+      const textos = ctx.llm.verificarCifras
+        ? [accion.mensaje, ...historialIA.filter((m) => m.rol === 'usuario').map((m) => m.texto)]
+        : null;
+      const r: ResultadoOperacionChat =
+        res.name === 'gestionar_operacion'
+          ? proponerOperacionPorChat(q, res.input, textos)
+          : proponerCotizacionPorChat(q, res.input, textos, { admin: ctx.admin, describir: (s) => ctx.describir(s) });
       const resultado = responder(r.texto);
       if (!r.propuesta || resultado.efimera) return resultado;
       // La versión es la de la cotización ya guardada con este mensaje.
+      const { sinVersion, ...propuesta } = r.propuesta;
       return {
         ...resultado,
         confirmarAccion: {
-          ...r.propuesta,
-          accion: { ...r.propuesta.accion, id: q.id, actualizada: resultado.cotizacion.actualizada },
+          ...propuesta,
+          accion: {
+            ...propuesta.accion,
+            id: q.id,
+            ...(sinVersion ? {} : { actualizada: resultado.cotizacion.actualizada }),
+          },
         },
       };
     }
