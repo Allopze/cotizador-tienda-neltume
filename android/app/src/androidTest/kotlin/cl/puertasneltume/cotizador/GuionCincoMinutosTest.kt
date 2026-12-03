@@ -3,6 +3,11 @@ package cl.puertasneltume.cotizador
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.printToString
@@ -102,6 +107,40 @@ class GuionCincoMinutosTest {
         tocar("Todo a Panguipulli")
         // El botón de la hoja de reparto es el último «Generar nota(s) de pedido» (el del seguimiento queda debajo).
         compose.onAllNodes(hasText("Generar nota", substring = true) and hasClickAction()).onLast().performClick()
+        // La nota de Panguipulli pide quien recibe: el reparto queda guardado y los datos se completan en Despacho.
+        esperar("completa en Despacho los datos de quien recibe", 30_000)
+        completarQuienRecibe()
+        // De vuelta arriba, al botón del seguimiento.
+        val generar = hasText("Generar nota", substring = true) and hasClickAction()
+        bajarHasta(generar)
+        compose.onAllNodes(generar).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        esperar("Generar nota de pedido")
+        compose.onAllNodes(hasText("Generar nota", substring = true) and hasClickAction()).onLast().performClick()
         esperar("Fábrica Panguipulli", 60_000)
+    }
+
+    /** Desplaza la lista que lo contiene hasta mostrarlo (la del panel es perezosa: lo lejano no existe hasta verlo). */
+    private fun bajarHasta(nodo: androidx.compose.ui.test.SemanticsMatcher) {
+        val listas = compose.onAllNodes(hasScrollToNodeAction())
+        (0 until listas.fetchSemanticsNodes().size).firstNotNullOfOrNull { i ->
+            runCatching { listas[i].performScrollToNode(nodo) }.getOrNull()
+        } ?: throw AssertionError("No encontré «${nodo.description}» en ninguna lista.")
+    }
+
+    /** «Datos de quien recibe» en Despacho, como una persona: abre la sección, escribe los tres datos y guarda. */
+    private fun completarQuienRecibe() {
+        // Las secciones van al final de una lista perezosa: se baja hasta «Despacho» como con el dedo y se abre.
+        val abrir = hasContentDescription("Abrir Despacho")
+        bajarHasta(abrir)
+        // El aviso flotante («completa en Despacho…») puede tapar la sección: se toca por accesibilidad, como DespachosTest.
+        compose.onAllNodes(abrir and hasClickAction()).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        esperar("Datos de quien recibe")
+        for ((rotulo, valor) in listOf("Nombre completo" to "Ana Soto", "RUT" to "11.111.111-1", "Teléfono" to "+56 9 1234 5678")) {
+            val campo = compose.onAllNodes(hasText(rotulo) and hasSetTextAction()).onFirst()
+            campo.performScrollTo()
+            campo.performTextInput(valor)
+        }
+        compose.onAllNodes(hasText("Guardar despacho") and hasClickAction()).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        esperar("Despacho actualizado", 30_000)
     }
 }

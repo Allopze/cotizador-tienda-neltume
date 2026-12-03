@@ -210,6 +210,8 @@ export function resultadoDeSalida(caso: CasoAccion, salida: unknown, productos: 
     return { herramienta: res.name, accion: null, producto: (r.confirmarProducto as unknown as Record<string, unknown>) ?? null, texto: r.texto };
   }
   // Despachos: se mide la consulta que armó la IA (sus filtros), que es lo que el servidor usa tal cual.
+  if (res.name === 'consultar_ajustes')
+    return { herramienta: res.name, accion: { tipo: 'consultar_ajustes', ...res.input }, producto: null, texto: '' };
   if (res.name === 'consultar_despachos')
     return { herramienta: res.name, accion: { tipo: 'consultar_despachos', ...res.input }, producto: null, texto: '' };
   if (res.name === 'gestionar_cliente') {

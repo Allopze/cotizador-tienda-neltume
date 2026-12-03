@@ -449,6 +449,19 @@ export const despachosSchema = z
     exportar: z.boolean().optional(),
   })
   .strict();
+/**
+ * Consulta de Ajustes por chat, solo lectura: «¿qué margen tienen las puertas de lenga?», «¿cuánto es el IVA?»,
+ * «¿qué descuento por cantidad hay?», «¿cuál es el plazo de entrega?». El servidor responde con los valores guardados.
+ */
+export const ajustesSchema = z
+  .object({
+    tema: z.enum(['ganancias', 'iva', 'descuentos', 'vigencia', 'empresa', 'transportistas', 'todo']),
+    /** ganancias: la categoría como la dice la persona («puertas de lenga», «marcos finger»). */
+    categoria: textoCorto(120),
+    /** ganancias de un producto: modelo y madera como los dice la persona. */
+    producto: z.object({ modelo: textoCorto(100), madera: textoCorto(80) }).strict().nullable().optional(),
+  })
+  .strict();
 export const salidaSchema = z.discriminatedUnion('name', [
   z.object({ name: z.literal('actualizar_cotizacion'), input: actualizarSchema }).strict(),
   z.object({ name: z.literal('modificar_cotizacion'), input: modificarSchema }).strict(),
@@ -461,5 +474,6 @@ export const salidaSchema = z.discriminatedUnion('name', [
   z.object({ name: z.literal('gestionar_catalogo'), input: catalogoSchema }).strict(),
   z.object({ name: z.literal('gestionar_cliente'), input: clienteRegistroSchema }).strict(),
   z.object({ name: z.literal('consultar_despachos'), input: despachosSchema }).strict(),
+  z.object({ name: z.literal('consultar_ajustes'), input: ajustesSchema }).strict(),
   z.object({ name: z.literal('responder'), input: responderSchema }).strict(),
 ]);

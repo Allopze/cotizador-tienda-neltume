@@ -102,7 +102,12 @@ import type { AltaProductosChat } from './producto-chat';
 import { cambioDescuento, claveDescuento, descuentoDe, marca, textoCambios } from './edicion';
 import { ErrorConflicto, ErrorNoEncontrado, ErrorUsuario, VERSION_OBSOLETA } from './errores';
 import { proponerCatalogoPorChat } from './catalogo-chat';
-import { consultarDespachosPorChat, proponerClientePorChat, type ConsultasChat } from './consultas-chat';
+import {
+  consultarAjustesPorChat,
+  consultarDespachosPorChat,
+  proponerClientePorChat,
+  type ConsultasChat,
+} from './consultas-chat';
 import { MAX_EXPORTACION } from './exportar';
 import { proponerCotizacionPorChat } from './cotizacion-chat';
 import { proponerOperacionPorChat, type ResultadoOperacionChat } from './operacion-chat';
@@ -1333,6 +1338,9 @@ export async function procesarChat(ctx: ContextoChat, accion: Extract<Accion, { 
       );
     // La cotización misma y lo que pasa después de aprobar: la acción se propone y la persona la confirma; se envía
     // tal cual a /api/accion.
+    // Ajustes: solo consulta; responde con los valores guardados.
+    if (res.name === 'consultar_ajustes')
+      return responder(consultarAjustesPorChat(ctx.consultas, ctx.altaProductos?.catalogo?.productos() ?? [], res.input));
     // Despachos: una consulta, que responde en el chat o entrega el CSV; no cambia nada.
     if (res.name === 'consultar_despachos') {
       const r = consultarDespachosPorChat(ctx.consultas, res.input, ctx.admin, MAX_EXPORTACION);

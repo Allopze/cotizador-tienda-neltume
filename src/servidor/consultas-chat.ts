@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import type { clienteRegistroSchema, despachosSchema } from '../asistente/esquemas';
+import type { ajustesSchema, clienteRegistroSchema, despachosSchema } from '../asistente/esquemas';
 import type { Cotizacion } from '../negocio/estado';
 import { nombreFabrica } from '../negocio/estado';
 import type { ClienteRegistrado } from '../negocio/cliente-registro';
@@ -11,6 +11,19 @@ import {
   type RespuestaDespachos,
 } from '../negocio/despachos';
 import type { AccionPropuesta, ResultadoOperacionChat } from './operacion-chat';
+import type { ConfiguracionNegocio } from './configuracion-negocio';
+import type { Producto } from '../catalogo/tipos';
+import {
+  categoriaMargen,
+  margenEstandar,
+  MARGENES_INICIALES,
+  NOMBRES_CATEGORIA_MARGEN,
+  porcentaje,
+  porcentajeIva,
+  precioVentaFijo,
+  type CategoriaMargen,
+} from '../negocio/precios';
+import { buscar as buscarProductos } from './catalogo-chat';
 
 // Clientes frecuentes y Despachos, pedidos en el chat general. Los cambios de un cliente se arman como la petición de
 // /api/clientes y se confirman (`confirmarAccion` con destino «clientes»); las consultas de Despachos responden en el
@@ -19,11 +32,13 @@ import type { AccionPropuesta, ResultadoOperacionChat } from './operacion-chat';
 type EntradaCliente = z.infer<typeof clienteRegistroSchema>;
 type EntradaDespachos = z.infer<typeof despachosSchema>;
 
-/** Lo que el chat lee de Clientes y Despachos; lo arma la ruta con la base. */
+/** Lo que el chat lee de Clientes, Despachos y Ajustes; lo arma la ruta con la base. */
 export interface ConsultasChat {
   /** Clientes frecuentes activos. */
   clientes(): ClienteRegistrado[];
   despachos(filtros: FiltrosDespachos): RespuestaDespachos;
+  /** La configuración del negocio (Ajustes), que cualquier cuenta puede leer. Sin ella, no se consulta. */
+  negocio?(): Pick<ConfiguracionNegocio, 'reglas' | 'empresa' | 'transportistas'>;
 }
 
 /** Un archivo que la interfaz descarga: GET `ruta` con `parametros` (el CSV de Despachos). */
@@ -300,4 +315,101 @@ export function consultarDespachosPorChat(
   return {
     texto: [`${cuantos}:`, ...lineas, ...(r.total > r.filas.length ? [`Y ${r.total - r.filas.length} más: míralos en Despachos.`] : [])].join('\n'),
   };
+}
+
+type EntradaAjustes = z.infer<typeof ajustesSchema>;
+const pct = (fraccion: number) => porcentaje(Math.round(fraccion * 10000) / 100);
+/** Palabras que no distinguen una categoría («de», «las»…). */
+const VACIAS = new Set(['de', 'del', 'la', 'las', 'el', 'los', 'en', 'y', 'o', 'que', 'para', 'con', 'sin']);
+const palabras = (s: string) => sinTildes(s).split(/[^a-z0-9ñ]+/).filter((p) => p.length > 1 && !VACIAS.has(p));
+
+/**
+ * `consultar_ajustes` del chat, solo lectura: responde con los valores guardados en Ajustes (la IA no los dice ni los
+ * calcula). `productos` es el catálogo, para la ganancia de un producto («¿con qué ganancia se vende la Molco lenga?»).
+ */
+export function consultarAjustesPorChat(
+  consultas: ConsultasChat | undefined,
+  productos: Producto[],
+  entrada: EntradaAjustes,
+): string {
+  const cfg = consultas?.negocio?.();
+  if (!cfg) return 'Desde aquí no puedo ver los ajustes. Revísalos en Ajustes.';
+  const r = cfg.reglas;
+  const margenes = { ...MARGENES_INICIALES, ...(r.margenes ?? {}) };
+  const categorias = Object.keys(NOMBRES_CATEGORIA_MARGEN) as CategoriaMargen[];
+  const lineaCategoria = (c: CategoriaMargen) => `• ${NOMBRES_CATEGORIA_MARGEN[c]}: ${pct(margenes[c])}`;
+
+  const ganancias = (): string => {
+    if (!r.margenes) return `Todas las categorías usan la ganancia general: ${pct(r.ajuste)}.`;
+    const producto = entrada.producto;
+    if (producto?.modelo) {
+      const encontrados = buscarProductos(productos, { modelo: producto.modelo, madera: producto.madera ?? null });
+      if (!encontrados.length) return 'No encontré ese producto en el catálogo. Revisa el modelo y la madera.';
+      const p = encontrados[0];
+      const nombre = `${p.modelo} en ${p.madera}`;
+      const categoria = categoriaMargen(p);
+      const fijos = encontrados.filter((x) => precioVentaFijo(x) !== null);
+      return [
+        `${nombre} es de la categoría ${NOMBRES_CATEGORIA_MARGEN[categoria]}: ganancia de ${pct(margenes[categoria])}.`,
+        ...(fijos.length
+          ? [
+              `${fijos.length === encontrados.length ? (fijos.length === 1 ? 'Tiene' : 'Todas sus medidas tienen') : `${fijos.length} de sus ${encontrados.length} medidas ${fijos.length === 1 ? 'tiene' : 'tienen'}`} precio de venta fijo: ${fijos
+                .slice(0, 4)
+                .map((x) => `${x.medida} con ${pct(margenEstandar(x, r))}`)
+                .join('; ')}${fijos.length > 4 ? '…' : ''}.`,
+            ]
+          : []),
+      ].join('\n');
+    }
+    const buscadas = palabras(entrada.categoria ?? '');
+    if (buscadas.length) {
+      const puntaje = (c: CategoriaMargen) => {
+        const nombre = palabras(NOMBRES_CATEGORIA_MARGEN[c]);
+        return buscadas.filter((b) => nombre.some((n) => n.startsWith(b) || b.startsWith(n))).length;
+      };
+      const mejor = Math.max(...categorias.map(puntaje));
+      if (mejor > 0) return ['Ganancia por categoría:', ...categorias.filter((c) => puntaje(c) === mejor).map(lineaCategoria)].join('\n');
+    }
+    return ['Ganancia por categoría:', ...categorias.map(lineaCategoria)].join('\n');
+  };
+  const descuentos = () => {
+    const tramos = r.descuentosPorCantidad ?? [];
+    return [
+      `Descuento máximo por cotización: ${porcentaje(r.descuentoMaximo)}.`,
+      tramos.length
+        ? `Descuento por cantidad: ${tramos.map((t) => `desde ${t.desdePuertas} puertas, ${porcentaje(t.porcentaje)}`).join('; ')}.`
+        : 'No hay descuentos automáticos por cantidad.',
+    ].join('\n');
+  };
+  const empresa = () => {
+    const e = cfg.empresa;
+    const lineas = [
+      e.condicionesPago && `Condiciones de pago: ${e.condicionesPago}`,
+      e.plazoEntrega && `Plazo de entrega: ${e.plazoEntrega}`,
+      e.datosBancarios && `Datos bancarios: ${e.datosBancarios}`,
+      [e.nombre, e.rut && `RUT ${e.rut}`, e.telefono, e.correo, e.web].filter(Boolean).join(' · ') || null,
+    ].filter(Boolean);
+    return lineas.length ? lineas.join('\n') : 'Los datos de la empresa no están configurados.';
+  };
+  const iva = () => `El IVA es ${porcentajeIva(r.iva)}.`;
+  const vigencia = () => `Las cotizaciones vencen a los ${r.vigenciaDiasHabiles} días hábiles de emitidas.`;
+  const transportistas = () =>
+    cfg.transportistas.length ? `Transportistas: ${cfg.transportistas.join(', ')}.` : 'No hay transportistas configurados.';
+
+  switch (entrada.tema) {
+    case 'ganancias':
+      return ganancias();
+    case 'iva':
+      return iva();
+    case 'descuentos':
+      return descuentos();
+    case 'vigencia':
+      return vigencia();
+    case 'empresa':
+      return empresa();
+    case 'transportistas':
+      return transportistas();
+    case 'todo':
+      return [iva(), vigencia(), descuentos(), ganancias(), transportistas(), empresa()].join('\n\n');
+  }
 }

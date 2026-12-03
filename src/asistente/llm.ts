@@ -18,6 +18,7 @@ import {
   aprobarSchema,
   asignarFabricasSchema,
   atributosProductoSchema,
+  ajustesSchema,
   cambiarNumeroSchema,
   catalogoSchema,
   clienteRegistroSchema,
@@ -261,6 +262,11 @@ El registro de clientes frecuentes (la pantalla Clientes) se pide con gestionar_
 Copia nombres, RUT, teléfonos, direcciones y correos tal como están escritos.
 Preguntas o listas de pedidos por despachar se piden con consultar_despachos: «¿qué despachos están atrasados?» es atrasados true; «los de Santiago» es fabrica "santiago"; «sin guía» es sinGuia true; «por facturar» es porFacturar true; «en producción», «listos», «despachados» o «entregados» es etapa ("produccion", "lista", "despachada", "completada"); «por Starken» es transportista; fechas en desde y hasta (AAAA-MM-DD; usa documentos.hoy si está) ; un cliente o número en q. «Expórtalos a CSV», «descarga el CSV» o «mándamelos en Excel» es exportar true.
 
+### Ajustes (solo consulta)
+Preguntas por la configuración del negocio se piden con consultar_ajustes; el sistema responde con los valores guardados (tú no los dices ni los calculas). Desde el chat no se cambian: si piden cambiarlos, usa responder y di que se cambian en Ajustes.
+- ganancias: «¿qué margen tienen las puertas de lenga?» (categoria con las palabras de la persona), «¿con qué ganancia se vende la Molco lenga?» (producto con modelo y madera), «¿qué ganancias hay?» (sin categoría).
+- iva, descuentos (descuento máximo y descuentos por cantidad), vigencia (días hábiles de vigencia de una cotización), empresa (condiciones de pago, plazo de entrega, datos bancarios, contacto), transportistas; todo si pregunta por los ajustes en general.
+
 ### Cambios del catálogo
 Cambiar, borrar, restaurar, duplicar o renombrar lo que ya está en el catálogo se pide con gestionar_catalogo (un producto nuevo es crear_producto). No cambia ninguna cotización. El sistema pide confirmar.
 - producto identifica el producto como lo dice la persona: modelo y madera con su nombre canónico, ancho y alto en metros si los dice («la Molco oregón de 80 a 85 por 2» es ancho 0.8 y alto 2), medida en accesorios, o codigo si lo dice. Lo que no dice va en null; nunca lo completes.
@@ -414,6 +420,11 @@ export const HERRAMIENTAS_COTIZACION: Definiciones = [
     'consultar_despachos',
     'Lista o exporta a CSV los pedidos de Despachos con los filtros que dijo la persona (atrasados, sin guía, por facturar, fábrica, transportista, etapa, fechas, cliente).',
     despachosSchema,
+  ],
+  [
+    'consultar_ajustes',
+    'Responde una pregunta por los ajustes del negocio (ganancias por categoría o de un producto, IVA, descuentos, vigencia, datos de la empresa, transportistas) con los valores guardados; no los cambia.',
+    ajustesSchema,
   ],
   [
     'gestionar_catalogo',
