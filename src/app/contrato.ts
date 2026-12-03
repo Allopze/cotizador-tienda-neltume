@@ -89,6 +89,8 @@ export type ProductoManual = Producto & {
   actualizada: string | null;
 };
 export type ProductoAdministrable = Producto & {
+  /** Precio de venta sin IVA con que se cotiza hoy (el fijo o el de la ganancia de su categoría). */
+  unitario?: number;
   fuente: 'planilla' | 'manual';
   creada: string | null;
   creadaPor: string | null;

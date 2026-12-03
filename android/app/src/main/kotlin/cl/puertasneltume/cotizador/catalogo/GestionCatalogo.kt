@@ -73,11 +73,13 @@ import cl.puertasneltume.cotizador.nucleo.reglas.leerPesos
 import cl.puertasneltume.cotizador.nucleo.reglas.medidaProducto
 import cl.puertasneltume.cotizador.nucleo.reglas.nombreProducto
 import cl.puertasneltume.cotizador.nucleo.reglas.pesos
+import cl.puertasneltume.cotizador.nucleo.reglas.porcentaje
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -101,6 +103,10 @@ internal data class ProductoGestion(
     val altoMax: Double? = null,
     val largo: Double = 0.0,
     val precioNeto: Double = 0.0,
+    /** Precio de venta sin IVA fijo; null, se vende con la ganancia de su categoría. */
+    val precioVenta: Long? = null,
+    /** Precio de venta sin IVA con que se cotiza hoy (el fijo o el de su categoría); lo calcula el servidor. */
+    val unitario: Long? = null,
     val descripcion: String = "",
     val fuente: String? = null,
     val creada: String? = null,
@@ -119,7 +125,10 @@ private data class ListaProductos(val productos: List<ProductoGestion> = emptyLi
 @Serializable
 private data class ProductoEditado(val producto: ProductoGestion)
 
-internal enum class CampoGestion { MODELO, FAMILIA, MADERA, TIPO, MEDIDA, ANCHO_MIN, ANCHO_MAX, ALTO_MIN, ALTO_MAX, LARGO, PRECIO, DESCRIPCION }
+internal enum class CampoGestion { MODELO, FAMILIA, MADERA, TIPO, MEDIDA, ANCHO_MIN, ANCHO_MAX, ALTO_MIN, ALTO_MAX, LARGO, PRECIO, VENTA, DESCRIPCION }
+
+/** Ganancia que deja un precio de venta sobre su costo, como en la cotización («100 %»). */
+internal fun gananciaTexto(venta: Double, costo: Double) = porcentaje(Math.round((venta / costo - 1) * 10000) / 100.0)
 
 /** Campos del editor tal como se escriben (decimales con coma). */
 internal fun camposDe(p: ProductoGestion): Map<CampoGestion, String> = mapOf(
@@ -135,6 +144,8 @@ internal fun camposDe(p: ProductoGestion): Map<CampoGestion, String> = mapOf(
     CampoGestion.LARGO to decimalCampo(p.largo),
     // La planilla trae precios con decimales: se editan redondeados y solo se envían si cambian.
     CampoGestion.PRECIO to decimalCampo(Math.round(p.precioNeto).toDouble()),
+    // Vacío: el producto se vende con la ganancia de su categoría.
+    CampoGestion.VENTA to (p.precioVenta?.let { decimalCampo(it.toDouble()) } ?: ""),
     CampoGestion.DESCRIPCION to p.descripcion,
 )
 
@@ -196,6 +207,17 @@ internal fun cambiosDe(p: ProductoGestion, c: Map<CampoGestion, String>): Cambio
     val precio = leerPesos(v(CampoGestion.PRECIO))
     if (!precio.isFinite() || precio <= 0) errores[CampoGestion.PRECIO] = "Escribe el precio en pesos, como 145.000."
     else if (precio != Math.round(p.precioNeto).toDouble()) cambios["precioNeto"] = JsonPrimitive(precio)
+    // Precio de venta fijo: vacío lo quita (vuelve a la ganancia de su categoría). El servidor revisa que la ganancia que
+    // deja esté en el rango permitido, también si solo cambia el costo.
+    val textoVenta = v(CampoGestion.VENTA).trim()
+    if (textoVenta.isEmpty()) {
+        if (p.precioVenta != null) cambios["precioVenta"] = JsonNull
+    } else {
+        val venta = leerPesos(textoVenta)
+        if (!venta.isFinite() || venta <= 0 || venta % 1.0 != 0.0)
+            errores[CampoGestion.VENTA] = "Escribe el precio de venta en pesos enteros, como 36.400, o déjalo vacío para usar la ganancia de su categoría."
+        else if (venta.toLong() != p.precioVenta) cambios["precioVenta"] = JsonPrimitive(venta.toLong())
+    }
     return CambiosProducto(JsonObject(cambios), errores)
 }
 
@@ -317,7 +339,9 @@ internal class GestionViewModel(private val c: Contenedor) : ViewModel() {
     }
 
     fun actualizado(nuevo: ProductoGestion) {
-        productos = productos?.map { if (it.codigo == nuevo.codigo) nuevo else it }
+        // La respuesta de «editar» no trae el origen ni el alta: se conservan los de la fila (si no, un producto agregado a
+        // mano se veía como de la planilla y perdía «Eliminar» hasta volver a cargar).
+        productos = productos?.map { if (it.codigo == nuevo.codigo) nuevo.copy(fuente = it.fuente, creada = it.creada, creadaPor = it.creadaPor) else it }
     }
 }
 
@@ -427,9 +451,9 @@ private fun FilaGestion(p: ProductoGestion, habilitado: Boolean, editar: () -> U
                 Text(nombreProducto(p.descripcion), style = MaterialTheme.typography.titleSmall, color = c.tinta)
                 Text(p.medidaTexto, style = MaterialTheme.typography.bodySmall, color = c.tintaSuave)
                 Spacer(Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                // Los códigos de lo agregado a mano son largos («IA-5607CDC4A8»): la píldora baja si no cabe, en vez de cortarse.
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                     Text(p.codigo, style = MaterialTheme.typography.labelSmall, color = c.apagado)
-                    Spacer(Modifier.width(8.dp))
                     Pildora(if (p.manual) "Agregado a mano" else "Planilla", if (p.manual) c.verdeVelo else c.tonal, if (p.manual) c.verde else c.tintaSuave)
                 }
             }
@@ -438,6 +462,15 @@ private fun FilaGestion(p: ProductoGestion, habilitado: Boolean, editar: () -> U
                 Text(pesos(p.precioNeto), style = MaterialTheme.typography.titleSmall, color = c.tinta)
                 Text("Costo de fábrica sin IVA", style = MaterialTheme.typography.labelSmall, color = c.apagado)
             }
+        }
+        // El precio de venta en su propia línea, a todo el ancho: en la columna del costo angostaba el nombre y la píldora.
+        p.unitario?.let { venta ->
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Precio de venta sin IVA: ${pesos(venta)} · ${if (p.precioVenta != null) "precio fijo · " else ""}ganancia ${gananciaTexto(venta.toDouble(), p.precioNeto)}",
+                style = MaterialTheme.typography.bodySmall,
+                color = c.tintaSuave,
+            )
         }
         Spacer(Modifier.height(8.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -566,6 +599,17 @@ private fun EditorProducto(producto: ProductoGestion, cerrar: () -> Unit, guarda
                 numero = true,
             )
             campo(CampoGestion.PRECIO, "Costo de fábrica sin IVA", ayuda = "Costo de fábrica, sin la ganancia de venta.", numero = true)
+            // La ganancia que deja el precio de venta escrito, mientras se escribe.
+            val costoEscrito = leerPesos(valores.getValue(CampoGestion.PRECIO))
+            val ventaEscrita = valores.getValue(CampoGestion.VENTA).trim().takeIf { it.isNotEmpty() }?.let(::leerPesos)
+            campo(
+                CampoGestion.VENTA,
+                "Precio de venta sin IVA (opcional)",
+                ayuda = if (ventaEscrita != null && ventaEscrita.isFinite() && ventaEscrita > 0 && costoEscrito.isFinite() && costoEscrito > 0)
+                    "Se vende siempre a este precio: ganancia de ${gananciaTexto(ventaEscrita, costoEscrito)}. Vacío, usa la ganancia de su categoría."
+                else "Si lo escribes, se vende siempre a este precio y la ganancia se calcula sola. Vacío, usa la ganancia de su categoría${if (producto.precioVenta == null && producto.unitario != null) " (hoy ${pesos(producto.unitario)})" else ""}.",
+                numero = true,
+            )
             campo(CampoGestion.DESCRIPCION, "Descripción", ayuda = "Es el texto que aparece en la cotización y el PDF.", lineas = 2)
             error?.let { Aviso(it, tono = TonoAviso.PELIGRO) }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { leerPesos } from '@/negocio/cifras';
-import { pesos } from '@/negocio/precios';
+import { pesos, porcentaje } from '@/negocio/precios';
 import type { ProductoEliminado } from '@/servidor/repositorio-catalogo';
 import type { Avisar } from './avisos';
 import type { ProductoAdministrable } from './contrato';
@@ -34,6 +34,7 @@ type Campos = Record<
   | 'altoMax'
   | 'largo'
   | 'precio'
+  | 'venta'
   | 'descripcion',
   string
 >;
@@ -51,9 +52,13 @@ type Cambios = Partial<
     | 'altoMax'
     | 'largo'
     | 'precioNeto'
+    | 'precioVenta'
     | 'descripcion'
   >
 >;
+
+/** Ganancia que deja un precio de venta sobre su costo, como en la cotización («100 %»). */
+export const gananciaTexto = (venta: number, costo: number) => porcentaje(Math.round((venta / costo - 1) * 10000) / 100);
 
 export const campos = (p: ProductoAdministrable): Campos => ({
   modelo: p.modelo,
@@ -68,6 +73,8 @@ export const campos = (p: ProductoAdministrable): Campos => ({
   largo: decimalCampo(p.largo),
   // La planilla trae precios con decimales: se editan redondeados y solo se envían si cambian.
   precio: decimalCampo(Math.round(p.precioNeto)),
+  // Vacío: el producto se vende con la ganancia de su categoría.
+  venta: p.precioVenta != null ? decimalCampo(p.precioVenta) : '',
   descripcion: p.descripcion,
 });
 
@@ -113,6 +120,18 @@ export function cambiosDe(p: ProductoAdministrable, c: Campos) {
   const precio = leerPesos(c.precio);
   if (!Number.isFinite(precio) || precio <= 0) errores.precio = 'Escribe el precio en pesos, como 145.000.';
   else if (precio !== Math.round(p.precioNeto)) cambios.precioNeto = precio;
+  // Precio de venta fijo: vacío lo quita (vuelve a la ganancia de su categoría). El servidor revisa que la ganancia
+  // que deja esté en el rango permitido, también si solo cambia el costo.
+  const textoVenta = c.venta.trim();
+  const ventaActual = p.precioVenta ?? null;
+  if (!textoVenta) {
+    if (ventaActual !== null) cambios.precioVenta = null;
+  } else {
+    const venta = leerPesos(textoVenta);
+    if (!Number.isSafeInteger(venta) || venta <= 0)
+      errores.venta = 'Escribe el precio de venta en pesos enteros, como 36.400, o déjalo vacío para usar la ganancia de su categoría.';
+    else if (venta !== ventaActual) cambios.precioVenta = venta;
+  }
   return { cambios, errores };
 }
 
@@ -280,6 +299,7 @@ export function GestionManuales({ avisar }: { avisar: Avisar }) {
                 <th scope="col">Producto / código</th>
                 <th scope="col">Medida</th>
                 <th scope="col">Costo de fábrica sin IVA</th>
+                <th scope="col">Precio de venta sin IVA</th>
                 <th scope="col">
                   <span className="sr-only">Acciones</span>
                 </th>
@@ -296,6 +316,14 @@ export function GestionManuales({ avisar }: { avisar: Avisar }) {
                   </td>
                   <td data-etiqueta="Medida">{medidaProducto(p)}</td>
                   <td data-etiqueta="Costo de fábrica sin IVA">{pesos(p.precioNeto)}</td>
+                  <td data-etiqueta="Precio de venta sin IVA">
+                    {p.unitario != null ? pesos(p.unitario) : '—'}
+                    {p.unitario != null && (
+                      <small>
+                        {p.precioVenta != null ? 'Precio fijo · ' : ''}ganancia {gananciaTexto(p.unitario, p.precioNeto)}
+                      </small>
+                    )}
+                  </td>
                   <td className="celda-acciones">
                     <button
                       type="button"
@@ -425,6 +453,13 @@ function EditorProducto({
   const formulario = useRef<HTMLFormElement>(null);
   const puerta = valores.familia === 'PUERTA';
   const tieneRango = valores.altoMin.trim() !== '' || valores.altoMax.trim() !== '';
+  // La ganancia que deja el precio de venta escrito, mientras se escribe.
+  const costoEscrito = leerPesos(valores.precio);
+  const ventaEscrita = valores.venta.trim() ? leerPesos(valores.venta) : null;
+  const ayudaVenta =
+    ventaEscrita !== null && Number.isFinite(ventaEscrita) && ventaEscrita > 0 && Number.isFinite(costoEscrito) && costoEscrito > 0
+      ? `Se vende siempre a este precio: ganancia de ${gananciaTexto(ventaEscrita, costoEscrito)}. Vacío, usa la ganancia de su categoría.`
+      : `Si lo escribes, se vende siempre a este precio y la ganancia se calcula sola. Vacío, usa la ganancia de su categoría${producto.precioVenta == null && producto.unitario != null ? ` (hoy ${pesos(producto.unitario)})` : ''}.`;
 
   async function guardar(evento: FormEvent) {
     evento.preventDefault();
@@ -520,6 +555,7 @@ function EditorProducto({
               ayuda: `En metros (2,10), centímetros (210 cm) o milímetros (2100 mm), ${textoRangoMedida('alto', valores.familia)}.`,
             })}
           {campo('precio', 'Costo de fábrica sin IVA', { numero: true, ayuda: 'Costo de fábrica, sin la ganancia de venta.' })}
+          {campo('venta', 'Precio de venta sin IVA (opcional)', { numero: true, ayuda: ayudaVenta })}
           {campo('descripcion', 'Descripción', { ancho: true, ayuda: 'Es el texto que aparece en la cotización y el PDF.' })}
         </div>
         {error && (
