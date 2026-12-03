@@ -30,6 +30,15 @@ export interface AltaProductosChat {
   proponer(datos: BorradorProducto): { id: string; propuesta: Producto; avisos: string[] };
   /** Reglas comerciales vigentes: el IVA para pasar a neto y los márgenes de las categorías. */
   reglas(): Pick<ReglasComerciales, 'ajuste' | 'iva' | 'margenes'>;
+  /** Lectura del catálogo para los cambios por chat (`gestionar_catalogo`); sin ella, no se ofrecen. */
+  catalogo?: {
+    productos(): Producto[];
+    /** Códigos de los productos agregados a mano: solo esos se eliminan. */
+    manuales(): Set<string>;
+    /** Productos manuales en la papelera. */
+    eliminados(): Producto[];
+    modelos(): string[];
+  };
 }
 
 /** Propuesta lista para confirmar con `{ tipo: 'confirmar', id }` en /api/catalogo. */

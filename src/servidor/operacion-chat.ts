@@ -10,10 +10,14 @@ import { pesos } from '../negocio/precios';
 
 type EntradaOperacion = z.infer<typeof operacionSchema>;
 
-/** Acción del chat que la persona confirma en la interfaz; al confirmarla se envía `accion` a /api/accion. */
+/**
+ * Acción del chat que la persona confirma en la interfaz; al confirmarla se envía `accion` a /api/accion o, con
+ * `destino` «catalogo», a /api/catalogo.
+ */
 export interface ConfirmarAccion {
-  /** Cuerpo de /api/accion, con el id y la versión de la cotización. */
-  accion: { tipo: string; id: string; actualizada?: string } & Record<string, unknown>;
+  /** Cuerpo de la petición: en /api/accion, con el id y la versión de la cotización. */
+  accion: { tipo: string; id?: string; actualizada?: string } & Record<string, unknown>;
+  destino?: 'catalogo';
   titulo: string;
   mensaje: string;
   detalles: { etiqueta: string; valor: string }[];

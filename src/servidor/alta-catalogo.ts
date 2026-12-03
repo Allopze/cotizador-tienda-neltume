@@ -597,5 +597,11 @@ export function altaPorChat(
   return {
     proponer: (datos) => servicio.proponerManual(undefined, datos, usuarioId),
     reglas: () => leerConfiguracionNegocio(db).reglas,
+    catalogo: {
+      productos: () => catalogo.todos(),
+      manuales: () => new Set(catalogo.listarManuales().map((p) => p.codigo)),
+      eliminados: () => catalogo.productosEliminados(),
+      modelos: () => catalogo.modelos(),
+    },
   };
 }

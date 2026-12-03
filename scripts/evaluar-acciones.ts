@@ -49,6 +49,7 @@ const modelos =
 const repeticiones = Math.max(1, Math.floor(Number(values.repeticiones)) || 1);
 const paralelo = Math.max(1, Math.floor(Number(values.paralelo)) || 4);
 const catalogo = await cargarCatalogo();
+const productos = catalogo.todos();
 
 const conColor = process.stdout.isTTY && !process.env.NO_COLOR;
 const pintar = (codigo: string) => (t: string) => (conColor ? `\x1b[${codigo}m${t}\x1b[0m` : t);
@@ -66,7 +67,7 @@ async function correr(llm: CommandCodeLLM, caso: CasoAccion): Promise<Corrida> {
     const salida = await llm.interpretar(contextoDeCaso(caso, catalogo), {
       revisar: (s) => correccionAprobada(s, caso.cotizacion.estado),
     });
-    const resultado = resultadoDeSalida(caso, salida);
+    const resultado = resultadoDeSalida(caso, salida, productos);
     return { resultado, errores: evaluarResultado(caso, resultado), ms: Date.now() - inicio };
   } catch (error) {
     return { resultado: null, errores: [`error del proveedor: ${(error as Error).message}`], ms: Date.now() - inicio };
