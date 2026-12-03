@@ -3,7 +3,7 @@ import { LARGO_OBSERVACION_ITEM } from '../negocio/limites';
 import { FABRICAS } from '../negocio/estado';
 const texto = z.string().max(300).nullable();
 /** Campos que el modelo a veces devuelve como texto («"2"»): se convierten antes de validar (auditoría BUG-052). */
-const CAMPOS_NUMERO = new Set(['cantidad', 'ancho', 'alto', 'valor', 'indice']);
+const CAMPOS_NUMERO = new Set(['cantidad', 'ancho', 'alto', 'valor', 'indice', 'anchoMin', 'anchoMax', 'largo', 'margen']);
 /** Listas de la respuesta que no pueden superar los 100 elementos del límite. */
 const LISTAS = ['items', 'agregar', 'quitar', 'asignaciones'];
 /**
@@ -239,11 +239,26 @@ export const atributosProductoSchema = z
     largo: z.number().finite().nullable(),
   })
   .strict();
+/**
+ * Producto nuevo para el catálogo, pedido por el chat («agrega al catálogo la puerta Lican en lenga de 80 a 85 por
+ * 2,00; le cuesta $18.200 + IVA y se vende a $36.400 + IVA»). `costo` es lo que cobra la fábrica; `venta`, el precio
+ * de venta de una unidad; `margen`, la ganancia en porcentaje tal como está escrita (100 es 100 %). Las cifras se
+ * devuelven tal como están escritas: el servidor comprueba que lo estén, calcula el neto, el margen y el precio, y
+ * pide confirmar antes de guardar.
+ */
+export const crearProductoSchema = atributosProductoSchema
+  .extend({
+    costo: precioSchema.nullable(),
+    venta: precioSchema.nullable(),
+    margen: z.number().nullable(),
+  })
+  .strict();
 export const salidaSchema = z.discriminatedUnion('name', [
   z.object({ name: z.literal('actualizar_cotizacion'), input: actualizarSchema }).strict(),
   z.object({ name: z.literal('modificar_cotizacion'), input: modificarSchema }).strict(),
   z.object({ name: z.literal('aprobar_cotizacion'), input: aprobarSchema }).strict(),
   z.object({ name: z.literal('asignar_fabricas'), input: asignarFabricasSchema }).strict(),
   z.object({ name: z.literal('cambiar_numero'), input: cambiarNumeroSchema }).strict(),
+  z.object({ name: z.literal('crear_producto'), input: crearProductoSchema }).strict(),
   z.object({ name: z.literal('responder'), input: responderSchema }).strict(),
 ]);

@@ -70,7 +70,7 @@ import { dimensionesEnMilimetros } from '@/negocio/medidas';
 import { avancePedido } from '@/negocio/pasos';
 import { preguntasPendientes } from '@/negocio/pendientes';
 import { tamanoReferencia } from '@/negocio/personalizados';
-import { categoriaMargen, MARGENES_INICIALES, margenProducto, pesos, porcentaje, porcentajeIva } from '@/negocio/precios';
+import { categoriaMargen, MARGENES_INICIALES, margenEstandar, margenProducto, pesos, porcentaje, porcentajeIva } from '@/negocio/precios';
 import { textoMargen } from '@/negocio/ganancia';
 import { descuentoEscrito, errorDescuentoItem } from '@/negocio/descuento-item';
 import { SIN_CATALOGO } from '@/negocio/personalizados';
@@ -313,6 +313,13 @@ function vectores() {
       [PRODUCTOS[0], { ajuste: 0.3 }],
       [PRODUCTOS[0], { ajuste: 0.3, margenes: { otros: 0.4 } as unknown as typeof MARGENES_INICIALES }],
       [PRODUCTOS[1], { ajuste: 0.3, margenes: {} as typeof MARGENES_INICIALES }],
+    ]),
+    // Con precio de venta fijo, su margen; uno fuera del rango permitido (más de 500 %) no vale y usa la categoría.
+    margenEstandar: casos(margenEstandar, [
+      [PRODUCTOS_MARGEN[0], { ajuste: 0.25, margenes: MARGENES_INICIALES }],
+      [{ ...PRODUCTOS_MARGEN[0], precioNeto: 18200, precioVenta: 36400 }, { ajuste: 0.25, margenes: MARGENES_INICIALES }],
+      [{ ...PRODUCTOS_MARGEN[0], precioNeto: 12345, precioVenta: 20000 }, { ajuste: 0.25 }],
+      [{ ...PRODUCTOS_MARGEN[0], precioNeto: 18200, precioVenta: 200000 }, { ajuste: 0.25, margenes: MARGENES_INICIALES }],
     ]),
     textoMargen: casos(textoMargen, [[0.85, 0.42, 'linea'], [0.55, 0.55, 'categoria'], [0.25, 0.3333, 'cotizacion'], [1.2, -0.1, 'precio']]),
     errorDescuentoItem: casos(errorDescuentoItem, [

@@ -919,11 +919,13 @@ p + .pregunta-opciones {
 .catalog-preview h3 {
   font: var(--serif-3) / 1.45 var(--serif);
 }
-.catalog-preview dl {
+.catalog-preview dl,
+.confirmar-producto {
   margin: 13px 0 8px;
   border-top: 1px solid var(--line-soft);
 }
-.catalog-preview dl > div {
+.catalog-preview dl > div,
+.confirmar-producto > div {
   display: flex;
   justify-content: space-between;
   gap: 16px;
@@ -931,10 +933,12 @@ p + .pregunta-opciones {
   border-bottom: 1px solid var(--line-soft);
   font-size: var(--fs-md);
 }
-.catalog-preview dt {
+.catalog-preview dt,
+.confirmar-producto dt {
   color: var(--muted);
 }
-.catalog-preview dd {
+.catalog-preview dd,
+.confirmar-producto dd {
   margin: 0;
   text-align: right;
   font-weight: 600;

@@ -22,7 +22,14 @@ export interface Producto {
   altoMin?: number | null;
   altoMax?: number | null;
   largo: number;
+  /** Costo de fábrica sin IVA. */
   precioNeto: number;
+  /**
+   * Precio de venta sin IVA fijado para este producto (pesos enteros): reemplaza el margen de su categoría. Solo lo
+   * traen productos agregados a mano con su precio de venta («cuesta $18.200 y se vende a $36.400»); ausente, el
+   * precio sale del margen de la categoría.
+   */
+  precioVenta?: number | null;
   descripcion: string;
   filaOrigen: number;
 }

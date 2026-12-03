@@ -17,7 +17,7 @@ import {
   type Mensaje,
 } from '@/negocio/estado';
 import type { Cliente, SolicitudItem } from '@/catalogo/tipos';
-import { pesos } from '@/negocio/precios';
+import { pesos, porcentaje } from '@/negocio/precios';
 import { ANTICIPO_TEXTO } from '@/negocio/limites';
 import type { OpcionCotizacion } from '@/servidor/referencias';
 import { CotizacionPanel, descripcionItem, type AccionesPanel, type Operacion } from './cotizacion-panel';
@@ -1485,10 +1485,84 @@ export function Cotizador({
     }
   }
 
+  /**
+   * Producto nuevo pedido por chat: se confirma aquí y se guarda con el alta del catálogo. Si la cotización de la
+   * conversación tenía productos pendientes, se recalcula para que el nuevo se cotice de inmediato.
+   */
+  async function crearProductoDesdeChat(
+    c: NonNullable<Resultado['confirmarProducto']>,
+    conversacion: Cotizacion,
+    efimera: boolean,
+  ) {
+    const ganancia = (m: number) => porcentaje(Math.round(m * 10000) / 100);
+    const ok = await confirmar({
+      titulo: 'Agregar al catálogo',
+      mensaje: (
+        <>
+          <p>
+            ¿Agregar «{c.producto.descripcion}» al catálogo? Queda disponible para todas las cotizaciones.
+          </p>
+          <dl className="confirmar-producto">
+            <div>
+              <dt>Costo de fábrica sin IVA</dt>
+              <dd>{pesos(c.producto.precioNeto)}</dd>
+            </div>
+            <div>
+              <dt>Precio de venta sin IVA</dt>
+              <dd>{pesos(c.precioVenta)}</dd>
+            </div>
+            <div>
+              <dt>Ganancia</dt>
+              <dd>
+                {ganancia(c.margen)}
+                {c.fijo
+                  ? c.categoria
+                    ? ` (precio fijo; la categoría ${c.categoria} usa ${ganancia(c.margenCategoria)})`
+                    : ' (precio fijo)'
+                  : c.categoria
+                    ? ` (la de la categoría ${c.categoria})`
+                    : ''}
+              </dd>
+            </div>
+          </dl>
+        </>
+      ),
+      aceptar: 'Agregar al catálogo',
+    });
+    const anotar = (texto: string) => {
+      if (efimera) setCharla((m) => [...m, { rol: 'asistente', texto }]);
+      else setNotaLocal({ id: conversacion.id, texto });
+      setAnuncio(texto);
+    };
+    if (!ok) {
+      anotar('Alta del producto cancelada.');
+      pedirJSON('/api/catalogo', { json: { tipo: 'cancelar', id: c.id } }).catch(() => {
+        // La propuesta expira sola; no hay nada más que hacer.
+      });
+      return;
+    }
+    setEnCurso('workflow');
+    limpiar('operacion');
+    try {
+      await pedirJSON('/api/catalogo', { json: { tipo: 'confirmar', id: c.id } });
+      anotar(`Agregado al catálogo: ${c.producto.descripcion}, a ${pesos(c.precioVenta)} sin IVA.`);
+      // Un pendiente de ese producto se cotiza ahora: recalcular es editar sin cambios, como al crearlo desde el pendiente.
+      if (!efimera && conversacion.estado === 'borrador' && conversacion.incompletos.length)
+        recibir(await peticion({ tipo: 'editar', id: conversacion.id, actualizada: conversacion.actualizada }), {
+          previa: conversacion,
+        });
+    } catch (e) {
+      fallo(e);
+    } finally {
+      setEnCurso(null);
+    }
+  }
+
   async function responder(d: Resultado, previa: Cotizacion | null) {
     recibir(d, { anunciar: true, previa });
     if (d.confirmar) await aprobarDesdeChat(d.confirmar, d.cotizacion, !!d.efimera);
     if (d.confirmarNumero) await cambiarNumeroDesdeChat(d.confirmarNumero, d.cotizacion);
+    if (d.confirmarProducto) await crearProductoDesdeChat(d.confirmarProducto, d.cotizacion, !!d.efimera);
   }
 
   async function enviar(e: FormEvent) {

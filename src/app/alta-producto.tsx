@@ -9,7 +9,8 @@ import {
   NOMBRES_CATEGORIA_MARGEN,
   pesos,
   porcentaje,
-  precioConMargen,
+  precioCatalogo,
+  precioVentaFijo,
   REGLAS,
   type ReglasComerciales,
 } from '@/negocio/precios';
@@ -39,6 +40,7 @@ interface Borrador {
   anchoMax: number | null;
   largo: number | null;
   precioNeto: number | null;
+  precioVenta?: number | null;
 }
 interface Respuesta {
   id: string;
@@ -51,7 +53,7 @@ interface Respuesta {
 }
 /** Valores del formulario tal como se escriben (decimales con coma). */
 type Campos = Record<
-  'familia' | 'modelo' | 'madera' | 'tipo' | 'medida' | 'anchoMin' | 'anchoMax' | 'largo' | 'precio',
+  'familia' | 'modelo' | 'madera' | 'tipo' | 'medida' | 'anchoMin' | 'anchoMax' | 'largo' | 'precio' | 'venta',
   string
 >;
 
@@ -65,6 +67,7 @@ const VACIO: Campos = {
   anchoMax: '',
   largo: '',
   precio: '',
+  venta: '',
 };
 
 /**
@@ -136,13 +139,18 @@ export function AltaProducto({ asistente, inicial, alGuardar, alCambiarSucio }: 
   }, [sucio, alCambiarSucio]);
   // Sin tipo elegido se muestran los campos de puerta (lo más común), no los de accesorio (QA 2026-11).
   const puerta = !campos.familia || campos.familia === 'PUERTA';
-  /** Precio de venta, ganancia y categoría con que se cotizará el producto propuesto. */
+  /**
+   * Precio de venta, ganancia y categoría con que se cotizará el producto propuesto. Con precio de venta fijo, la
+   * ganancia sale de él y la categoría solo se muestra como referencia.
+   */
   const venta = (p: Producto) => {
-    const margen = margenProducto(p, reglasPrecio);
+    const { precio, margen } = precioCatalogo(p, reglasPrecio);
     return {
-      precio: precioConMargen(p.precioNeto, margen),
-      ganancia: porcentaje(margen * 100),
+      precio,
+      ganancia: porcentaje(Math.round(margen * 10000) / 100),
+      fijo: precioVentaFijo(p) !== null,
       categoria: reglasPrecio.margenes ? NOMBRES_CATEGORIA_MARGEN[categoriaMargen(p)] : null,
+      margenCategoria: porcentaje(Math.round(margenProducto(p, reglasPrecio) * 10000) / 100),
     };
   };
 
@@ -212,6 +220,7 @@ export function AltaProducto({ asistente, inicial, alGuardar, alCambiarSucio }: 
       anchoMax: b.anchoMax !== null ? decimalCampo(b.anchoMax) : c.anchoMax,
       largo: b.largo !== null ? decimalCampo(b.largo) : c.largo,
       precio: b.precioNeto !== null ? decimalCampo(b.precioNeto) : c.precio,
+      venta: b.precioVenta != null ? decimalCampo(b.precioVenta) : c.venta,
     }));
   }
 
@@ -240,6 +249,7 @@ export function AltaProducto({ asistente, inicial, alGuardar, alCambiarSucio }: 
     evento.preventDefault();
     if (ocupado || guardado) return;
     const precio = campos.precio.trim() ? leerPesos(campos.precio) : null;
+    const precioVenta = campos.venta.trim() ? leerPesos(campos.venta) : null;
     // Lo que falta se marca en su campo antes de ir al servidor; el foco va al primero.
     const faltan: Partial<Record<keyof Campos, string>> = {};
     if (!campos.familia) faltan.familia = 'Elige el tipo de producto.';
@@ -252,6 +262,8 @@ export function AltaProducto({ asistente, inicial, alGuardar, alCambiarSucio }: 
     } else if (!campos.medida.trim()) faltan.medida = 'Escribe la medida o escuadría.';
     if (medidas.errores.largo) faltan.largo = medidas.errores.largo;
     if (precio === null || !Number.isFinite(precio) || precio <= 0) faltan.precio = 'Escribe el costo de fábrica sin IVA, en pesos.';
+    if (precioVenta !== null && (!Number.isSafeInteger(precioVenta) || precioVenta <= 0))
+      faltan.venta = 'Escribe el precio de venta sin IVA en pesos enteros, o déjalo vacío para usar la ganancia de la categoría.';
     setErrores(faltan);
     const primero = Object.keys(faltan)[0];
     if (primero) {
@@ -277,6 +289,7 @@ export function AltaProducto({ asistente, inicial, alGuardar, alCambiarSucio }: 
           anchoMax: medidas.anchoMax,
           largo: medidas.largo,
           precioNeto: precio !== null && Number.isFinite(precio) && precio > 0 ? precio : null,
+          precioVenta,
         },
       });
       setId(data.id);
@@ -298,7 +311,8 @@ export function AltaProducto({ asistente, inicial, alGuardar, alCambiarSucio }: 
         <p>
           ¿Agregar «{propuesta.descripcion}» al catálogo con costo de fábrica sin IVA{' '}
           {pesos(propuesta.precioNeto)}? Se venderá a {pesos(venta(propuesta).precio)} sin IVA (ganancia de{' '}
-          {venta(propuesta).ganancia}).
+          {venta(propuesta).ganancia}
+          {venta(propuesta).fijo ? ', con precio de venta fijo' : ''}).
         </p>
       ),
       aceptar: 'Agregar al catálogo',
@@ -401,7 +415,7 @@ export function AltaProducto({ asistente, inicial, alGuardar, alCambiarSucio }: 
         value={campos[nombre]}
         onChange={(e) => cambiar(nombre, e.target.value)}
         placeholder={extra.placeholder}
-        inputMode={['anchoMin', 'anchoMax', 'largo', 'precio'].includes(nombre) ? 'decimal' : undefined}
+        inputMode={['anchoMin', 'anchoMax', 'largo', 'precio', 'venta'].includes(nombre) ? 'decimal' : undefined}
         maxLength={120}
         disabled={!!ocupado}
         aria-invalid={errores[nombre] ? true : undefined}
@@ -531,6 +545,10 @@ export function AltaProducto({ asistente, inicial, alGuardar, alCambiarSucio }: 
             placeholder: 'Ej.: 145.000',
             ayuda: 'Lo que cobra la fábrica, sin la ganancia de venta: la revisión muestra el precio de venta.',
           })}
+          {campo('venta', 'Precio de venta sin IVA (opcional)', {
+            placeholder: 'Ej.: 36.400',
+            ayuda: 'Si lo escribes, el producto se vende siempre a este precio y la ganancia se calcula sola. Vacío, usa la ganancia de su categoría.',
+          })}
         </div>
         <div className="alta-acciones">
           <button type="submit" className="button primary" disabled={!!ocupado}>
@@ -573,11 +591,23 @@ export function AltaProducto({ asistente, inicial, alGuardar, alCambiarSucio }: 
               <dt>Precio de venta sin IVA (ganancia {venta(propuesta).ganancia})</dt>
               <dd>{pesos(venta(propuesta).precio)}</dd>
             </div>
-            {venta(propuesta).categoria && (
+            {venta(propuesta).fijo ? (
               <div>
-                <dt>Categoría de ganancia</dt>
-                <dd>{venta(propuesta).categoria}</dd>
+                <dt>Ganancia</dt>
+                <dd>
+                  Fija por el precio de venta
+                  {venta(propuesta).categoria
+                    ? ` (la categoría ${venta(propuesta).categoria} usa ${venta(propuesta).margenCategoria})`
+                    : ''}
+                </dd>
               </div>
+            ) : (
+              venta(propuesta).categoria && (
+                <div>
+                  <dt>Categoría de ganancia</dt>
+                  <dd>{venta(propuesta).categoria}</dd>
+                </div>
+              )
             )}
           </dl>
           {avisosAlta.length > 0 && (

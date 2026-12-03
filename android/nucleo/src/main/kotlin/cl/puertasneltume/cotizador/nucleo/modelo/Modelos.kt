@@ -123,6 +123,8 @@ data class Producto(
     val altoMax: Double? = null,
     val largo: Double = 0.0,
     val precioNeto: Double = 0.0,
+    /** Precio de venta sin IVA fijo del producto (pesos enteros); null, se vende con la ganancia de su categoría. */
+    val precioVenta: Long? = null,
     val descripcion: String = "",
     val filaOrigen: Int = 0,
 )
@@ -434,6 +436,24 @@ data class ConfirmarNumero(
     val numero: Int,
 )
 
+/**
+ * Producto nuevo pedido por chat (`crear_producto`): se confirma con `{ tipo: "confirmar", id }` en `POST /api/catalogo`,
+ * como el alta del catálogo.
+ */
+@Serializable
+data class ConfirmarProducto(
+    val id: String,
+    val producto: Producto,
+    /** Precio de venta sin IVA con que se cotizará. */
+    val precioVenta: Long,
+    /** Ganancia que deja ese precio (fracción: 1.0 = 100 %). */
+    val margen: Double,
+    /** El precio de venta queda fijo en el producto. */
+    val fijo: Boolean = false,
+    val categoria: String? = null,
+    val margenCategoria: Double = 0.0,
+)
+
 @Serializable
 data class ItemCambio(val indice: Int, val descripcion: String)
 
@@ -460,6 +480,7 @@ data class Resultado(
     val seleccion: List<OpcionCotizacion> = emptyList(),
     val confirmar: ConfirmarAprobacion? = null,
     val confirmarNumero: ConfirmarNumero? = null,
+    val confirmarProducto: ConfirmarProducto? = null,
     val avisos: List<String> = emptyList(),
     val cambios: CambiosCotizacion? = null,
     val eliminada: Boolean = false,

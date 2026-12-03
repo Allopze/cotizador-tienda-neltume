@@ -42,6 +42,16 @@ fun margenProducto(p: Producto, ajuste: Double, margenes: Map<String, Double>?):
     return margenes[categoriaMargen(p)] ?: margenes["otros"] ?: ajuste
 }
 
+/**
+ * Margen estándar de un producto (src/negocio/precios.ts `margenEstandar`): el que deja su precio de venta fijo, si lo
+ * tiene y está dentro del rango permitido sobre su costo; si no, el de su categoría.
+ */
+fun margenEstandar(p: Producto, ajuste: Double, margenes: Map<String, Double>?): Double {
+    val fijo = p.precioVenta
+    return if (fijo != null && fijo > 0 && Limites.precioEnRango(fijo.toDouble(), p.precioNeto)) fijo / p.precioNeto - 1
+    else margenProducto(p, ajuste, margenes)
+}
+
 /** «Ganancia estándar: 55 % · Ganancia aplicada: 42 % · cambiada a mano en esta línea». Márgenes en fracción. */
 fun textoMargen(estandar: Double, aplicado: Double, origen: OrigenMargen): String {
     val sufijo = when (origen) {

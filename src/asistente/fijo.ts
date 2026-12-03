@@ -21,6 +21,30 @@ export class LLMFijo implements LLM {
           numero: Number(numeroNuevo[3]),
         },
       };
+    // «agrega al catálogo la puerta Lican en lenga de 80 a 85 por 2,00, le cuesta 18.200 + iva y el precio de venta es
+    // 36.400 + iva»: como la IA real, las cifras van tal como están escritas.
+    const alta = c.mensaje.match(
+      /\bal cat[aá]logo la puerta (\p{L}+) en (\p{L}+) de (\d+) a (\d+) por (\d+(?:,\d+)?).*?cuesta ([\d.]+)(?:.*?venta (?:es )?([\d.]+))?/iu,
+    );
+    if (alta) {
+      const pesos = (t: string | undefined) => (t ? { valor: Number(t.replace(/\./g, '')), iva: 'neto' as const } : null);
+      return {
+        name: 'crear_producto',
+        input: {
+          modelo: alta[1].toUpperCase(),
+          familia: 'PUERTA',
+          madera: alta[2].toUpperCase(),
+          tipo: null,
+          medida: null,
+          anchoMin: Number(alta[3]) / 100,
+          anchoMax: Number(alta[4]) / 100,
+          largo: Number(alta[5].replace(',', '.')),
+          costo: pesos(alta[6]),
+          venta: pesos(alta[7]),
+          margen: null,
+        },
+      };
+    }
     // «todo a Santiago», «las Coz Coz a Santiago y lo demás a Panguipulli»: cada ítem que el mensaje nombra.
     const reparto = [...c.mensaje.matchAll(/\b(todo|lo dem[aá]s|las? [\p{L} ]+?)\s+(?:van\s+)?a\s+(panguipulli|santiago)\b/giu)];
     if (reparto.length && c.borrador.items.length) {

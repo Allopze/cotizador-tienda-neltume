@@ -86,6 +86,7 @@ const productoSchema = z.object({
   altoMax: z.number().nullable().optional(),
   largo: z.number(),
   precioNeto: z.number(),
+  precioVenta: z.number().int().positive().nullable().optional(),
   descripcion: z.string(),
   filaOrigen: z.number().int(),
 }).refine((p) => p.familia === 'OTRO' || p.madera.length > 0, { path: ['madera'] });

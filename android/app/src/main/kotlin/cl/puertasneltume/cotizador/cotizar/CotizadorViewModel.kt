@@ -12,6 +12,7 @@ import cl.puertasneltume.cotizador.nucleo.api.SesionVencida
 import cl.puertasneltume.cotizador.nucleo.api.texto
 import cl.puertasneltume.cotizador.nucleo.modelo.ConfirmarAprobacion
 import cl.puertasneltume.cotizador.nucleo.modelo.ConfirmarNumero
+import cl.puertasneltume.cotizador.nucleo.modelo.ConfirmarProducto
 import cl.puertasneltume.cotizador.nucleo.modelo.Cotizacion
 import cl.puertasneltume.cotizador.nucleo.modelo.EstadoCotizacion
 import cl.puertasneltume.cotizador.nucleo.modelo.Fabrica
@@ -32,6 +33,7 @@ import cl.puertasneltume.cotizador.nucleo.reglas.nombreFabrica
 import cl.puertasneltume.cotizador.nucleo.reglas.numeroCotizacion
 import cl.puertasneltume.cotizador.nucleo.reglas.pedidoGenerado
 import cl.puertasneltume.cotizador.nucleo.reglas.pesos
+import cl.puertasneltume.cotizador.nucleo.reglas.porcentaje
 import cl.puertasneltume.cotizador.nucleo.reglas.puedeAnular
 import cl.puertasneltume.cotizador.nucleo.reglas.respuesta
 import cl.puertasneltume.cotizador.nucleo.reglas.resumenCambios
@@ -491,6 +493,7 @@ class CotizadorViewModel(private val c: Contenedor) : ViewModel() {
         val d = crudo.valor
         d.confirmar?.let { aprobarDesdeChat(it, d.cotizacion, d.efimera) }
         d.confirmarNumero?.let { cambiarNumeroDesdeChat(it, d.cotizacion) }
+        d.confirmarProducto?.let { crearProductoDesdeChat(it, d.cotizacion, d.efimera) }
     }
 
     fun elegirReferencia(opcion: OpcionCotizacion) {
@@ -568,6 +571,54 @@ class CotizadorViewModel(private val c: Contenedor) : ViewModel() {
             return
         }
         ejecutar(Operacion.FLUJO, Acciones.cambiarNumero(cn.id, cn.actualizada, cn.documento, cn.numero, cn.fabrica), conversacion)
+    }
+
+    /**
+     * Producto nuevo pedido por chat: se confirma aquí y se guarda con el alta del catálogo, como en la web. Si la
+     * cotización de la conversación tenía productos pendientes, se recalcula para que el nuevo se cotice de inmediato.
+     */
+    private suspend fun crearProductoDesdeChat(cp: ConfirmarProducto, conversacion: Cotizacion, efimera: Boolean) {
+        fun ganancia(m: Double) = porcentaje(Math.round(m * 10000) / 100.0)
+        val explicacion = when {
+            cp.fijo && cp.categoria != null -> " (precio fijo; la categoría ${cp.categoria} usa ${ganancia(cp.margenCategoria)})"
+            cp.fijo -> " (precio fijo)"
+            cp.categoria != null -> " (la de la categoría ${cp.categoria})"
+            else -> ""
+        }
+        val ok = confirmar(
+            "Agregar al catálogo",
+            "¿Agregar «${cp.producto.descripcion}» al catálogo? Queda disponible para todas las cotizaciones.",
+            "Agregar al catálogo",
+            listOf(
+                "Costo de fábrica sin IVA: ${pesos(cp.producto.precioNeto)}",
+                "Precio de venta sin IVA: ${pesos(cp.precioVenta)}",
+                "Ganancia: ${ganancia(cp.margen)}$explicacion",
+            ),
+        )
+        suspend fun anotar(texto: String) {
+            if (efimera) _estado.update { it.copy(charla = it.charla + Mensaje("asistente", texto)) }
+            else _estado.update { it.copy(nota = texto) }
+            efectos.send(Efecto.Anuncio(texto))
+        }
+        if (!ok) {
+            anotar("Alta del producto cancelada.")
+            // La propuesta expira sola si esto falla.
+            runCatching { api.catalogoAccion(buildJsonObject { put("tipo", "cancelar"); put("id", cp.id) }) }
+            return
+        }
+        _estado.update { it.copy(enCurso = Operacion.FLUJO) }
+        try {
+            api.catalogoAccion(buildJsonObject { put("tipo", "confirmar"); put("id", cp.id) })
+            anotar("Agregado al catálogo: ${cp.producto.descripcion}, a ${pesos(cp.precioVenta)} sin IVA.")
+        } catch (e: FalloApi) {
+            fallo(e, conversacion)
+            return
+        } finally {
+            _estado.update { it.copy(enCurso = null) }
+        }
+        // Un pendiente de ese producto se cotiza ahora: recalcular es editar sin cambios, como al crearlo desde el pendiente.
+        if (!efimera && conversacion.estado == EstadoCotizacion.BORRADOR && conversacion.incompletos.isNotEmpty())
+            ejecutar(Operacion.EDITAR, Acciones.editar(conversacion.id, conversacion.actualizada) {}, conversacion)
     }
 
     // --- Diálogos ---------------------------------------------------------------------------------------------

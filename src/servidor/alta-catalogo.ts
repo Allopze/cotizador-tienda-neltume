@@ -11,11 +11,24 @@ import { leerConfiguracionNegocio } from './configuracion-negocio';
 import { REGLAS } from '../negocio/precios';
 import { ErrorUsuarioCatalogo } from './errores';
 import { RepositorioCatalogoSqlite } from './repositorio-catalogo';
-import { errorMedida, rangoCampoMedida, rangoMedidas, textoRangoMedida } from '../negocio/limites';
+import {
+  errorMedida,
+  precioEnRango,
+  RANGO_MARGEN,
+  rangoCampoMedida,
+  rangoMedidas,
+  rangoPrecio,
+  textoRangoMedida,
+} from '../negocio/limites';
 import { etiquetaFamilia } from '../catalogo/familias';
+import type { AltaProductosChat } from './producto-chat';
 
 const borradorSchema = atributosProductoSchema
-  .extend({ precioNeto: z.number().positive().nullable(), avisoPrecio: z.string().nullable().optional() })
+  .extend({
+    precioNeto: z.number().positive().nullable(),
+    precioVenta: z.number().int().positive().nullable().optional(),
+    avisoPrecio: z.string().nullable().optional(),
+  })
   .strict();
 const productoSchema = z
   .object({
@@ -29,6 +42,7 @@ const productoSchema = z
     anchoMax: z.number().nullable(),
     largo: z.number().positive(),
     precioNeto: z.number().positive(),
+    precioVenta: z.number().int().positive().nullable().optional(),
     descripcion: z.string().min(1),
     filaOrigen: z.number().int(),
   })
@@ -40,7 +54,12 @@ const respuestaSchema = z
   .object({ name: z.literal('proponer_producto'), input: atributosProductoSchema })
   .strict();
 type AtributosProducto = z.infer<typeof atributosProductoSchema>;
-type BorradorProducto = AtributosProducto & { precioNeto: number | null; avisoPrecio?: string | null };
+/** `precioVenta`: precio de venta sin IVA fijo del producto; sin él, se vende con el margen de su categoría. */
+export type BorradorProducto = AtributosProducto & {
+  precioNeto: number | null;
+  precioVenta?: number | null;
+  avisoPrecio?: string | null;
+};
 type MensajeAlta = { rol: 'usuario' | 'asistente'; texto: string };
 type FilaPendiente = {
   id: string;
@@ -341,6 +360,15 @@ export class ServicioAltaCatalogo {
         : `El alto o largo debe estar ${textoRangoMedida('alto', 'PUERTA')}.`;
     if (borrador.precioNeto !== null && (borrador.precioNeto <= 0 || borrador.precioNeto > 100_000_000))
       return 'El costo de fábrica sin IVA debe ser mayor que $0 y no superar $100.000.000.';
+    const venta = borrador.precioVenta ?? null;
+    if (venta !== null) {
+      if (!Number.isSafeInteger(venta) || venta <= 0 || venta > 100_000_000)
+        return 'El precio de venta sin IVA debe ser un monto entero mayor que $0 y no superar $100.000.000.';
+      if (borrador.precioNeto !== null && !precioEnRango(venta, borrador.precioNeto)) {
+        const { min, max } = rangoPrecio(borrador.precioNeto);
+        return `Con un costo de ${formatoPrecio(borrador.precioNeto)}, el precio de venta debe estar entre ${formatoPrecio(Math.ceil(min))} y ${formatoPrecio(Math.floor(max))} sin IVA (ganancia de ${RANGO_MARGEN}).`;
+      }
+    }
     return null;
   }
 
@@ -365,6 +393,7 @@ export class ServicioAltaCatalogo {
       anchoMax: familia === 'PUERTA' ? borrador.anchoMax : null,
       largo: borrador.largo!,
       precioNeto: borrador.precioNeto!,
+      ...(borrador.precioVenta != null ? { precioVenta: borrador.precioVenta } : {}),
       descripcion: '',
       filaOrigen: 0,
     };
@@ -429,6 +458,7 @@ export class ServicioAltaCatalogo {
         anchoMax: entrada.anchoMax ?? borrador.anchoMax,
         largo: entrada.largo ?? borrador.largo,
         precioNeto,
+        precioVenta: borrador.precioVenta ?? null,
         avisoPrecio,
       };
     }
@@ -547,4 +577,25 @@ export class ServicioAltaCatalogo {
   cancelar(id: string, usuarioId: string) {
     this.db.prepare('DELETE FROM productos_pendientes WHERE id = ? AND user_id = ?').run(id, usuarioId);
   }
+}
+
+/**
+ * El alta del catálogo para el chat general (`crear_producto`), con la cuenta de quien escribe: la propuesta queda
+ * pendiente a su nombre y se confirma igual que la del catálogo. No consulta a la IA: los datos ya vienen leídos.
+ */
+export function altaPorChat(
+  db: Database.Database,
+  catalogo: RepositorioCatalogoSqlite,
+  usuarioId: string,
+): AltaProductosChat {
+  const sinIA: LLM = {
+    interpretar: async () => {
+      throw new Error('El alta por chat no consulta a la IA.');
+    },
+  };
+  const servicio = new ServicioAltaCatalogo(db, catalogo, sinIA);
+  return {
+    proponer: (datos) => servicio.proponerManual(undefined, datos, usuarioId),
+    reglas: () => leerConfiguracionNegocio(db).reglas,
+  };
 }

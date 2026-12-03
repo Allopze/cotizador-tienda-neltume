@@ -203,6 +203,8 @@ type FilaLinea = {
   alto_max: number | null;
   largo: number;
   precio_neto: number;
+  /** v34; null si el producto no tenía precio de venta fijo (o la línea es anterior). */
+  precio_venta: number | null;
   descripcion: string;
   fila_origen: number;
   cantidad: number;
@@ -307,6 +309,7 @@ const lineaDesdeFila = (l: FilaLinea): Linea => ({
   ...(l.alto_max !== null ? { altoMax: l.alto_max } : {}),
     largo: l.largo,
     precioNeto: l.precio_neto,
+    ...(l.precio_venta != null ? { precioVenta: l.precio_venta } : {}),
     descripcion: l.descripcion,
     filaOrigen: l.fila_origen,
   },
@@ -586,13 +589,13 @@ function insertarLineas(
   const insertar = db.prepare(`
     INSERT INTO ${tabla} (
       cotizacion_id, orden, codigo, modelo, familia, tipo, madera, medida, ancho_min, ancho_max, alto_min, alto_max,
-      largo, precio_neto, descripcion, fila_origen, cantidad, precio_unitario, total,
+      largo, precio_neto, precio_venta, descripcion, fila_origen, cantidad, precio_unitario, total,
       indice, ancho_solicitado, alto_solicitado, medida_solicitada, precio_unitario_personalizado,
       precio_fabrica, margen, margen_personalizado, precio_cliente, tipo_medida, observaciones, descripcion_documento,
       descuento_tipo, descuento_valor, descuento_unitario${nota ? ', fabrica' : ''}
     ) VALUES (
       @cotizacion_id, @orden, @codigo, @modelo, @familia, @tipo, @madera, @medida,
-      @ancho_min, @ancho_max, @alto_min, @alto_max, @largo, @precio_neto, @descripcion, @fila_origen,
+      @ancho_min, @ancho_max, @alto_min, @alto_max, @largo, @precio_neto, @precio_venta, @descripcion, @fila_origen,
       @cantidad, @precio_unitario, @total, @indice, @ancho_solicitado, @alto_solicitado, @medida_solicitada,
       @precio_unitario_personalizado, @precio_fabrica, @margen, @margen_personalizado, @precio_cliente, @tipo_medida, @observaciones, @descripcion_documento,
       @descuento_tipo, @descuento_valor, @descuento_unitario${nota ? ', @fabrica' : ''}
@@ -615,6 +618,7 @@ function insertarLineas(
       alto_max: l.producto.altoMax ?? null,
       largo: l.producto.largo,
       precio_neto: l.producto.precioNeto,
+      precio_venta: l.producto.precioVenta ?? null,
       descripcion: l.producto.descripcion,
       fila_origen: l.producto.filaOrigen,
       cantidad: l.cantidad,

@@ -11,7 +11,7 @@ import type { SolicitudItem } from '../catalogo/tipos';
 import type { Cotizacion } from '../negocio/estado';
 import { bajoElCosto, precioEnRango, RANGO_MARGEN } from '../negocio/limites';
 import { esLibre, productoPersonalizado } from '../negocio/personalizados';
-import { descuentoItemValido, margenProducto, pesos, precioConMargen, REGLAS, type ItemPrecio } from '../negocio/precios';
+import { descuentoItemValido, pesos, precioCatalogo, REGLAS, type ItemPrecio } from '../negocio/precios';
 
 /** Un ítem que se valoriza: su índice en el pedido y las medidas pedidas, ya resueltas. */
 export type ItemVigente = ItemPrecio & {
@@ -132,8 +132,7 @@ export function itemsVigentes(
     const especial = q.solicitudes[item.indice].personalizado;
     const costoFabrica = especial ? (q.solicitudes[item.indice].costoFabrica ?? null) : costo;
     const precio =
-      item.precioUnitario ??
-      precioConMargen(costo, item.margen ?? q.margenCotizacion ?? margenProducto(item.producto, reglas));
+      item.precioUnitario ?? precioCatalogo(item.producto, reglas, item.margen ?? q.margenCotizacion ?? null).precio;
     let problema: string | null = null;
     // Con costo de fábrica, el rango se mide contra ese costo: un especial no puede venderse con cualquier pérdida
     // (auditoría BUG-014). Sin él se mantiene el rango sobre su propio precio escrito.
