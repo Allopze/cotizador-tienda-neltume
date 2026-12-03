@@ -66,6 +66,7 @@ import {
   cantidadFlete,
   descripcionFlete,
   nombreFabrica,
+  operacionDe,
   textoNotas,
   unitarioFlete,
   type Cotizacion,
@@ -94,12 +95,13 @@ import {
   REGLAS,
   textoDescuentoItem,
 } from '../negocio/precios';
-import { estaVencida, fechaChilena } from '../negocio/vigencia';
+import { estaVencida, fechaChilena, fechaLocal } from '../negocio/vigencia';
 import type { Accion, AsignacionFabrica, CambiosCotizacion, CategoriaAviso, DiagnosticoTurno, Resultado } from './acciones';
 import type { Almacen, Unidad } from './almacen';
 import type { AltaProductosChat } from './producto-chat';
 import { cambioDescuento, claveDescuento, descuentoDe, marca, textoCambios } from './edicion';
 import { ErrorConflicto, ErrorNoEncontrado, ErrorUsuario, VERSION_OBSOLETA } from './errores';
+import { proponerOperacionPorChat } from './operacion-chat';
 import { proponerProductoPorChat } from './producto-chat';
 import { resolverReferencia } from './referencias';
 
@@ -167,7 +169,7 @@ const CAMBIO_NUMERO =
  */
 const ALTA_CATALOGO = /\bcat[aá]logo\b|\bd(?:a|ar|ale|ele)\s+de\s+alta\b/iu;
 const NO_EDITABLE_APROBADA =
-  'La cotización está aprobada y no se puede editar. Por chat puedes repartir sus ítems entre las fábricas (antes de generar las notas de pedido) o cambiar su número o el de sus notas.';
+  'La cotización está aprobada y no se puede editar. Por chat puedes registrar pagos, generar la nota de pedido, completar el despacho y la facturación, avanzar la operación, repartir sus ítems entre las fábricas o cambiar un número.';
 const PREGUNTA_FABRICA =
   '¿A qué fábrica va cada ítem? Dímelo, por ejemplo: «las Molco a Panguipulli y las Coz Coz a Santiago».';
 /**
@@ -1224,6 +1226,8 @@ export async function procesarChat(ctx: ContextoChat, accion: Extract<Accion, { 
                     estado: base.estado,
                     numero: base.numero,
                     notas: base.notas.map((n) => ({ fabrica: n.fabrica ?? null, numero: n.numero })),
+                    ...(base.estado === 'aprobada' ? { operacion: operacionDe(base) } : {}),
+                    hoy: fechaLocal(new Date()),
                   },
                 }
               : {}),
@@ -1291,6 +1295,26 @@ export async function procesarChat(ctx: ContextoChat, accion: Extract<Accion, { 
         altaProducto.texto,
         altaProducto.confirmarProducto ? { confirmarProducto: altaProducto.confirmarProducto } : {},
       );
+    // Después de aprobar: la acción se propone y la persona la confirma; se envía tal cual a /api/accion.
+    if (res.name === 'gestionar_operacion') {
+      const r = proponerOperacionPorChat(
+        q,
+        res.input,
+        ctx.llm.verificarCifras
+          ? [accion.mensaje, ...historialIA.filter((m) => m.rol === 'usuario').map((m) => m.texto)]
+          : null,
+      );
+      const resultado = responder(r.texto);
+      if (!r.propuesta || resultado.efimera) return resultado;
+      // La versión es la de la cotización ya guardada con este mensaje.
+      return {
+        ...resultado,
+        confirmarAccion: {
+          ...r.propuesta,
+          accion: { ...r.propuesta.accion, id: q.id, actualizada: resultado.cotizacion.actualizada },
+        },
+      };
+    }
     if (res.name === 'aprobar_cotizacion') {
       const numero = res.input.numero;
       // El número de la cotización tiene que estar escrito: la IA no lo propone de la nada (auditoría BUG-051).

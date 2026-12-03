@@ -455,6 +455,23 @@ data class ConfirmarProducto(
 )
 
 @Serializable
+data class DetalleConfirmacion(val etiqueta: String, val valor: String)
+
+/**
+ * Acción pedida por chat después de aprobar (pago, nota de pedido, despacho, facturación, operación…): se confirma y
+ * `accion` se envía tal cual a `POST /api/accion`, que la valida como cualquier otra.
+ */
+@Serializable
+data class ConfirmarAccion(
+    val accion: kotlinx.serialization.json.JsonObject,
+    val titulo: String,
+    val mensaje: String,
+    val detalles: List<DetalleConfirmacion> = emptyList(),
+    val aceptar: String,
+    val peligro: Boolean = false,
+)
+
+@Serializable
 data class ItemCambio(val indice: Int, val descripcion: String)
 
 @Serializable
@@ -481,6 +498,7 @@ data class Resultado(
     val confirmar: ConfirmarAprobacion? = null,
     val confirmarNumero: ConfirmarNumero? = null,
     val confirmarProducto: ConfirmarProducto? = null,
+    val confirmarAccion: ConfirmarAccion? = null,
     val avisos: List<String> = emptyList(),
     val cambios: CambiosCotizacion? = null,
     val eliminada: Boolean = false,

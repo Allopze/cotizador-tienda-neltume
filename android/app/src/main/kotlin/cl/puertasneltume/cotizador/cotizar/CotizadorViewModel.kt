@@ -10,6 +10,7 @@ import cl.puertasneltume.cotizador.nucleo.api.Crudo
 import cl.puertasneltume.cotizador.nucleo.api.FalloApi
 import cl.puertasneltume.cotizador.nucleo.api.SesionVencida
 import cl.puertasneltume.cotizador.nucleo.api.texto
+import cl.puertasneltume.cotizador.nucleo.modelo.ConfirmarAccion
 import cl.puertasneltume.cotizador.nucleo.modelo.ConfirmarAprobacion
 import cl.puertasneltume.cotizador.nucleo.modelo.ConfirmarNumero
 import cl.puertasneltume.cotizador.nucleo.modelo.ConfirmarProducto
@@ -494,6 +495,7 @@ class CotizadorViewModel(private val c: Contenedor) : ViewModel() {
         d.confirmar?.let { aprobarDesdeChat(it, d.cotizacion, d.efimera) }
         d.confirmarNumero?.let { cambiarNumeroDesdeChat(it, d.cotizacion) }
         d.confirmarProducto?.let { crearProductoDesdeChat(it, d.cotizacion, d.efimera) }
+        d.confirmarAccion?.let { accionDesdeChat(it, d.cotizacion) }
     }
 
     fun elegirReferencia(opcion: OpcionCotizacion) {
@@ -619,6 +621,24 @@ class CotizadorViewModel(private val c: Contenedor) : ViewModel() {
         // Un pendiente de ese producto se cotiza ahora: recalcular es editar sin cambios, como al crearlo desde el pendiente.
         if (!efimera && conversacion.estado == EstadoCotizacion.BORRADOR && conversacion.incompletos.isNotEmpty())
             ejecutar(Operacion.EDITAR, Acciones.editar(conversacion.id, conversacion.actualizada) {}, conversacion)
+    }
+
+    /**
+     * Acción pedida por chat después de aprobar: se confirma aquí y se envía tal cual a `POST /api/accion`, que la
+     * valida como si se hubiera hecho desde la pantalla. Como en la web.
+     */
+    private suspend fun accionDesdeChat(c: ConfirmarAccion, conversacion: Cotizacion) {
+        val ok = confirmar(c.titulo, c.mensaje, c.aceptar, c.detalles.map { "${it.etiqueta}: ${it.valor}" }, c.peligro)
+        if (!ok) {
+            _estado.update { it.copy(nota = "Cancelado: no se guardó nada.") }
+            efectos.send(Efecto.Anuncio("Cancelado: no se guardó nada."))
+            return
+        }
+        if (ejecutar(Operacion.FLUJO, c.accion, conversacion)) {
+            val listo = "Listo. ${c.mensaje}"
+            _estado.update { it.copy(nota = listo) }
+            efectos.send(Efecto.Anuncio(listo))
+        }
     }
 
     // --- Diálogos ---------------------------------------------------------------------------------------------
