@@ -3,7 +3,7 @@ import { LARGO_OBSERVACION_ITEM } from '../negocio/limites';
 import { FABRICAS } from '../negocio/estado';
 const texto = z.string().max(300).nullable();
 /** Campos que el modelo a veces devuelve como texto («"2"»): se convierten antes de validar (auditoría BUG-052). */
-const CAMPOS_NUMERO = new Set(['cantidad', 'ancho', 'alto', 'valor', 'indice', 'anchoMin', 'anchoMax', 'largo', 'margen', 'monto']);
+const CAMPOS_NUMERO = new Set(['cantidad', 'ancho', 'alto', 'valor', 'indice', 'anchoMin', 'anchoMax', 'largo', 'margen', 'monto', 'porcentaje', 'hasta']);
 /** Listas de la respuesta que no pueden superar los 100 elementos del límite. */
 const LISTAS = ['items', 'agregar', 'quitar', 'asignaciones'];
 /**
@@ -318,6 +318,41 @@ export const operacionSchema = z
     estadoComercial: z.enum(['seguimiento', 'rechazada']).nullable().optional(),
   })
   .strict();
+/** Acciones sobre la cotización misma que el chat propone para confirmar (emitir, duplicar, anular, ganancia…). */
+export const ACCIONES_COTIZACION = [
+  'emitir',
+  'duplicar',
+  'eliminar',
+  'anular',
+  'desaprobar',
+  'regenerar_pdf',
+  'reordenar',
+  'ganancia',
+] as const;
+/**
+ * La cotización misma, pedida por chat: «emítela», «duplica la 340», «anúlala porque…», «pon la Molco primero»,
+ * «ponle 40 % de ganancia a la Molco», «30 % de ganancia en toda la cotización». Cada campo sirve solo a algunas
+ * acciones; lo demás se omite. Los índices son los de borrador.items.
+ */
+export const cotizacionSchema = z
+  .object({
+    accion: z.enum(ACCIONES_COTIZACION),
+    /** Motivo de anular. */
+    texto: textoCorto(300),
+    /** PDF que se vuelve a generar. */
+    documento: z.enum(['cotizacion', 'nota']).nullable().optional(),
+    fabrica: fabricaSchema.optional(),
+    /** Reordenar: el ítem que se mueve y la posición a la que va (índices desde 0). */
+    indice: z.number().int().nonnegative().nullable().optional(),
+    hasta: z.number().int().nonnegative().nullable().optional(),
+    /** Ganancia: los ítems a los que se aplica; null u omitido, a toda la cotización. */
+    indices: z.array(z.number().int().nonnegative()).max(100).nullable().optional(),
+    /** Ganancia en porcentaje tal como está escrita (40 es 40 %). */
+    porcentaje: z.number().nullable().optional(),
+    /** Ganancia: volver a la normal (la de la categoría o el precio fijo del producto). */
+    restaurar: z.boolean().optional(),
+  })
+  .strict();
 export const salidaSchema = z.discriminatedUnion('name', [
   z.object({ name: z.literal('actualizar_cotizacion'), input: actualizarSchema }).strict(),
   z.object({ name: z.literal('modificar_cotizacion'), input: modificarSchema }).strict(),
@@ -326,5 +361,6 @@ export const salidaSchema = z.discriminatedUnion('name', [
   z.object({ name: z.literal('cambiar_numero'), input: cambiarNumeroSchema }).strict(),
   z.object({ name: z.literal('crear_producto'), input: crearProductoSchema }).strict(),
   z.object({ name: z.literal('gestionar_operacion'), input: operacionSchema }).strict(),
+  z.object({ name: z.literal('gestionar_cotizacion'), input: cotizacionSchema }).strict(),
   z.object({ name: z.literal('responder'), input: responderSchema }).strict(),
 ]);

@@ -1093,73 +1093,7 @@ export function Cotizador({
       }
     },
     async emitir() {
-      const q = actual;
-      if (!q || ocupado) return;
-      const emision = await pedirEmision({
-        total: q.montos.total,
-        reemplaza: q.origen,
-        numeroManual: admin,
-        cliente: q.cliente.nombre,
-        camposSueltos: camposSinGuardar,
-        productos: q.montos.lineas.map((linea, i) => ({
-          nombre: descripcionItem(q, linea.indice ?? i),
-          medida: medidaPedida(linea),
-        })),
-      });
-      if (!emision) return;
-      setEnCurso('emitir');
-      limpiar('operacion');
-      try {
-        try {
-          recibir(
-            await peticion({
-              tipo: 'emitir',
-              id: q.id,
-              ...versionDe(q),
-              ...(emision.numero === null ? {} : { numero: emision.numero }),
-            }),
-            { previa: q },
-          );
-        } catch (e) {
-          // El catálogo cambió: el servidor ya guardó los montos nuevos en el borrador y no emitió.
-          if (!(e instanceof ErrorSolicitud && e.codigo === 'precios_cambiaron')) throw e;
-          const vigente = await recargarActual(q.id, true);
-          const avisos = Array.isArray(e.detalle?.avisos) ? e.detalle.avisos.map(String) : [];
-          const reconfirmado = await confirmar({
-            titulo: 'Los precios cambiaron',
-            mensaje: (
-              <>
-                <p>{mensajeDe(e)}</p>
-                {avisos.length > 0 && (
-                  <ul>
-                    {avisos.map((a) => (
-                      <li key={a}>{a}</li>
-                    ))}
-                  </ul>
-                )}
-                <p>
-                  Nuevo total: <strong>{pesos(vigente.montos.total)}</strong> (IVA incluido).
-                </p>
-              </>
-            ),
-            aceptar: 'Emitir con los montos actualizados',
-          });
-          if (!reconfirmado) return;
-          recibir(
-            await peticion({
-              tipo: 'emitir',
-              id: vigente.id,
-              ...versionDe(vigente),
-              ...(emision.numero === null ? {} : { numero: emision.numero }),
-            }),
-            { previa: vigente },
-          );
-        }
-      } catch (e) {
-        fallo(e, q);
-      } finally {
-        setEnCurso(null);
-      }
+      if (actual && !ocupado) await emitirCotizacion(actual);
     },
     async aprobar() {
       const q = actual;
@@ -1559,10 +1493,84 @@ export function Cotizador({
   }
 
   /**
-   * Acción pedida por chat después de aprobar: se confirma aquí y se envía tal cual a /api/accion, que la valida como
-   * si se hubiera hecho desde la pantalla (también trae el PDF de una nota de pedido).
+   * Emitir con el diálogo de la pantalla (total, medidas y, para administradores, el número). Lo usan el botón y el
+   * chat («emítela»), cada uno con su versión de la cotización.
+   */
+  async function emitirCotizacion(q: Cotizacion) {
+    const emision = await pedirEmision({
+      total: q.montos.total,
+      reemplaza: q.origen,
+      numeroManual: admin,
+      cliente: q.cliente.nombre,
+      camposSueltos: camposSinGuardar,
+      productos: q.montos.lineas.map((linea, i) => ({
+        nombre: descripcionItem(q, linea.indice ?? i),
+        medida: medidaPedida(linea),
+      })),
+    });
+    if (!emision) return;
+    setEnCurso('emitir');
+    limpiar('operacion');
+    try {
+      try {
+        recibir(
+          await peticion({
+            tipo: 'emitir',
+            id: q.id,
+            ...versionDe(q),
+            ...(emision.numero === null ? {} : { numero: emision.numero }),
+          }),
+          { previa: q },
+        );
+      } catch (e) {
+        // El catálogo cambió: el servidor ya guardó los montos nuevos en el borrador y no emitió.
+        if (!(e instanceof ErrorSolicitud && e.codigo === 'precios_cambiaron')) throw e;
+        const vigente = await recargarActual(q.id, true);
+        const avisos = Array.isArray(e.detalle?.avisos) ? e.detalle.avisos.map(String) : [];
+        const reconfirmado = await confirmar({
+          titulo: 'Los precios cambiaron',
+          mensaje: (
+            <>
+              <p>{mensajeDe(e)}</p>
+              {avisos.length > 0 && (
+                <ul>
+                  {avisos.map((a) => (
+                    <li key={a}>{a}</li>
+                  ))}
+                </ul>
+              )}
+              <p>
+                Nuevo total: <strong>{pesos(vigente.montos.total)}</strong> (IVA incluido).
+              </p>
+            </>
+          ),
+          aceptar: 'Emitir con los montos actualizados',
+        });
+        if (!reconfirmado) return;
+        recibir(
+          await peticion({
+            tipo: 'emitir',
+            id: vigente.id,
+            ...versionDe(vigente),
+            ...(emision.numero === null ? {} : { numero: emision.numero }),
+          }),
+          { previa: vigente },
+        );
+      }
+    } catch (e) {
+      fallo(e, q);
+    } finally {
+      setEnCurso(null);
+    }
+  }
+
+  /**
+   * Acción pedida por chat (la cotización misma o lo que pasa después de aprobar): se confirma aquí y se envía tal cual
+   * a /api/accion, que la valida como si se hubiera hecho desde la pantalla (también trae el PDF de una nota de pedido).
    */
   async function accionDesdeChat(c: NonNullable<Resultado['confirmarAccion']>, conversacion: Cotizacion) {
+    // Emitir usa el diálogo de la pantalla, que ya es su confirmación (total, medidas, número).
+    if (c.accion.tipo === 'emitir') return emitirCotizacion(conversacion);
     const ok = await confirmar({
       titulo: c.titulo,
       mensaje: (
@@ -1587,6 +1595,8 @@ export function Cotizador({
       setAnuncio('Cancelado: no se guardó nada.');
       return;
     }
+    // Duplicar con la función de la pantalla: un reintento devuelve la copia ya creada y abre el borrador nuevo.
+    if (c.accion.tipo === 'duplicar') return duplicar(c.accion.id, conversacion.numero);
     setEnCurso('workflow');
     limpiar('operacion');
     try {

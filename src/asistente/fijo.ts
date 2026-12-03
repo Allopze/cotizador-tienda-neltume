@@ -21,6 +21,9 @@ export class LLMFijo implements LLM {
           numero: Number(numeroNuevo[3]),
         },
       };
+    // «emítela», «emite la cotización»: como la IA real, la acción sobre la cotización misma.
+    if (/\bem[ií]te(?:la|\s+la\s+cotizaci[oó]n)\b/i.test(c.mensaje))
+      return { name: 'gestionar_cotizacion', input: { accion: 'emitir' } };
     // «el cliente pagó $123.456 por transferencia» en una aprobada: como la IA real, el monto tal como está escrito.
     const pago = c.documentos?.estado === 'aprobada' ? c.mensaje.match(/\bpag[oó]\s+\$?\s*([\d.]+)(?:\s+por\s+(\p{L}+))?/iu) : null;
     if (pago)

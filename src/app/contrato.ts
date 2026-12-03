@@ -50,7 +50,7 @@ export interface Resultado {
    * y `accion` se envía tal cual a /api/accion.
    */
   confirmarAccion?: {
-    accion: { tipo: string; id: string; actualizada: string } & Record<string, unknown>;
+    accion: { tipo: string; id: string; actualizada?: string } & Record<string, unknown>;
     titulo: string;
     mensaje: string;
     detalles: { etiqueta: string; valor: string }[];
