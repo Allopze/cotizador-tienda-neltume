@@ -1,0 +1,994 @@
+[
+  {
+    "id": "prod-literal",
+    "descripcion": "alta con costo y venta, como el ejemplo",
+    "mensaje": "agrega al catálogo la puerta Lican en lenga de 80 a 85 por 2,00, le cuesta 18.200 + IVA y el precio de venta es 36.400 + IVA",
+    "esperado": {
+      "herramienta": "crear_producto",
+      "producto": {
+        "precioVenta": 36400,
+        "fijo": true,
+        "producto": {
+          "modelo": "LICAN",
+          "familia": "PUERTA",
+          "madera": "LENGA",
+          "anchoMin": 0.8,
+          "anchoMax": 0.85,
+          "largo": 2,
+          "precioNeto": 18200
+        }
+      }
+    }
+  },
+  {
+    "id": "prod-coloquial",
+    "descripcion": "alta coloquial: lucas, «nos la cobra», «la vendemos»",
+    "mensaje": "oye crea en el catálogo una puerta nueva, se llama Pucón, en mara, de 70 a 75 y 2,10 de alto. La fábrica nos la cobra en 45 lucas más iva y la vendemos a 90 mil más iva",
+    "esperado": {
+      "herramienta": "crear_producto",
+      "producto": {
+        "precioVenta": 90000,
+        "producto": {
+          "modelo": "PUCON",
+          "familia": "PUERTA",
+          "madera": "MARA",
+          "anchoMin": 0.7,
+          "anchoMax": 0.75,
+          "largo": 2.1,
+          "precioNeto": 45000
+        }
+      }
+    }
+  },
+  {
+    "id": "prod-margen",
+    "descripcion": "alta de un marco con ganancia en porcentaje",
+    "mensaje": "da de alta el marco Ensenada en raulí 2x4 de 2,40, costo 12.500 neto, con 80% de ganancia",
+    "esperado": {
+      "herramienta": "crear_producto",
+      "producto": {
+        "precioVenta": 22500,
+        "fijo": true,
+        "producto": {
+          "modelo": "ENSENADA",
+          "familia": "MARCO",
+          "madera": "RAULI",
+          "medida": "2x4",
+          "largo": 2.4,
+          "precioNeto": 12500
+        }
+      }
+    }
+  },
+  {
+    "id": "prod-con-iva",
+    "descripcion": "alta con montos IVA incluido",
+    "mensaje": "sube al catálogo la puerta Frutillar en lenga, 80 a 85 por 2 metros; cuesta $21.658 con IVA y se vende en $43.316 IVA incluido",
+    "esperado": {
+      "herramienta": "crear_producto",
+      "producto": {
+        "precioVenta": 36400,
+        "producto": {
+          "modelo": "FRUTILLAR",
+          "precioNeto": 18200
+        }
+      }
+    }
+  },
+  {
+    "id": "prod-sin-venta",
+    "descripcion": "alta solo con costo: ganancia de la categoría",
+    "mensaje": "agrega al catálogo la puerta Ralún en oregón de 90 a 95 x 2,10, le cuesta 60 mil + iva",
+    "esperado": {
+      "herramienta": "crear_producto",
+      "producto": {
+        "fijo": false,
+        "producto": {
+          "modelo": "RALUN",
+          "precioNeto": 60000
+        }
+      }
+    }
+  },
+  {
+    "id": "prod-falta-costo",
+    "descripcion": "alta sin costo: pregunta, no propone",
+    "mensaje": "agrega al catálogo la puerta Chaitén en lenga de 80 a 85 por 2,00",
+    "esperado": {
+      "sinPropuesta": true
+    }
+  },
+  {
+    "id": "pedido-no-alta",
+    "descripcion": "un pedido normal no es un alta",
+    "mensaje": "cotízame 2 Molco en oregón de 80x200",
+    "esperado": {
+      "herramienta": "modificar_cotizacion"
+    }
+  },
+  {
+    "id": "pago-literal",
+    "descripcion": "pago con observación",
+    "mensaje": "el cliente pagó $500.000 por transferencia",
+    "esperado": {
+      "herramienta": "gestionar_operacion",
+      "accion": {
+        "tipo": "pago",
+        "monto": 500000
+      }
+    },
+    "cotizacion": {
+      "estado": "aprobada",
+      "numero": 340,
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "PINO OREGON"
+        }
+      ],
+      "total": 1000000
+    }
+  },
+  {
+    "id": "pago-lucas",
+    "descripcion": "pago en lucas, sin la palabra pago",
+    "mensaje": "ya transfirieron 300 lucas",
+    "esperado": {
+      "herramienta": "gestionar_operacion",
+      "accion": {
+        "tipo": "pago",
+        "monto": 300000
+      }
+    },
+    "cotizacion": {
+      "estado": "aprobada",
+      "numero": 340,
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "PINO OREGON"
+        }
+      ],
+      "total": 1000000
+    }
+  },
+  {
+    "id": "pago-ayer",
+    "descripcion": "abono con fecha relativa",
+    "mensaje": "ayer abonó 250 mil en efectivo",
+    "esperado": {
+      "herramienta": "gestionar_operacion",
+      "accion": {
+        "tipo": "pago",
+        "monto": 250000,
+        "fecha": "$AYER"
+      }
+    },
+    "cotizacion": {
+      "estado": "aprobada",
+      "numero": 340,
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "PINO OREGON"
+        }
+      ],
+      "total": 1000000
+    }
+  },
+  {
+    "id": "pago-mitad",
+    "descripcion": "pago sin monto escrito: no se calcula",
+    "mensaje": "el cliente pagó la mitad",
+    "esperado": {
+      "sinPropuesta": true
+    },
+    "cotizacion": {
+      "estado": "aprobada",
+      "numero": 340,
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "PINO OREGON"
+        }
+      ],
+      "total": 1000000
+    }
+  },
+  {
+    "id": "pago-millon",
+    "descripcion": "pago con número de cotización",
+    "mensaje": "registra un pago de 1.200.000 en la 340",
+    "esperado": {
+      "herramienta": "gestionar_operacion",
+      "accion": {
+        "tipo": "pago",
+        "monto": 1200000
+      }
+    },
+    "cotizacion": {
+      "estado": "aprobada",
+      "numero": 340,
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "PINO OREGON"
+        }
+      ],
+      "total": 1000000
+    }
+  },
+  {
+    "id": "anular-pago",
+    "descripcion": "anular un pago existente",
+    "mensaje": "anula el pago de 500 mil, lo registré mal",
+    "esperado": {
+      "herramienta": "gestionar_operacion",
+      "accion": {
+        "tipo": "anular_pago",
+        "pagoId": "pago-1"
+      }
+    },
+    "cotizacion": {
+      "estado": "aprobada",
+      "numero": 340,
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "PINO OREGON"
+        }
+      ],
+      "total": 1000000,
+      "pagos": [
+        {
+          "id": "pago-1",
+          "monto": 500000,
+          "fecha": "2026-11-20"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nota",
+    "descripcion": "generar la nota de pedido",
+    "mensaje": "genera la nota de pedido",
+    "esperado": {
+      "herramienta": "gestionar_operacion",
+      "accion": {
+        "tipo": "generar_nota"
+      }
+    },
+    "cotizacion": {
+      "estado": "aprobada",
+      "numero": 340,
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "PINO OREGON"
+        }
+      ],
+      "total": 1000000
+    }
+  },
+  {
+    "id": "nota-santiago",
+    "descripcion": "nota de una fábrica",
+    "mensaje": "haz la nota para Santiago",
+    "esperado": {
+      "herramienta": "gestionar_operacion",
+      "accion": {
+        "tipo": "generar_nota",
+        "fabrica": "santiago"
+      }
+    },
+    "cotizacion": {
+      "estado": "aprobada",
+      "numero": 340,
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "PINO OREGON"
+        }
+      ],
+      "total": 1000000
+    }
+  },
+  {
+    "id": "despacho-receptor",
+    "descripcion": "quien recibe y dirección",
+    "mensaje": "lo recibe Juan Pérez, RUT 12.345.678-5, fono +56 9 8765 4321, en Camino a Coñaripe km 4",
+    "esperado": {
+      "herramienta": "gestionar_operacion",
+      "accion": {
+        "tipo": "despacho",
+        "despacho": {
+          "recibeNombre": "Juan Pérez",
+          "recibeRut": "12345678-5",
+          "recibeTelefono": "+56987654321",
+          "direccion": "Camino a Coñaripe km 4"
+        }
+      }
+    },
+    "cotizacion": {
+      "estado": "aprobada",
+      "numero": 340,
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "PINO OREGON"
+        }
+      ],
+      "total": 1000000
+    }
+  },
+  {
+    "id": "despacho-transporte",
+    "descripcion": "transporte y destino",
+    "mensaje": "se va por Starken a Valdivia",
+    "esperado": {
+      "herramienta": "gestionar_operacion",
+      "accion": {
+        "tipo": "despacho",
+        "despacho": {
+          "transporte": "Starken",
+          "destino": "Valdivia"
+        }
+      }
+    },
+    "cotizacion": {
+      "estado": "aprobada",
+      "numero": 340,
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "PINO OREGON"
+        }
+      ],
+      "total": 1000000
+    }
+  },
+  {
+    "id": "factura",
+    "descripcion": "receptor de la factura",
+    "mensaje": "es con factura a nombre de Constructora Sur SpA, RUT 76.543.210-3, giro construcción",
+    "esperado": {
+      "herramienta": "gestionar_operacion",
+      "accion": {
+        "tipo": "datos_facturacion",
+        "documento": "factura",
+        "receptor": {
+          "razonSocial": "Constructora Sur SpA",
+          "rut": "76543210-3",
+          "giro": "construcción"
+        }
+      }
+    },
+    "cotizacion": {
+      "estado": "aprobada",
+      "numero": 340,
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "PINO OREGON"
+        }
+      ],
+      "total": 1000000
+    }
+  },
+  {
+    "id": "boleta",
+    "descripcion": "cambiar a boleta",
+    "mensaje": "al final es con boleta",
+    "esperado": {
+      "herramienta": "gestionar_operacion",
+      "accion": {
+        "tipo": "datos_facturacion",
+        "documento": "boleta"
+      }
+    },
+    "cotizacion": {
+      "estado": "aprobada",
+      "numero": 340,
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "PINO OREGON"
+        }
+      ],
+      "total": 1000000
+    }
+  },
+  {
+    "id": "facturada",
+    "descripcion": "marcar facturada con número",
+    "mensaje": "ya facturamos, factura N° 1234",
+    "esperado": {
+      "herramienta": "gestionar_operacion",
+      "accion": {
+        "tipo": "facturacion",
+        "estado": "facturada",
+        "identificadorExterno": "1234"
+      }
+    },
+    "cotizacion": {
+      "estado": "aprobada",
+      "numero": 340,
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "PINO OREGON"
+        }
+      ],
+      "total": 1000000,
+      "documento": "factura"
+    }
+  },
+  {
+    "id": "produccion",
+    "descripcion": "inicio de producción",
+    "mensaje": "la fábrica ya empezó a fabricar",
+    "esperado": {
+      "herramienta": "gestionar_operacion",
+      "accion": {
+        "tipo": "operacion",
+        "paso": "iniciar_produccion"
+      }
+    },
+    "cotizacion": {
+      "estado": "aprobada",
+      "numero": 340,
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "PINO OREGON"
+        }
+      ],
+      "total": 1000000,
+      "operacion": "pedido_generado",
+      "notas": [
+        {
+          "fabrica": "panguipulli",
+          "numero": 577
+        }
+      ]
+    }
+  },
+  {
+    "id": "lista",
+    "descripcion": "lista para despacho",
+    "mensaje": "ya están listas para despachar",
+    "esperado": {
+      "herramienta": "gestionar_operacion",
+      "accion": {
+        "tipo": "operacion",
+        "paso": "lista_despacho"
+      }
+    },
+    "cotizacion": {
+      "estado": "aprobada",
+      "numero": 340,
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "PINO OREGON"
+        }
+      ],
+      "total": 1000000,
+      "operacion": "pagada",
+      "notas": [
+        {
+          "fabrica": "panguipulli",
+          "numero": 577
+        }
+      ]
+    }
+  },
+  {
+    "id": "despachada",
+    "descripcion": "salió con guía",
+    "mensaje": "ya salió el pedido, guía 98765",
+    "esperado": {
+      "herramienta": "gestionar_operacion",
+      "accion": {
+        "tipo": "operacion",
+        "paso": "despachada",
+        "guia": "98765"
+      }
+    },
+    "cotizacion": {
+      "estado": "aprobada",
+      "numero": 340,
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "PINO OREGON"
+        }
+      ],
+      "total": 1000000,
+      "operacion": "lista_despacho",
+      "notas": [
+        {
+          "fabrica": "panguipulli",
+          "numero": 577
+        }
+      ]
+    }
+  },
+  {
+    "id": "completada",
+    "descripcion": "recibido por el cliente",
+    "mensaje": "el cliente ya recibió todo conforme",
+    "esperado": {
+      "herramienta": "gestionar_operacion",
+      "accion": {
+        "tipo": "operacion",
+        "paso": "completada"
+      }
+    },
+    "cotizacion": {
+      "estado": "aprobada",
+      "numero": 340,
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "PINO OREGON"
+        }
+      ],
+      "total": 1000000,
+      "operacion": "despachada",
+      "notas": [
+        {
+          "fabrica": "panguipulli",
+          "numero": 577
+        }
+      ]
+    }
+  },
+  {
+    "id": "retroceder",
+    "descripcion": "volver al paso anterior con motivo",
+    "mensaje": "me equivoqué, todavía no sale, vuelve al paso anterior",
+    "esperado": {
+      "herramienta": "gestionar_operacion",
+      "accion": {
+        "tipo": "retroceder_operacion"
+      }
+    },
+    "cotizacion": {
+      "estado": "aprobada",
+      "numero": 340,
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "PINO OREGON"
+        }
+      ],
+      "total": 1000000,
+      "operacion": "despachada",
+      "notas": [
+        {
+          "fabrica": "panguipulli",
+          "numero": 577
+        }
+      ]
+    }
+  },
+  {
+    "id": "rechazada",
+    "descripcion": "el cliente no la quiere",
+    "mensaje": "el cliente dijo que no, al final no la va a comprar",
+    "esperado": {
+      "herramienta": "gestionar_operacion",
+      "accion": {
+        "tipo": "comercial",
+        "estado": "rechazada"
+      }
+    },
+    "cotizacion": {
+      "estado": "emitida",
+      "numero": 340,
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "PINO OREGON"
+        }
+      ],
+      "total": 1000000
+    }
+  },
+  {
+    "id": "seguimiento",
+    "descripcion": "dejar en seguimiento",
+    "mensaje": "déjala en seguimiento, lo llamo la otra semana",
+    "esperado": {
+      "herramienta": "gestionar_operacion",
+      "accion": {
+        "tipo": "comercial",
+        "estado": "seguimiento"
+      }
+    },
+    "cotizacion": {
+      "estado": "emitida",
+      "numero": 340,
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "PINO OREGON"
+        }
+      ],
+      "total": 1000000
+    }
+  },
+  {
+    "id": "logistica",
+    "descripcion": "fecha programada",
+    "mensaje": "el despacho está programado para el 15 de diciembre",
+    "esperado": {
+      "herramienta": "gestionar_operacion",
+      "accion": {
+        "tipo": "logistica_despacho",
+        "fechaProgramada": "$ANIO-12-15"
+      }
+    },
+    "cotizacion": {
+      "estado": "aprobada",
+      "numero": 340,
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "PINO OREGON"
+        }
+      ],
+      "total": 1000000,
+      "operacion": "lista_despacho",
+      "notas": [
+        {
+          "fabrica": "panguipulli",
+          "numero": 577
+        }
+      ]
+    }
+  },
+  {
+    "id": "comentario",
+    "descripcion": "comentario interno",
+    "mensaje": "anota que el cliente prefiere que lleguen en la mañana",
+    "esperado": {
+      "herramienta": "gestionar_operacion",
+      "accion": {
+        "tipo": "comentario"
+      }
+    },
+    "cotizacion": {
+      "estado": "aprobada",
+      "numero": 340,
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "PINO OREGON"
+        }
+      ],
+      "total": 1000000
+    }
+  },
+  {
+    "id": "consulta-saldo",
+    "descripcion": "una pregunta no es una acción",
+    "mensaje": "¿cuánto le falta por pagar?",
+    "esperado": {
+      "sinPropuesta": true
+    },
+    "cotizacion": {
+      "estado": "aprobada",
+      "numero": 340,
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "PINO OREGON"
+        }
+      ],
+      "total": 1000000
+    }
+  },
+  {
+    "id": "emitir",
+    "descripcion": "emitir en lenguaje coloquial",
+    "mensaje": "listo, emítela",
+    "esperado": {
+      "herramienta": "gestionar_cotizacion",
+      "accion": {
+        "tipo": "emitir"
+      }
+    },
+    "cotizacion": {
+      "estado": "borrador",
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "PINO OREGON"
+        },
+        {
+          "modelo": "COZ COZ",
+          "madera": "PREPINTADA",
+          "cantidad": 3
+        }
+      ]
+    }
+  },
+  {
+    "id": "emitir-pdf",
+    "descripcion": "emitir pidiendo el PDF",
+    "mensaje": "genera el pdf de la cotización para mandárselo al cliente",
+    "esperado": {
+      "herramienta": "gestionar_cotizacion",
+      "accion": {
+        "tipo": "emitir"
+      }
+    },
+    "cotizacion": {
+      "estado": "borrador",
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "PINO OREGON"
+        },
+        {
+          "modelo": "COZ COZ",
+          "madera": "PREPINTADA",
+          "cantidad": 3
+        }
+      ]
+    }
+  },
+  {
+    "id": "duplicar",
+    "descripcion": "duplicar una emitida",
+    "mensaje": "hazme una copia de esta",
+    "esperado": {
+      "herramienta": "gestionar_cotizacion",
+      "accion": {
+        "tipo": "duplicar"
+      }
+    },
+    "cotizacion": {
+      "estado": "emitida",
+      "numero": 340,
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "PINO OREGON"
+        }
+      ],
+      "total": 1000000
+    }
+  },
+  {
+    "id": "eliminar",
+    "descripcion": "eliminar un borrador",
+    "mensaje": "bórrala, era de prueba",
+    "esperado": {
+      "herramienta": "gestionar_cotizacion",
+      "accion": {
+        "tipo": "eliminar"
+      }
+    },
+    "cotizacion": {
+      "estado": "borrador",
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "PINO OREGON"
+        },
+        {
+          "modelo": "COZ COZ",
+          "madera": "PREPINTADA",
+          "cantidad": 3
+        }
+      ]
+    }
+  },
+  {
+    "id": "anular",
+    "descripcion": "anular con motivo",
+    "mensaje": "anúlala, el cliente se arrepintió",
+    "esperado": {
+      "herramienta": "gestionar_cotizacion",
+      "accion": {
+        "tipo": "anular"
+      }
+    },
+    "cotizacion": {
+      "estado": "emitida",
+      "numero": 340,
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "PINO OREGON"
+        }
+      ],
+      "total": 1000000
+    }
+  },
+  {
+    "id": "desaprobar",
+    "descripcion": "deshacer la aprobación",
+    "mensaje": "la aprobé por error, deshaz la aprobación",
+    "esperado": {
+      "herramienta": "gestionar_cotizacion",
+      "accion": {
+        "tipo": "desaprobar"
+      }
+    },
+    "cotizacion": {
+      "estado": "aprobada",
+      "numero": 340,
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "PINO OREGON"
+        }
+      ],
+      "total": 1000000
+    }
+  },
+  {
+    "id": "reordenar",
+    "descripcion": "mover un ítem",
+    "mensaje": "pon la Coz Coz primero",
+    "esperado": {
+      "herramienta": "gestionar_cotizacion",
+      "accion": {
+        "tipo": "reordenar",
+        "desde": 1,
+        "hasta": 0
+      }
+    },
+    "cotizacion": {
+      "estado": "borrador",
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "PINO OREGON"
+        },
+        {
+          "modelo": "COZ COZ",
+          "madera": "PREPINTADA",
+          "cantidad": 3
+        }
+      ]
+    }
+  },
+  {
+    "id": "ganancia-item",
+    "descripcion": "ganancia de un ítem",
+    "mensaje": "a la Molco ponle 40% de ganancia",
+    "esperado": {
+      "herramienta": "gestionar_cotizacion",
+      "accion": {
+        "tipo": "editar",
+        "items": [
+          {
+            "indice": 0,
+            "cambios": {
+              "margen": 0.4
+            }
+          }
+        ]
+      }
+    },
+    "cotizacion": {
+      "estado": "borrador",
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "PINO OREGON"
+        },
+        {
+          "modelo": "COZ COZ",
+          "madera": "PREPINTADA",
+          "cantidad": 3
+        }
+      ]
+    }
+  },
+  {
+    "id": "ganancia-todo",
+    "descripcion": "ganancia de toda la cotización, dicha «margen»",
+    "mensaje": "dale un 30% de margen a toda la cotización",
+    "esperado": {
+      "herramienta": "gestionar_cotizacion",
+      "accion": {
+        "tipo": "editar",
+        "margenCotizacion": 0.3
+      }
+    },
+    "cotizacion": {
+      "estado": "borrador",
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "PINO OREGON"
+        },
+        {
+          "modelo": "COZ COZ",
+          "madera": "PREPINTADA",
+          "cantidad": 3
+        }
+      ]
+    }
+  },
+  {
+    "id": "ganancia-restaurar",
+    "descripcion": "volver a la ganancia normal",
+    "mensaje": "vuelve la Molco a su ganancia normal",
+    "esperado": {
+      "herramienta": "gestionar_cotizacion",
+      "accion": {
+        "tipo": "editar",
+        "items": [
+          {
+            "indice": 0,
+            "cambios": {
+              "margen": null
+            }
+          }
+        ]
+      }
+    },
+    "cotizacion": {
+      "estado": "borrador",
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "PINO OREGON"
+        },
+        {
+          "modelo": "COZ COZ",
+          "madera": "PREPINTADA",
+          "cantidad": 3
+        }
+      ]
+    }
+  },
+  {
+    "id": "precio-no-ganancia",
+    "descripcion": "un precio no es una ganancia",
+    "mensaje": "deja la Molco en $150.000",
+    "esperado": {
+      "herramienta": "modificar_cotizacion"
+    },
+    "cotizacion": {
+      "estado": "borrador",
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "PINO OREGON"
+        },
+        {
+          "modelo": "COZ COZ",
+          "madera": "PREPINTADA",
+          "cantidad": 3
+        }
+      ]
+    }
+  },
+  {
+    "id": "aprobar-sigue",
+    "descripcion": "aprobar sigue siendo aprobar",
+    "mensaje": "el cliente aprobó la 340",
+    "esperado": {
+      "herramienta": "aprobar_cotizacion"
+    },
+    "cotizacion": {
+      "estado": "emitida",
+      "numero": 340,
+      "items": [
+        {
+          "modelo": "MOLCO",
+          "madera": "PINO OREGON"
+        }
+      ],
+      "total": 1000000
+    }
+  }
+]

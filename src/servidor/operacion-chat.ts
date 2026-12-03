@@ -75,6 +75,7 @@ const escrito = (valor: string, textos: string[] | null) =>
 const fechaValida = (f: string | null | undefined): string | null =>
   f && /^\d{4}-\d{2}-\d{2}$/.test(f) && !Number.isNaN(Date.parse(`${f}T12:00:00Z`)) ? f : null;
 const fechaTexto = (f: string) => f.split('-').reverse().join('-');
+const mayuscula = (s: string) => `${s[0].toUpperCase()}${s.slice(1)}`;
 const numeroDe = (q: Cotizacion) => (q.numero !== null ? `la cotización N° ${q.numero}` : 'esta cotización');
 
 /**
@@ -293,12 +294,19 @@ export function proponerOperacionPorChat(
         peligro: true,
       });
     case 'estado_comercial': {
+      if (q.estado !== 'emitida')
+        return {
+          texto:
+            q.estado === 'aprobada'
+              ? `${mayuscula(numeroDe(q))} ya está aprobada por el cliente: el seguimiento comercial es de una emitida. Si ya no va, anúlala.`
+              : 'El seguimiento comercial es de una cotización emitida: emítela primero.',
+        };
       if (!entrada.estadoComercial) return { texto: '¿La dejo en seguimiento o como rechazada por el cliente?' };
       const rechazada = entrada.estadoComercial === 'rechazada';
       return proponer({
         accion: { tipo: 'comercial', estado: entrada.estadoComercial },
         titulo: rechazada ? '¿Marcar como rechazada?' : '¿Dejar en seguimiento?',
-        mensaje: `${numeroDe(q)[0].toUpperCase()}${numeroDe(q).slice(1)} queda ${rechazada ? 'rechazada por el cliente' : 'en seguimiento'}.`,
+        mensaje: `${mayuscula(numeroDe(q))} queda ${rechazada ? 'rechazada por el cliente: se anula y ya no se puede modificar' : 'en seguimiento'}.`,
         detalles: [],
         aceptar: rechazada ? 'Marcar rechazada' : 'Dejar en seguimiento',
         peligro: rechazada,

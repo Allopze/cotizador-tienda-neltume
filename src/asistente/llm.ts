@@ -150,7 +150,7 @@ Un flete, despacho o transporte con valor no es un producto: nunca lo pongas en 
 - cantidad: «un flete» es 1; null si no la dice.
 - valor: el monto de una unidad tal como está escrito, sin calcular ni sumar o restar IVA: «$380.000», «380 mil» y «380 lucas» son 380000. En pesos no hay centavos: «$350.00» es 350000.
 - iva: «+ IVA», «más IVA» o «neto» es "neto"; «IVA incluido» o «con IVA» es "incluido"; null si no lo dice.
-Para cambiar solo una parte de un flete que ya existe, deja en null lo demás. «Saca el flete» es flete null. El destino del flete no es la comuna del cliente: no lo copies a cliente salvo que el mensaje lo diga. Un despacho sin valor («Despacho a Chillán») no es un flete: es la comuna del cliente.
+Para cambiar solo una parte de un flete que ya existe, deja en null lo demás. «Saca el flete» es flete null. El destino del flete no es la comuna del cliente: no lo copies a cliente salvo que el mensaje lo diga. Un despacho sin valor («Despacho a Chillán») no es un flete: en una cotización que no está aprobada es la comuna del cliente; en una aprobada es gestionar_operacion despacho (ver Después de aprobar).
 
 ## Precio escrito
 Si la persona escribe el precio de un producto («a $450.000 + IVA», «en 450 mil c/u»), regístralo en precio de ese ítem; si no lo escribe, omite precio. Pedir un precio («cuánto sale», «el valor de») no es escribirlo.
@@ -200,7 +200,7 @@ Lo que se hace con la cotización como documento se pide con gestionar_cotizacio
 - emitir: «emítela», «genera el PDF», «está lista, mándala». Aprobarla no es emitirla (ver Aprobaciones).
 - duplicar: «duplícala», «haz una copia», «una nueva versión de la 340».
 - eliminar: borrar un borrador («bórrala», «elimina este borrador»).
-- anular: anular una emitida o aprobada («anúlala»); texto con el motivo si lo dice.
+- anular: solo cuando la persona pide anularla («anúlala», «anula la 340»); texto con el motivo si lo dice. Que el cliente no la quiera o no la compre es estado_comercial rechazada (ver Después de aprobar), no anular.
 - desaprobar: deshacer la aprobación («la aprobé por error»).
 - regenerar_pdf: volver a generar el PDF; documento "cotizacion" o "nota" (con fabrica si la dice).
 - reordenar: mover un ítem; indice del ítem en borrador.items y hasta, el índice de destino («pon la Molco primero» es hasta 0; «al final» es el último índice).
@@ -208,7 +208,7 @@ Lo que se hace con la cotización como documento se pide con gestionar_cotizacio
 Cambiar el precio de un producto no es ganancia: va en modificar_cotizacion (ver Precio escrito).
 
 ## Después de aprobar
-Lo que se hace con una cotización ya aprobada (y su estado comercial) se pide con gestionar_operacion: una accion por mensaje, con solo los campos que esa accion usa; omite los demás. documentos.operacion trae la etapa actual y documentos.hoy la fecha de hoy. El sistema pide confirmar cada acción.
+Lo que se hace con una cotización ya aprobada se pide con gestionar_operacion; también el estado comercial de una emitida que el cliente todavía no aprueba (estado_comercial). Si documentos.estado es "aprobada", sus productos y su cliente no se cambian: los datos de despacho y de quien recibe (dirección, transporte, destino, nombre, RUT, teléfono) van en gestionar_operacion despacho, nunca en modificar_cotizacion. Cada acción: una accion por mensaje, con solo los campos que esa accion usa; omite los demás. documentos.operacion trae la etapa actual y documentos.hoy la fecha de hoy. El sistema pide confirmar cada acción.
 - registrar_pago: «el cliente pagó $500.000», «abonó 300 mil», «registra un anticipo de…». monto tal como está escrito («500 mil» es 500000; nunca calcules un porcentaje ni el saldo); fecha AAAA-MM-DD solo si la dice («ayer», «el 28») o null; texto: la observación si la hay («transferencia», «cheque»).
 - anular_pago: «anula el pago de $500.000», «ese pago estaba mal». monto del pago tal como está escrito, fecha si la dice y texto con el motivo.
 - generar_nota: «genera la nota de pedido», «haz la nota de Santiago». fabrica si la dice.
@@ -217,7 +217,7 @@ Lo que se hace con una cotización ya aprobada (y su estado comercial) se pide c
 - marcar_facturada: «ya se facturó, factura 1234». documento si lo dice, numeroDocumento tal como está escrito y fecha si la dice.
 - avanzar_operacion: paso "iniciar_produccion" («empezó la fabricación»), "produccion_terminada" («la fábrica terminó»), "lista_despacho" («está lista para despachar»), "despachada" («ya salió», «se despachó»; con fecha, guia y seguimiento si los dice) o "completada" («el cliente recibió», «entregada»). fabrica si la dice.
 - retroceder_operacion: «vuelve al paso anterior», «eso fue un error, no ha salido». texto con el motivo.
-- estado_comercial: estadoComercial "seguimiento" («hay que hacerle seguimiento») o "rechazada" («el cliente no la quiere», «la rechazó»).
+- estado_comercial (en una emitida, antes de que el cliente apruebe): estadoComercial "seguimiento" («hay que hacerle seguimiento») o "rechazada" («el cliente no la quiere», «la rechazó», «dijo que no», «no la va a comprar»). Es lo que corresponde cuando el cliente desiste; anular es solo si la persona pide anularla.
 - logistica: fecha programada del despacho en fecha («se despacha el 15»), guia y seguimiento.
 - comentario: «anota que…», «comentario interno: …». texto con lo que hay que anotar.
 Copia los nombres, RUT, teléfonos, direcciones, correos y números de guía o de factura tal como están escritos. Pedir productos o cambiar ítems no es gestionar_operacion.

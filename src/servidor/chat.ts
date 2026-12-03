@@ -429,6 +429,18 @@ function escuadriasDe(ctx: ContextoChat, modelo: string, madera: string | null):
 }
 
 /**
+ * Una aprobada no cambia sus productos ni su cliente: datos de despacho o facturación leídos como cambios del pedido
+ * terminaban en «no se puede editar». Devuelve la corrección para la IA, o null. Repartir fábricas por
+ * modificar_cotizacion sí vale. La usa también la evaluación de las acciones del chat.
+ */
+export function correccionAprobada(salida: unknown, estado: Cotizacion['estado']): string | null {
+  const parsed = salidaSchema.safeParse(salida);
+  if (!parsed.success || parsed.data.name !== 'modificar_cotizacion' || estado !== 'aprobada') return null;
+  if (soloFabricas(parsed.data.input)) return null;
+  return 'La cotización está aprobada: sus productos y su cliente no cambian. Si el mensaje trae datos de despacho o de quien recibe, de facturación, un pago o un paso de la operación, responde con gestionar_operacion; si reparte ítems entre fábricas, con asignar_fabricas; si no es nada de eso, con responder.';
+}
+
+/**
  * Corrección para la IA si su respuesta deja fuera pedidos del mensaje o pregunta por el chat lo que debía
  * registrar como ítem pendiente, o si no asigna la fábrica que el mensaje dice; null si la respuesta sirve. En modo
  * «avisar» (`corrige` falso) no se revisan los omitidos: Qwen3.7-Flash responde «¿De qué madera quieres las 3
@@ -447,6 +459,8 @@ function revisarSalida(
   const parsed = salidaSchema.safeParse(salida);
   if (!parsed.success) return null;
   const res = parsed.data;
+  const aprobada = correccionAprobada(salida, base.estado);
+  if (aprobada) return aprobada;
   if (res.name === 'modificar_cotizacion') {
     const faltan = corrige ? pedidosOmitidos(ctx, res.input, mensaje, base, resolver) : [];
     if (!faltan.length) {
