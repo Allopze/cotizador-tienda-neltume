@@ -7,6 +7,7 @@ import { clienteVacio } from '../src/catalogo/tipos';
 import type { Cotizacion } from '../src/negocio/estado';
 import { Almacen, cerrarAlmacen } from '../src/servidor/almacen';
 import { Servicio } from '../src/servidor/servicio';
+import { correccionAprobada } from '../src/servidor/chat';
 import type { Resultado } from '../src/servidor/acciones';
 import { conReceptor } from './receptor-prueba';
 
@@ -156,6 +157,25 @@ describe('gestionar_operacion en el chat general', () => {
       tipoDocumento: 'factura',
       identificadorExterno: '1234',
     });
+  });
+
+  it('el estado comercial es de una emitida: en una aprobada lo explica sin proponerlo', async () => {
+    let t = await preparar();
+    let r = await t.chat('déjala en seguimiento', { accion: 'estado_comercial', estadoComercial: 'seguimiento' });
+    expect(r.confirmarAccion).toBeUndefined();
+    expect(ultimo(r.cotizacion)).toContain('ya está aprobada por el cliente');
+    t = await preparar({ aprobar: false });
+    r = await t.chat('el cliente dijo que no', { accion: 'estado_comercial', estadoComercial: 'rechazada' });
+    expect(r.confirmarAccion).toMatchObject({ accion: { tipo: 'comercial', estado: 'rechazada' }, peligro: true });
+    expect(r.confirmarAccion!.mensaje).toContain('se anula');
+  });
+
+  it('en una aprobada, un cambio del pedido se devuelve a la IA; repartir fábricas no', () => {
+    const cliente = { name: 'modificar_cotizacion', input: { cliente: { direccion: 'Camino a Coñaripe km 4' } } };
+    expect(correccionAprobada(cliente, 'aprobada')).toContain('gestionar_operacion');
+    expect(correccionAprobada(cliente, 'borrador')).toBeNull();
+    const fabricas = { name: 'modificar_cotizacion', input: { items: [{ indice: 0, cambios: { fabrica: 'santiago' } }] } };
+    expect(correccionAprobada(fabricas, 'aprobada')).toBeNull();
   });
 
   it('propone la nota de pedido, los pasos de la operación y un comentario', async () => {
