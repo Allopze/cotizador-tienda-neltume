@@ -469,9 +469,17 @@ data class ConfirmarAccion(
     val detalles: List<DetalleConfirmacion> = emptyList(),
     val aceptar: String,
     val peligro: Boolean = false,
-    /** "catalogo": la acción va a `POST /api/catalogo` (un cambio del catálogo, no de la cotización). */
+    /**
+     * "catalogo": la acción va a `POST /api/catalogo` (un cambio del catálogo, no de la cotización); "clientes", a
+     * `/api/clientes` con `metodo` y sin el campo `tipo`.
+     */
     val destino: String? = null,
+    val metodo: String? = null,
 )
+
+/** Archivo que se descarga (el CSV de Despachos pedido por chat): GET `ruta` con `parametros`. */
+@Serializable
+data class Descargar(val ruta: String, val parametros: Map<String, String> = emptyMap(), val nombre: String)
 
 @Serializable
 data class ItemCambio(val indice: Int, val descripcion: String)
@@ -501,6 +509,7 @@ data class Resultado(
     val confirmarNumero: ConfirmarNumero? = null,
     val confirmarProducto: ConfirmarProducto? = null,
     val confirmarAccion: ConfirmarAccion? = null,
+    val descargar: Descargar? = null,
     val avisos: List<String> = emptyList(),
     val cambios: CambiosCotizacion? = null,
     val eliminada: Boolean = false,

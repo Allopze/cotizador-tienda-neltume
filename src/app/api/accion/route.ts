@@ -12,6 +12,8 @@ import type { LLM } from '@/asistente/llm';
 import { asistenteConfigurado, crearLLM, llmFijoDePrueba } from '@/servidor/ajustes-ia';
 import { abrirBaseDatos, ErrorMigracionRequerida } from '@/servidor/base-datos';
 import { altaPorChat } from '@/servidor/alta-catalogo';
+import { listarClientesActivos } from '@/servidor/repositorio-clientes';
+import { listarDespachos } from '@/servidor/repositorio-despachos';
 import { ErrorPdf, ErrorUsuario, registrarError } from '@/servidor/errores';
 import { ErrorPrecio } from '@/negocio/precios';
 import {
@@ -251,6 +253,13 @@ export async function POST(req: Request) {
           registrarTurno,
           // El chat puede proponer productos para el catálogo; quedan pendientes a nombre de quien escribe.
           parsed.data.tipo === 'chat' ? altaPorChat(abrirBaseDatos(), catalogo, sesion.usuario.id) : undefined,
+          // Y consultar o registrar clientes frecuentes y listar Despachos (los permisos los revisa el chat y cada ruta).
+          parsed.data.tipo === 'chat'
+            ? {
+                clientes: () => listarClientesActivos(abrirBaseDatos()),
+                despachos: (filtros) => listarDespachos(abrirBaseDatos(), filtros),
+              }
+            : undefined,
         ).ejecutar(parsed.data),
         ...(parsed.data.tipo === 'chat' ? { diagnostico: { modelo: llm.modeloEfectivo ?? null, respaldo: llm.usoRespaldo ?? false, ms: Date.now() - inicio } } : {}) },
       {

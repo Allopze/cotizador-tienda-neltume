@@ -1603,6 +1603,22 @@ export function Cotizador({
       anotar('Cancelado: no se guardó nada.');
       return;
     }
+    if (c.destino === 'clientes') {
+      setEnCurso('workflow');
+      limpiar('operacion');
+      try {
+        // /api/clientes no recibe `tipo`: solo dice qué se propuso.
+        const cuerpo: Record<string, unknown> = { ...c.accion };
+        delete cuerpo.tipo;
+        await pedirJSON('/api/clientes', { method: c.metodo ?? 'POST', json: cuerpo });
+        anotar(`Listo. ${c.mensaje}`);
+      } catch (e) {
+        fallo(e);
+      } finally {
+        setEnCurso(null);
+      }
+      return;
+    }
     if (c.destino === 'catalogo') {
       setEnCurso('workflow');
       limpiar('operacion');
@@ -1642,6 +1658,15 @@ export function Cotizador({
     if (d.confirmarNumero) await cambiarNumeroDesdeChat(d.confirmarNumero, d.cotizacion);
     if (d.confirmarProducto) await crearProductoDesdeChat(d.confirmarProducto, d.cotizacion, !!d.efimera);
     if (d.confirmarAccion) await accionDesdeChat(d.confirmarAccion, d.cotizacion, !!d.efimera);
+    // El CSV de Despachos pedido por chat: se descarga como desde la pantalla (la sesión va en la cookie).
+    if (d.descargar) {
+      const enlace = document.createElement('a');
+      enlace.href = `/${d.descargar.ruta}?${new URLSearchParams(d.descargar.parametros)}`;
+      enlace.download = d.descargar.nombre;
+      document.body.append(enlace);
+      enlace.click();
+      enlace.remove();
+    }
   }
 
   async function enviar(e: FormEvent) {

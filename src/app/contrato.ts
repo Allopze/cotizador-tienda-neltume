@@ -51,14 +51,20 @@ export interface Resultado {
    */
   confirmarAccion?: {
     accion: { tipo: string; id?: string; actualizada?: string } & Record<string, unknown>;
-    /** «catalogo»: la acción va a /api/catalogo (un cambio del catálogo, no de la cotización). */
-    destino?: 'catalogo';
+    /**
+     * «catalogo»: la acción va a /api/catalogo (un cambio del catálogo, no de la cotización); «clientes», a
+     * /api/clientes con `metodo` y sin el campo `tipo`.
+     */
+    destino?: 'catalogo' | 'clientes';
+    metodo?: 'POST' | 'PATCH' | 'DELETE';
     titulo: string;
     mensaje: string;
     detalles: { etiqueta: string; valor: string }[];
     aceptar: string;
     peligro?: boolean;
   };
+  /** Archivo que se descarga (el CSV de Despachos pedido por chat): GET `/ruta?parametros`. */
+  descargar?: { ruta: string; parametros: Record<string, string>; nombre: string };
   avisos?: string[];
   cambios?: CambiosCotizacion;
   eliminada?: true;

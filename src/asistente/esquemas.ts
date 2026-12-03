@@ -402,6 +402,53 @@ export const catalogoSchema = z
     maderas: z.array(z.string().max(80)).max(30).nullable().optional(),
   })
   .strict();
+/**
+ * Clientes frecuentes (el registro de la pantalla Clientes), pedidos por chat: «guarda este cliente», «registra a
+ * Constructora Sur, RUT…», «cambia el teléfono de Juan Pérez a…», «borra el cliente…», «¿cuál es el correo de…?».
+ * `cliente` identifica uno ya registrado; `datos`, lo que se guarda, tal como está escrito.
+ */
+export const clienteRegistroSchema = z
+  .object({
+    accion: z.enum(['registrar', 'editar', 'eliminar', 'consultar']),
+    cliente: z.object({ nombre: textoCorto(300), rut: textoCorto(30) }).strict().nullable().optional(),
+    datos: z
+      .object({
+        nombre: textoCorto(300),
+        rut: textoCorto(30),
+        giro: textoCorto(300),
+        telefono: textoCorto(60),
+        direccion: textoCorto(300),
+        comuna: textoCorto(120),
+        correo: textoCorto(300),
+        notas: textoCorto(1000),
+      })
+      .strict()
+      .nullable()
+      .optional(),
+    /** registrar: el cliente de la cotización abierta («guarda este cliente»). */
+    desdeCotizacion: z.boolean().optional(),
+  })
+  .strict();
+/**
+ * Consulta de Despachos por chat: «¿qué despachos están atrasados?», «los pedidos de Santiago sin guía», «exporta a
+ * CSV los despachados en noviembre». Filtros como los de la pantalla; `exportar` entrega el CSV en vez de la lista.
+ */
+export const despachosSchema = z
+  .object({
+    q: textoCorto(200),
+    etapa: z.array(z.enum(['produccion', 'lista', 'despachada', 'completada'])).max(4).nullable().optional(),
+    fabrica: fabricaSchema.optional(),
+    transportista: textoCorto(120),
+    /** Fechas AAAA-MM-DD. */
+    desde: textoCorto(10),
+    hasta: textoCorto(10),
+    atrasados: z.boolean().optional(),
+    sinGuia: z.boolean().optional(),
+    porFacturar: z.boolean().optional(),
+    completados: z.boolean().optional(),
+    exportar: z.boolean().optional(),
+  })
+  .strict();
 export const salidaSchema = z.discriminatedUnion('name', [
   z.object({ name: z.literal('actualizar_cotizacion'), input: actualizarSchema }).strict(),
   z.object({ name: z.literal('modificar_cotizacion'), input: modificarSchema }).strict(),
@@ -412,5 +459,7 @@ export const salidaSchema = z.discriminatedUnion('name', [
   z.object({ name: z.literal('gestionar_operacion'), input: operacionSchema }).strict(),
   z.object({ name: z.literal('gestionar_cotizacion'), input: cotizacionSchema }).strict(),
   z.object({ name: z.literal('gestionar_catalogo'), input: catalogoSchema }).strict(),
+  z.object({ name: z.literal('gestionar_cliente'), input: clienteRegistroSchema }).strict(),
+  z.object({ name: z.literal('consultar_despachos'), input: despachosSchema }).strict(),
   z.object({ name: z.literal('responder'), input: responderSchema }).strict(),
 ]);

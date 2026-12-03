@@ -15,6 +15,8 @@ import { FABRICAS, operacionDe, type Cotizacion, type EstadoOperativo } from '..
 import { MARGENES_INICIALES, REGLAS } from '../negocio/precios';
 import { fechaLocal } from '../negocio/vigencia';
 import { proponerCatalogoPorChat } from './catalogo-chat';
+import { proponerClientePorChat, type ConsultasChat } from './consultas-chat';
+import type { ClienteRegistrado } from '../negocio/cliente-registro';
 import { proponerCotizacionPorChat } from './cotizacion-chat';
 import { ErrorUsuario } from './errores';
 import { proponerOperacionPorChat } from './operacion-chat';
@@ -174,6 +176,20 @@ const altaSimulada = (productos: Producto[]): AltaProductosChat => ({
   reglas: () => ({ ...REGLAS, margenes: MARGENES_INICIALES }),
 });
 
+/** Clientes frecuentes de ejemplo para los casos (Despachos no se consulta: se mide la consulta de la IA). */
+const registrado = (id: string, nombre: string, rut: string | null): ClienteRegistrado => ({
+  id, nombre, rut, giro: null, telefono: null, direccion: null, comuna: null, correo: null, notas: null,
+  documentoHabitual: null, receptorFacturacion: null, creado: '2026-01-01T00:00:00.000Z',
+  actualizado: '2026-01-01T00:00:00.000Z', creadoPor: null, actualizadoPor: null,
+});
+const consultasSimuladas: ConsultasChat = {
+  clientes: () => [
+    registrado('00000000-0000-4000-8000-0000000000c1', 'Constructora Sur SpA', '76.111.111-6'),
+    registrado('00000000-0000-4000-8000-0000000000c2', 'Juan Pérez', '12.345.678-5'),
+  ],
+  despachos: () => ({ filas: [], total: 0, pagina: 1, porPagina: 10, conteos: { produccion: 0, lista: 0, despachada: 0, completada: 0 } }),
+};
+
 export interface ResultadoAccion {
   herramienta: string | null;
   /** La acción propuesta sin id ni versión, o null si no se propuso ninguna. */
@@ -192,6 +208,13 @@ export function resultadoDeSalida(caso: CasoAccion, salida: unknown, productos: 
   if (res.name === 'crear_producto') {
     const r = proponerProductoPorChat(altaSimulada(productos), res.input, textos);
     return { herramienta: res.name, accion: null, producto: (r.confirmarProducto as unknown as Record<string, unknown>) ?? null, texto: r.texto };
+  }
+  // Despachos: se mide la consulta que armó la IA (sus filtros), que es lo que el servidor usa tal cual.
+  if (res.name === 'consultar_despachos')
+    return { herramienta: res.name, accion: { tipo: 'consultar_despachos', ...res.input }, producto: null, texto: '' };
+  if (res.name === 'gestionar_cliente') {
+    const r = proponerClientePorChat(consultasSimuladas, q, res.input, textos, true);
+    return { herramienta: res.name, accion: r.propuesta?.accion ?? null, producto: null, texto: r.texto };
   }
   if (res.name === 'gestionar_operacion' || res.name === 'gestionar_cotizacion' || res.name === 'gestionar_catalogo') {
     const r =

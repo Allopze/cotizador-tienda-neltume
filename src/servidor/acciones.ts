@@ -5,6 +5,7 @@ import type { Cotizacion, Despacho, Fabrica, Mensaje } from '../negocio/estado';
 import type { ReceptorFacturacion, TipoDocumentoTributario } from '../negocio/facturacion';
 import type { TarifaStarkenAplicada } from '../negocio/starken';
 import type { NivelRazonamiento } from '../asistente/configuracion';
+import type { Descargar } from './consultas-chat';
 import type { ConfirmarAccion } from './operacion-chat';
 import type { ConfirmarProducto } from './producto-chat';
 import type { OpcionCotizacion } from './referencias';
@@ -216,6 +217,8 @@ export interface Resultado {
    * la confirma y envía `accion` tal cual a /api/accion.
    */
   confirmarAccion?: ConfirmarAccion;
+  /** Archivo que la interfaz descarga (el CSV de Despachos pedido por chat). */
+  descargar?: Descargar;
   /** Avisos no bloqueantes: precios que cambiaron al emitir, RUT inválido, cantidades descartadas. */
   avisos?: string[];
   cambios?: CambiosCotizacion;

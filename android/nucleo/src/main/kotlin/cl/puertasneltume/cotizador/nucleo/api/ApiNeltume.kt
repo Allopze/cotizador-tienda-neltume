@@ -193,6 +193,9 @@ class ApiNeltume(val http: ClienteHttp) {
         http.obtener(RespuestaDespachos.serializer(), "api/despachos", filtros.parametros(pagina, porPagina))
 
     /** Despachos en CSV con los filtros y el orden de la pantalla; `parte` cuando el listado no cabe en un archivo. */
+    /** Un archivo que pidió el chat (el CSV de Despachos), con la ruta y los parámetros que entregó el servidor. */
+    suspend fun descargarRuta(ruta: String, parametros: Map<String, String>): Descarga = http.descargar(ruta, parametros)
+
     suspend fun exportarDespachosCsv(filtros: FiltrosDespachos, parte: Int? = null): Descarga =
         http.descargar("api/despachos", filtros.parametros(1, 50) - "pagina" - "porPagina" + buildMap {
             put("formato", "csv")
