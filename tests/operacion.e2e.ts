@@ -2,6 +2,7 @@ import { test, expect } from './fixtures-e2e';
 import { pesos } from '../src/negocio/precios';
 import { iniciarSesion } from './login-e2e';
 import { resolverMedidasAntesDeEmitir } from './medidas-e2e';
+import { completarReceptorYGenerar } from './receptor-e2e';
 
 test('operación: pagos tras la aprobación, anular un pago, despacho con transportista y facturación', async ({
   page,
@@ -122,6 +123,8 @@ test('operación: pagos tras la aprobación, anular un pago, despacho con transp
   // Cada paso de la operación pide confirmación.
   await page.getByRole('alertdialog').getByRole('button', { name: 'Todo a Panguipulli' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Generar nota de pedido', exact: true }).click();
+  // La nota de Panguipulli pide quien recibe: se completa en Despacho y se vuelve a generar.
+  await completarReceptorYGenerar(page, flujo);
   await expect(estados).toContainText('Operación: Nota de pedido generada');
   // Con la nota generada, anular el anticipo advierte que la producción volverá a exigirlo.
   await flujo.getByRole('button', { name: /^Anular el pago de/ }).click();

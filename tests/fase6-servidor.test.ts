@@ -10,6 +10,7 @@ import { Almacen, cerrarAlmacen, ErrorOcupado } from '../src/servidor/almacen';
 import { generarPdf } from '../src/servidor/pdf';
 import { guardarCatalogo, RepositorioCatalogoSqlite } from '../src/servidor/repositorio-catalogo';
 import { Servicio } from '../src/servidor/servicio';
+import { conReceptor } from './receptor-prueba';
 
 // Fase 6 (servidor): pares de acciones con el número ya reservado, el bloqueo ocupado o comprometido, dos chats con
 // el mismo nuevoId, emitir de noche en Chile y reimportar retirando un producto que usan los borradores.
@@ -76,7 +77,7 @@ async function setup({ items = [pedido('MOLCO')] } = {}) {
   });
   let q = (await servicio.ejecutar({ tipo: 'chat', mensaje: 'cotiza' })).cotizacion;
   const ejecutar = (accion: Record<string, unknown>, version = q.actualizada) =>
-    servicio.ejecutar({ ...accion, id: q.id, actualizada: version } as never);
+    servicio.ejecutar({ ...conReceptor(accion), id: q.id, actualizada: version } as never);
   const ir = async (accion: Record<string, unknown>) => {
     const r = await ejecutar(accion);
     q = r.cotizacion;

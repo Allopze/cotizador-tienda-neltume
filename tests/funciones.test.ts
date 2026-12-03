@@ -13,6 +13,7 @@ import { CORRELATIVO_COTIZACION, CORRELATIVOS_NOTA, type Cotizacion } from '../s
 import { calcularVence, fechaLocal, sumarDiasHabiles } from '../src/negocio/vigencia';
 import { normalizarRut } from '../src/negocio/cliente';
 import { plantilla } from '../src/servidor/pdf';
+import { RECEPTOR_PRUEBA } from './receptor-prueba';
 vi.mock('../src/servidor/pdf', () => ({
   prepararPdf: vi.fn(async () => {}),
   generarPdf: vi.fn(async () => {}),
@@ -103,7 +104,7 @@ afterEach(async () => {
 });
 
 async function aprobarPagarYGenerarNota(servicio: Servicio, q: Cotizacion) {
-  let actual = (await servicio.ejecutar({ tipo: 'aprobar', id: q.id, actualizada: q.actualizada })).cotizacion;
+  let actual = (await servicio.ejecutar({ tipo: 'aprobar', despacho: RECEPTOR_PRUEBA, id: q.id, actualizada: q.actualizada })).cotizacion;
   actual = (
     await servicio.ejecutar({
       tipo: 'pago',
@@ -182,7 +183,7 @@ describe('M1, M2 y B3', () => {
       status: 409,
     });
     const e = (await emitir(q)).cotizacion;
-    await expect(servicio.ejecutar({ tipo: 'aprobar', id: e.id, actualizada: vieja })).rejects.toMatchObject({
+    await expect(servicio.ejecutar({ tipo: 'aprobar', despacho: RECEPTOR_PRUEBA, id: e.id, actualizada: vieja })).rejects.toMatchObject({
       status: 409,
       codigo: 'version_obsoleta',
     });
@@ -323,7 +324,7 @@ describe('A2: una sola aprobación por serie', () => {
     const o = almacen.obtener(original.id)!;
     expect([o.estado, o.reemplazadaPor]).toEqual(['reemplazada', emitidaRevision.numero]);
     await expect(
-      servicio.ejecutar({ tipo: 'aprobar', id: o.id, actualizada: o.actualizada }),
+      servicio.ejecutar({ tipo: 'aprobar', despacho: RECEPTOR_PRUEBA, id: o.id, actualizada: o.actualizada }),
     ).rejects.toThrow('reemplazada');
     await expect(servicio.ejecutar({ tipo: 'chat', id: o.id, mensaje: 'cambia' })).rejects.toMatchObject({
       codigo: 'no_editable',
@@ -348,7 +349,7 @@ describe('A2: una sola aprobación por serie', () => {
     const hermana = almacen.obtener(otra.id)!;
     expect(hermana.estado).toBe('reemplazada');
     await expect(
-      servicio.ejecutar({ tipo: 'aprobar', id: hermana.id, actualizada: hermana.actualizada }),
+      servicio.ejecutar({ tipo: 'aprobar', despacho: RECEPTOR_PRUEBA, id: hermana.id, actualizada: hermana.actualizada }),
     ).rejects.toThrow();
   });
 });
@@ -382,7 +383,7 @@ describe('Nuevas acciones', () => {
         tipo: 'aprobar',
         id: e.id,
         actualizada: e.actualizada,
-        despacho: { direccion: '  Los Carrera #450 ', transporte: 'Camión propio' },
+        despacho: { direccion: '  Los Carrera #450 ', transporte: 'Camión propio', ...RECEPTOR_PRUEBA },
       })
     ).cotizacion;
     expect(a.aprobadaPor).toBe('Paula');
@@ -421,7 +422,7 @@ describe('Nuevas acciones', () => {
     const anulada = (await servicio.ejecutar({ tipo: 'anular', id: a.id, actualizada: a.actualizada }))
       .cotizacion;
     await expect(
-      servicio.ejecutar({ tipo: 'aprobar', id: a.id, actualizada: anulada.actualizada }),
+      servicio.ejecutar({ tipo: 'aprobar', despacho: RECEPTOR_PRUEBA, id: a.id, actualizada: anulada.actualizada }),
     ).rejects.toMatchObject({ codigo: 'estado_invalido', message: expect.stringMatching(/anulada/) });
     const otra = await conPedido();
     llm.interpretar.mockResolvedValueOnce({ name: 'aprobar_cotizacion', input: { numero: e.numero } });
@@ -443,7 +444,7 @@ describe('Nuevas acciones', () => {
       .prepare('UPDATE cotizaciones SET vence = ? WHERE id = ?')
       .run('2020-01-10', e.id);
     await expect(
-      servicio.ejecutar({ tipo: 'aprobar', id: e.id, actualizada: e.actualizada }),
+      servicio.ejecutar({ tipo: 'aprobar', despacho: RECEPTOR_PRUEBA, id: e.id, actualizada: e.actualizada }),
     ).rejects.toMatchObject({
       status: 409,
       codigo: 'cotizacion_vencida',

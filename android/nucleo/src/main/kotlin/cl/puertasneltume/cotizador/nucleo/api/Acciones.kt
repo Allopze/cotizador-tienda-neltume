@@ -301,12 +301,22 @@ object Acciones {
         transporte: String?,
         entregaComprometida: String? = null,
         destino: String? = null,
+        receptor: Receptor? = null,
     ) = buildJsonObject {
         put("direccion", direccion?.trim()?.ifEmpty { null })
         put("transporte", transporte?.trim()?.ifEmpty { null })
         put("entregaComprometida", entregaComprometida?.trim()?.ifEmpty { null })
         if (destino != null) put("destino", destino.trim().ifEmpty { null })
+        // Quien recibe: el servidor valida el RUT y el celular y los guarda normalizados.
+        if (receptor != null) {
+            put("recibeNombre", receptor.nombre.trim().ifEmpty { null })
+            put("recibeRut", receptor.rut.trim().ifEmpty { null })
+            put("recibeTelefono", receptor.telefono.trim().ifEmpty { null })
+        }
     }
+
+    /** Datos de quien recibe tal como se escribieron (`recibeNombre`, `recibeRut`, `recibeTelefono` del despacho). */
+    data class Receptor(val nombre: String, val rut: String, val telefono: String)
 }
 
 /**

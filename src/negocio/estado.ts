@@ -39,6 +39,13 @@ export interface Despacho {
   guia?: string | null;
   seguimiento?: string | null;
   fechaSalida?: string | null;
+  /**
+   * Quien recibe el despacho (src/negocio/receptor.ts): nombre sin espacios sobrantes, RUT «12345678-5» y celular
+   * «+56912345678». Los exige solo la nota de Panguipulli; ausentes si no se han informado.
+   */
+  recibeNombre?: string | null;
+  recibeRut?: string | null;
+  recibeTelefono?: string | null;
 }
 export type EstadoComercial = 'pendiente' | 'enviada' | 'seguimiento' | 'aprobada' | 'rechazada' | 'vendida';
 export const etiquetaComercial: Record<EstadoComercial, string> = {

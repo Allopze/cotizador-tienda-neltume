@@ -48,10 +48,12 @@ import cl.puertasneltume.cotizador.nucleo.modelo.EstadoCotizacion
 import cl.puertasneltume.cotizador.nucleo.modelo.EstadoOperativo
 import cl.puertasneltume.cotizador.nucleo.reglas.ETIQUETA_CAMPO
 import cl.puertasneltume.cotizador.nucleo.reglas.despachoEditable
+import cl.puertasneltume.cotizador.nucleo.reglas.exigeReceptor
 import cl.puertasneltume.cotizador.nucleo.reglas.jsTexto
 import cl.puertasneltume.cotizador.nucleo.reglas.leerPorcentajeConSigno
 import cl.puertasneltume.cotizador.nucleo.reglas.errorMargenTexto
 import cl.puertasneltume.cotizador.nucleo.reglas.margenAPorcentaje
+import cl.puertasneltume.cotizador.nucleo.reglas.muestraReceptor
 import cl.puertasneltume.cotizador.nucleo.reglas.pct
 import cl.puertasneltume.cotizador.nucleo.reglas.pesos
 import cl.puertasneltume.cotizador.nucleo.reglas.porcentajeAMargen
@@ -191,6 +193,11 @@ private fun SeccionDespacho(q: Cotizacion, editable: Boolean, e: EstadoCotizador
     var direccion by remember(q.id, q.actualizada) { mutableStateOf(d?.direccion ?: "") }
     var entrega by remember(q.id, q.actualizada) { mutableStateOf(d?.entregaComprometida ?: "") }
     var transporte by remember(q.id, q.actualizada) { mutableStateOf(d?.transporte ?: "") }
+    // Quien recibe: solo si hay (o habrá) una nota de Panguipulli, que no se genera sin estos datos.
+    val conReceptor = muestraReceptor(q)
+    var recibeNombre by remember(q.id, q.actualizada) { mutableStateOf(d?.recibeNombre ?: "") }
+    var recibeRut by remember(q.id, q.actualizada) { mutableStateOf(d?.recibeRut ?: "") }
+    var recibeTelefono by remember(q.id, q.actualizada) { mutableStateOf(d?.recibeTelefono ?: "") }
     val resumen = listOfNotNull(
         d?.destino,
         d?.transporte?.takeIf { !sinTransportista(it) },
@@ -198,17 +205,31 @@ private fun SeccionDespacho(q: Cotizacion, editable: Boolean, e: EstadoCotizador
     ).joinToString(" · ").ifEmpty { "Destino, transporte y costo por confirmar" }
 
     fun guardar() {
-        val json = Acciones.despachoJson(direccion, transporte, entrega, destino)
+        val receptor = if (conReceptor) Acciones.Receptor(recibeNombre, recibeRut, recibeTelefono) else null
+        val json = Acciones.despachoJson(direccion, transporte, entrega, destino, receptor)
         if (aprobada) vm.flujo({ Acciones.despacho(it.id, it.actualizada, json) }, "Despacho actualizado.")
         else vm.editar("despacho", { despacho(json) })
     }
 
-    val sinGuardar = listOf(destino to d?.destino, direccion to d?.direccion, entrega to d?.entregaComprometida, transporte to d?.transporte).count { (a, b) -> a != (b ?: "") }
+    val receptorEditado = if (conReceptor) listOf(recibeNombre to d?.recibeNombre, recibeRut to d?.recibeRut, recibeTelefono to d?.recibeTelefono) else emptyList()
+    val sinGuardar = (listOf(destino to d?.destino, direccion to d?.direccion, entrega to d?.entregaComprometida, transporte to d?.transporte) + receptorEditado).count { (a, b) -> a != (b ?: "") }
     SinGuardar("despacho", if (puedeEditar) sinGuardar else 0)
     SeccionPlegable("Despacho", resumen, Iconos.Camion, pedidoAbrir = pedidoAbrir) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Campo(destino, { destino = it }, "Destino", habilitado = puedeEditar, largoMaximo = 300, mayusculas = KeyboardCapitalization.Words)
             Campo(direccion, { direccion = it }, "Dirección de despacho", habilitado = puedeEditar, largoMaximo = 300)
+            if (conReceptor) {
+                Text("Datos de quien recibe", style = MaterialTheme.typography.titleSmall, color = Neltume.colores.tinta)
+                Text(
+                    if (q.notas.any { exigeReceptor(it.fabrica) }) "La nota de pedido de Panguipulli ya generada conserva los datos con que se generó."
+                    else "Obligatorios para generar la nota de pedido de Panguipulli.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Neltume.colores.apagado,
+                )
+                Campo(recibeNombre, { recibeNombre = it }, "Nombre completo", habilitado = puedeEditar, largoMaximo = 120, mayusculas = KeyboardCapitalization.Words)
+                Campo(recibeRut, { recibeRut = it }, "RUT", habilitado = puedeEditar, largoMaximo = 20)
+                Campo(recibeTelefono, { recibeTelefono = it }, "Teléfono", habilitado = puedeEditar, largoMaximo = 30, teclado = KeyboardType.Phone, ayuda = "Celular: +56 9 y 8 dígitos")
+            }
             CampoTransportista(transporte, { transporte = it }, transportistas, puedeEditar, clave = q.id)
             Text(
                 "Valor de despacho: ${if (q.flete > 0) "${pesos(q.flete)} sin IVA" else "sin flete"}. Se edita en la línea de flete del detalle del pedido.",

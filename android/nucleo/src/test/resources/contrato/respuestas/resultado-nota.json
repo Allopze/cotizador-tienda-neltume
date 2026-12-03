@@ -1,6 +1,6 @@
 {
  "cotizacion": {
-  "id": "8bf67b89-4feb-4168-83dd-e544f1521745",
+  "id": "12556711-624d-4f08-9d26-97f549a4fd19",
   "numero": 323,
   "estado": "aprobada",
   "cliente": {
@@ -14,7 +14,7 @@
   },
   "solicitudes": [
    {
-    "id": "ad35e2ef-a6f9-4406-8d7b-d4cb399af770",
+    "id": "465d317b-cec3-41dd-84fb-5dc5a007f8e5",
     "modelo": "Huilo Huilo",
     "madera": "PINO OREGON",
     "ancho": 0.8,
@@ -31,7 +31,7 @@
     "fabrica": "panguipulli"
    },
    {
-    "id": "02e295e1-c2fa-4d50-a2b5-786e1e380044",
+    "id": "8489ddda-486c-4c66-969f-15ecdae47fc7",
     "modelo": "Instalación",
     "madera": null,
     "ancho": null,
@@ -139,10 +139,10 @@
     "texto": "Nota de pedido N° 577 · Panguipulli generada después de registrar el anticipo."
    }
   ],
-  "creada": "2026-12-02T20:46:30.206Z",
-  "actualizada": "2026-12-02T20:46:31.073Z",
+  "creada": "2026-12-03T16:45:53.172Z",
+  "actualizada": "2026-12-03T16:45:56.061Z",
   "pdf": "cotizacion-323.pdf",
-  "vence": "2026-12-17",
+  "vence": "2026-12-18",
   "descuento": 0,
   "descuentoManual": false,
   "flete": 25000,
@@ -155,7 +155,10 @@
    "transporte": "Starken",
    "entregaComprometida": null,
    "destino": null,
-   "valor": 25000
+   "valor": 25000,
+   "recibeNombre": "Ana Soto",
+   "recibeRut": "11111111-1",
+   "recibeTelefono": "+56912345678"
   },
   "reglas": {
    "ajuste": 0.25,
@@ -184,7 +187,7 @@
   "fechaAnulacion": null,
   "motivoAnulacion": null,
   "reemplazadaPor": null,
-  "versionCatalogo": "7e1f4dc81db845037fddcb2e514b74cabfcf960fd9ca28c4822a0739f8413bae:2026-12-02T20:46:18.890Z",
+  "versionCatalogo": "7e1f4dc81db845037fddcb2e514b74cabfcf960fd9ca28c4822a0739f8413bae:2026-12-03T16:45:46.373Z",
   "notas": [
    {
     "numero": 577,
@@ -231,11 +234,14 @@
      "iva": 88693,
      "total": 555496
     },
-    "fecha": "2026-12-02T20:46:30.841Z",
+    "fecha": "2026-12-03T16:45:55.551Z",
     "despacho": {
      "direccion": "Calle 1",
      "transporte": "Starken",
-     "valor": 25000
+     "valor": 25000,
+     "recibeNombre": "Ana Soto",
+     "recibeRut": "11111111-1",
+     "recibeTelefono": "+56912345678"
     },
     "observaciones": null,
     "anulada": false,
@@ -247,9 +253,9 @@
   "estadoOperativo": "pedido_generado",
   "pagos": [
    {
-    "cotizacion_id": "8bf67b89-4feb-4168-83dd-e544f1521745",
-    "id": "a2ee683f-be96-40ef-8292-dc2c6b7b7821",
-    "fecha": "2026-12-02T12:00:00.000Z",
+    "cotizacion_id": "12556711-624d-4f08-9d26-97f549a4fd19",
+    "id": "4631cb8c-8d12-4f09-b4cc-5f77f26695e1",
+    "fecha": "2026-12-03T12:00:00.000Z",
     "monto": 576307,
     "observacion": "Anticipo",
     "usuario": "Administrador de prueba"
@@ -264,8 +270,8 @@
    "identificadorExterno": null,
    "fecha": null
   },
-  "fechaEmision": "2026-12-02T20:46:30.450Z",
-  "fechaAprobacion": "2026-12-02T20:46:30.671Z"
+  "fechaEmision": "2026-12-03T16:45:54.879Z",
+  "fechaAprobacion": "2026-12-03T16:45:55.278Z"
  },
  "archivo": "nota-pedido-panguipulli-577.pdf",
  "archivos": [

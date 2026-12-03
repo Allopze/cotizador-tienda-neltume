@@ -40,6 +40,10 @@ const despachoSchema = z
     transporte: texto(120),
     entregaComprometida: texto(120),
     destino: texto(300),
+    // Quien recibe (nota de Panguipulli): el servicio valida el RUT y el celular y los guarda normalizados.
+    recibeNombre: texto(120),
+    recibeRut: texto(20),
+    recibeTelefono: texto(30),
     // Se acepta aunque esté fijo desde la emisión: así el servicio responde con el motivo y no un 400 genérico.
     valor: z.number().int().min(0).max(100_000_000).nullable().optional(),
   })

@@ -6,6 +6,7 @@ import { clienteVacio, type Catalogo, type Producto, type SolicitudItem } from '
 import type { Cotizacion, Fabrica } from '../src/negocio/estado';
 import { Almacen, cerrarAlmacen } from '../src/servidor/almacen';
 import { Servicio } from '../src/servidor/servicio';
+import { conReceptor } from './receptor-prueba';
 
 // Pedidos de prueba para Despachos: cotizaciones aprobadas con anticipo y nota de pedido, armadas con el servicio
 // real (el PDF se simula en cada archivo de prueba con vi.mock). «Hoy» es el 2 de diciembre de 2026 en Chile.
@@ -75,7 +76,7 @@ export async function preparar(opciones: { dir?: string; admin?: boolean } = {})
   };
   const servicio = new Servicio(catalogo, llm, almacen, { nombre: 'Paula', email: 'paula@neltume.cl', admin: opciones.admin ?? true });
   const ejecutar = async (q: Cotizacion, accion: Record<string, unknown>) =>
-    (await servicio.ejecutar({ ...accion, id: q.id, actualizada: q.actualizada } as never)).cotizacion;
+    (await servicio.ejecutar({ ...conReceptor(accion), id: q.id, actualizada: q.actualizada } as never)).cotizacion;
 
   /** Cotización emitida (sin aprobar). */
   const emitida = async (o: OpcionesPedido = {}) => {

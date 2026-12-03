@@ -5,6 +5,7 @@ import { ADMIN_E2E, iniciarSesion } from './login-e2e';
 import { diaMes, diaMesAnio } from '../src/negocio/despachos';
 import { pesos } from '../src/negocio/precios';
 import { fechaLocal } from '../src/negocio/vigencia';
+import { RECEPTOR_PRUEBA } from './receptor-prueba';
 
 // Despachos de punta a punta: un pedido con una puerta de Panguipulli y otra de Santiago se prepara por la API
 // (emitido, aprobado con factura, con anticipo y sus dos notas) y desde ahí se recorre en la pantalla con clics:
@@ -48,7 +49,7 @@ test('Despachos: un pedido de dos fábricas, de la producción a completado y vu
   q = await accion(r, { tipo: 'emitir', id: q.id, actualizada: q.actualizada });
   q = await accion(r, {
     tipo: 'aprobar', id: q.id, actualizada: q.actualizada,
-    despacho: { direccion: 'Los Robles 1, Temuco', destino: 'Temuco' },
+    despacho: { direccion: 'Los Robles 1, Temuco', destino: 'Temuco', ...RECEPTOR_PRUEBA },
     facturacion: {
       documento: 'factura',
       receptor: { razonSocial, rut: rutReceptor, giro: 'Construcción', direccion: 'Los Robles 1', comuna: 'Temuco', correo: null },

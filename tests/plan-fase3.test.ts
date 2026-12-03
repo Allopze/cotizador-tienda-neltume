@@ -7,6 +7,7 @@ import { CORRELATIVOS_NOTA, type Cotizacion, type Fabrica } from '../src/negocio
 import { Almacen, cerrarAlmacen } from '../src/servidor/almacen';
 import { generarPdf, plantilla } from '../src/servidor/pdf';
 import { Servicio } from '../src/servidor/servicio';
+import { conReceptor } from './receptor-prueba';
 
 // Plan de trabajo, fase 3 (docs/revision-2026-10-11.md §4): estados de la cotización (3.1, 3.2, 3.3, 3.6),
 // número manual (3.4, la parte de rol está en plan-rutas.test.ts), regenerar un PDF (3.5), nota de pedido y
@@ -68,7 +69,7 @@ async function setup() {
   const servicio = new Servicio(catalogo, llm, almacen, { nombre: 'Paula', email: 'paula@neltume.cl' });
   const crear = async () => (await servicio.ejecutar({ tipo: 'chat', mensaje: 'cotiza MOLCO' })).cotizacion;
   const sobre = (q: Ref, extra: Record<string, unknown>) =>
-    servicio.ejecutar({ ...extra, id: q.id, actualizada: q.actualizada } as never);
+    servicio.ejecutar({ ...conReceptor(extra), id: q.id, actualizada: q.actualizada } as never);
   const ir = async (q: Ref, extra: Record<string, unknown>) => (await sobre(q, extra)).cotizacion;
   const leer = (id: string) => almacen.obtener(id)!;
   const eventos = (id: string) => almacen.eventos(id);

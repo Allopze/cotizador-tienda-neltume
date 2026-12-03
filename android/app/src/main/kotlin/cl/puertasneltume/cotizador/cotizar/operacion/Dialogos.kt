@@ -42,6 +42,8 @@ import cl.puertasneltume.cotizador.nucleo.modelo.Cotizacion
 import cl.puertasneltume.cotizador.nucleo.modelo.EstadoOperativo
 import cl.puertasneltume.cotizador.nucleo.modelo.Fabrica
 import cl.puertasneltume.cotizador.nucleo.modelo.Pago
+import cl.puertasneltume.cotizador.nucleo.reglas.exigeReceptor
+import cl.puertasneltume.cotizador.nucleo.reglas.receptorCompleto
 import cl.puertasneltume.cotizador.nucleo.reglas.FABRICAS
 import cl.puertasneltume.cotizador.nucleo.reglas.Fechas
 import cl.puertasneltume.cotizador.nucleo.reglas.Limites
@@ -225,6 +227,14 @@ internal fun HojaReparto(q: Cotizacion, generar: Boolean, ocupado: Boolean, vm: 
                         return@BotonPrincipal
                     }
                     val cambios = lineas.filter { elegidas[it.indice!!] != q.solicitudes[it.indice!!].fabrica }.associate { it.indice!! to elegidas[it.indice!!] }
+                    // La nota de Panguipulli no se genera sin quien recibe: se guarda el reparto (así Despacho pide esos
+                    // datos y no hay que volver a elegirlo) y se avisa dónde completarlos.
+                    if (generar && elegidas.values.any { exigeReceptor(it) } && !receptorCompleto(q.despacho)) {
+                        val aviso = "Para generar la nota de pedido de Panguipulli completa en Despacho los datos de quien recibe."
+                        if (cambios.isEmpty()) error = aviso
+                        else { alCerrar(); vm.flujo({ Acciones.asignarFabricas(it.id, it.actualizada, cambios) }, aviso) }
+                        return@BotonPrincipal
+                    }
                     alCerrar()
                     if (generar) vm.flujo({ Acciones.generarNota(it.id, it.actualizada, cambios.ifEmpty { null }) })
                     else if (cambios.isNotEmpty()) vm.flujo({ Acciones.asignarFabricas(it.id, it.actualizada, cambios) }, "Fábricas asignadas.")

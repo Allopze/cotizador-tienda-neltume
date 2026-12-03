@@ -7,6 +7,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { etiquetaDescuento } from '../negocio/descuento-cantidad';
 import type { Cotizacion, Despacho, Fabrica } from '../negocio/estado';
 import { CODIGO_FLETE, cantidadFlete, descripcionFlete, nombreFabrica, sinTransportista, unitarioFlete } from '../negocio/estado';
+import { exigeReceptor, filasReceptor } from '../negocio/receptor';
 import type { Linea, Montos } from '../negocio/precios';
 import {
   ahorroLinea,
@@ -241,8 +242,8 @@ export async function plantilla(q: Cotizacion, doc: DocumentoPdf, db: Database.D
       ? `<dl class="datos">${conValor.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`
       : '';
   };
-  const parte = (etiqueta: string, titulo: string, campos: Campo[]) =>
-    `<div class="parte"><p class="k">${etiqueta}</p><h2>${esc(titulo)}</h2>${datos(campos)}</div>`;
+  const parte = (etiqueta: string, titulo: string, campos: Campo[], resto = '') =>
+    `<div class="parte"><p class="k">${etiqueta}</p><h2>${esc(titulo)}</h2>${datos(campos)}${resto}</div>`;
   const meta = (campos: Campo[]) =>
     `<dl class="meta">${campos
       .filter(([, v]) => v)
@@ -289,14 +290,25 @@ export async function plantilla(q: Cotizacion, doc: DocumentoPdf, db: Database.D
         ['Dirección', [c.direccion, c.comuna].filter(Boolean).join(', ')],
         ['Teléfono', c.telefono],
       ]);
+  // Quien recibe, justo después de la dirección: solo la nota de Panguipulli. Una nota anterior a pedirlo dice «No
+  // informado». La orden de trabajo no lo lleva: la fábrica no guarda datos personales.
+  const recibe =
+    nota && !produccion && exigeReceptor(doc.fabrica)
+      ? `<p class="k recibe">Datos de quien recibe</p>${datos(filasReceptor(doc.despacho))}`
+      : '';
   // La orden de trabajo va solo con la obra y el despacho, sin los datos del cliente: la fábrica no los guarda.
   const partes = nota
-    ? `<section class="partes${produccion ? ' una' : ''}">${produccion ? '' : clienteNota}${parte('Despacho', c.proyecto || doc.despacho?.destino || 'Despacho', [
-        ['Dirección de despacho', doc.despacho?.direccion],
-        ['Transporte', transporte ?? 'Por confirmar'],
-        ['Destino', c.proyecto ? doc.despacho?.destino : null],
-        ['Entrega', doc.despacho?.entregaComprometida || 'Por comprometer'],
-      ])}</section>`
+    ? `<section class="partes${produccion ? ' una' : ''}">${produccion ? '' : clienteNota}${parte(
+        'Despacho',
+        c.proyecto || doc.despacho?.destino || 'Despacho',
+        [['Dirección de despacho', doc.despacho?.direccion]],
+        recibe +
+          datos([
+            ['Transporte', transporte ?? 'Por confirmar'],
+            ['Destino', c.proyecto ? doc.despacho?.destino : null],
+            ['Entrega', doc.despacho?.entregaComprometida || 'Por comprometer'],
+          ]),
+      )}</section>`
     : `<section class="partes">${parte('Cliente', c.nombre || 'Sin nombre', [
         ['RUT', c.rut],
         ['Giro', c.giro],
@@ -511,6 +523,7 @@ h1,h2,h3,p,dl,dd{margin:0}b{font-weight:600}
 .partes{display:grid;grid-template-columns:1.15fr 1fr;gap:12mm;padding:4mm 0 3mm}.partes.una{grid-template-columns:1fr}
 .parte h2{font:500 15pt/1.1 'Fraunces',Georgia,serif;margin-top:1mm}
 .datos{display:grid;grid-template-columns:auto 1fr;gap:.9mm 4mm;margin-top:2.6mm;font-size:9.2pt}.datos dt{color:var(--muted)}
+.recibe{margin-top:3.2mm}.recibe+.datos{margin-top:1.2mm}
 table{width:100%;border-collapse:collapse;table-layout:fixed}thead{display:table-header-group}
 th{font-weight:600;font-size:7.3pt;color:var(--muted);text-align:left;padding:0 0 2mm;border-bottom:.7pt solid var(--ink)}
 td{padding:1.3mm 0;border-bottom:.5pt solid var(--line);vertical-align:middle}tr{break-inside:avoid}

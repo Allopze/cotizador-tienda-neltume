@@ -2,12 +2,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { despachoEditable, sinTransportista, type Cotizacion } from '@/negocio/estado';
 import { pesos } from '@/negocio/precios';
+import { exigeReceptor, muestraReceptor } from '@/negocio/receptor';
 import { esStarken } from '@/negocio/starken';
 import { CampoEditable } from './campo-editable';
 import type { AccionesPanel } from './cotizacion-panel';
 import type { Despacho } from './contrato';
 import { CotizarStarken } from './cotizar-starken';
 import { LogisticaDespacho } from './logistica-despacho';
+import { ReceptorDespacho } from './receptor-despacho';
 import { SelectorDesplegable } from './selector-desplegable';
 import { esSilencioso, pedirJSON } from './solicitud';
 
@@ -115,6 +117,15 @@ export function DespachoCotizacion({ actual, admiteCambios, editable, ocupado, g
           maxLength={300}
           guardar={(v) => guardarDespacho({ direccion: v || null }, 'despacho.direccion')}
         />
+        {muestraReceptor(actual) && (
+          <ReceptorDespacho
+            despacho={actual.despacho}
+            editable={editaDespacho}
+            guardando={guardando}
+            notaGenerada={actual.notas.some((n) => exigeReceptor(n.fabrica))}
+            guardar={guardarDespacho}
+          />
+        )}
         <div className="ia-field item-select-field">
           <span>Transportista</span>
           <SelectorDesplegable

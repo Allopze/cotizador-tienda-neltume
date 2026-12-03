@@ -1,6 +1,7 @@
 import { test, expect, type Page } from './fixtures-e2e';
 import { iniciarSesion } from './login-e2e';
 import { resolverMedidasAntesDeEmitir } from './medidas-e2e';
+import { completarReceptorYGenerar } from './receptor-e2e';
 
 /** El documento no es más alto que la ventana: el cotizador se ve completo sin desplazar la página. */
 async function sinScrollDePagina(page: Page) {
@@ -61,6 +62,8 @@ test('el cotizador permite scroll de página y conserva su barra de acciones', a
   // Cada paso de la operación pide confirmación.
   await page.getByRole('alertdialog').getByRole('button', { name: 'Todo a Panguipulli' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Generar nota de pedido', exact: true }).click();
+  // La nota de Panguipulli pide quien recibe: se completa en Despacho y se vuelve a generar.
+  await completarReceptorYGenerar(page, panel);
   await sinScrollHorizontal();
   await panel.getByRole('button', { name: 'Descargar nota de pedido' }).scrollIntoViewIfNeeded();
   await expect(panel.getByRole('button', { name: 'Descargar nota de pedido' })).toBeInViewport();

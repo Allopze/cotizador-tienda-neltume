@@ -133,6 +133,9 @@ export interface Despacho {
   entregaComprometida?: string | null;
   destino?: string | null;
   valor?: number | null;
+  recibeNombre?: string | null;
+  recibeRut?: string | null;
+  recibeTelefono?: string | null;
 }
 /** Producto fuera de catálogo (acción `agregar_personalizado`); medidas en metros, precio neto unitario. */
 export interface ProductoPersonalizadoElegido {

@@ -1,6 +1,6 @@
 {
  "cotizacion": {
-  "id": "8bf67b89-4feb-4168-83dd-e544f1521745",
+  "id": "12556711-624d-4f08-9d26-97f549a4fd19",
   "numero": null,
   "estado": "borrador",
   "cliente": {
@@ -21,7 +21,7 @@
     "medida": null,
     "cantidad": 3,
     "coincidenciaModelo": "canonico",
-    "id": "ad35e2ef-a6f9-4406-8d7b-d4cb399af770"
+    "id": "465d317b-cec3-41dd-84fb-5dc5a007f8e5"
    }
   ],
   "montos": {
@@ -76,8 +76,8 @@
     "texto": "Agregué 1 producto y actualicé los datos del cliente. Revisa el detalle y genera el PDF cuando esté listo."
    }
   ],
-  "creada": "2026-12-02T20:46:30.206Z",
-  "actualizada": "2026-12-02T20:46:30.263Z",
+  "creada": "2026-12-03T16:45:53.172Z",
+  "actualizada": "2026-12-03T16:45:53.336Z",
   "pdf": null,
   "fechaEmision": null,
   "vence": null,
@@ -148,6 +148,6 @@
  "diagnostico": {
   "modelo": null,
   "respaldo": false,
-  "ms": 70
+  "ms": 197
  }
 }

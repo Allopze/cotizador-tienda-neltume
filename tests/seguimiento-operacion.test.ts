@@ -10,6 +10,7 @@ import { Almacen, cerrarAlmacen } from '../src/servidor/almacen';
 import { Servicio } from '../src/servidor/servicio';
 import { SeguimientoOperacion } from '../src/app/seguimiento-operacion';
 import { Documento } from '../src/app/panel-totales';
+import { conReceptor } from './receptor-prueba';
 
 // La pantalla ofrece «Volver al paso anterior» y «Deshacer aprobación» exactamente cuando el servidor los acepta
 // (plan 4.4 sobre 3.6), y el diálogo anuncia el paso al que el servidor deja la operación, también desde «Completada».
@@ -63,7 +64,7 @@ async function setup() {
   };
   const servicio = new Servicio(catalogo, llm, new Almacen(dir), { nombre: 'Paula', email: 'paula@neltume.cl' });
   const ir = async (q: Cotizacion, extra: Record<string, unknown>) =>
-    (await servicio.ejecutar({ ...extra, id: q.id, actualizada: q.actualizada } as never)).cotizacion;
+    (await servicio.ejecutar({ ...conReceptor(extra), id: q.id, actualizada: q.actualizada } as never)).cotizacion;
   /** ¿El servidor acepta la acción? No cambia nada guardado que importe: cada caso parte de su propia cotización. */
   const acepta = (q: Cotizacion, extra: Record<string, unknown>) => ir(q, extra).then(() => true, () => false);
   return { servicio, ir, acepta };

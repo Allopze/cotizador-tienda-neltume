@@ -12,6 +12,7 @@ import { chromiumPath } from '../src/servidor/chromium';
 import { prepararEnvio } from '../src/servidor/integracion-pedido';
 import { cerrarNavegadorPdf, generarPdf, plantillaPruebaConexion } from '../src/servidor/pdf';
 import { Servicio } from '../src/servidor/servicio';
+import { conReceptor } from './receptor-prueba';
 
 // Conformidad con el estilo común de los documentos (docs/estilo-documentos-v1.md), comprobada sobre los PDF de
 // verdad (Chromium + pdfjs-dist), no sobre el HTML. La fábrica lee la nota de pedido con pdfjs, por fragmentos de texto
@@ -211,7 +212,7 @@ describe.skipIf(!chromiumPath())('Conformidad con el estilo común de los docume
       } as never)
     ).cotizacion;
     const ir = async (accion: Record<string, unknown>) =>
-      (q = (await servicio.ejecutar({ ...accion, id: q.id, actualizada: q.actualizada } as never))
+      (q = (await servicio.ejecutar({ ...conReceptor(accion), id: q.id, actualizada: q.actualizada } as never))
         .cotizacion);
     for (let i = 1; i < LONGITUD; i++) {
       // Cada séptima línea es un pedido especial sin costo de fábrica («Por definir»); el resto, del catálogo.
@@ -574,15 +575,17 @@ describe.skipIf(!chromiumPath())('Conformidad con el estilo común de los docume
     });
 
     it('Neto, Total, Entrega comprometida, Dirección de despacho y Transporte: el valor es todo lo que queda a la derecha', () => {
-      const ultima = nota.paginas[nota.paginas.length - 1];
+      // La última página donde aparece cada etiqueta: los totales y «Para fábrica» pueden quedar en páginas distintas.
+      const conEtiqueta = (etiqueta: string) => nota.paginas.findLast((p) => p.some((f) => f.s === etiqueta)) ?? [];
       const valor = (frags: Fragmento[], etiqueta: string) => {
         const e = frags.filter((f) => f.s === etiqueta).pop()!;
         expect(e, etiqueta).toBeDefined();
         return aLaDerecha(frags, e);
       };
-      expect(valor(ultima, 'Neto')).toMatch(MONTO);
+      const ultima = conEtiqueta('Total');
+      expect(valor(conEtiqueta('Neto'), 'Neto')).toMatch(MONTO);
       expect(valor(ultima, 'Total')).toMatch(MONTO);
-      expect(valor(ultima, 'Entrega comprometida')).toBe('15-11-2026');
+      expect(valor(conEtiqueta('Entrega comprometida'), 'Entrega comprometida')).toBe('15-11-2026');
       const primera = nota.paginas[0];
       expect(valor(primera, 'Dirección de despacho')).toBe('Camino a Niebla km 3');
       expect(valor(primera, 'Transporte')).toBe('Starken');

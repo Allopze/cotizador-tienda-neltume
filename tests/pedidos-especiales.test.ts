@@ -7,6 +7,7 @@ import type { Catalogo, Producto } from '../src/catalogo/tipos';
 import { familiaEspecial } from '../src/negocio/personalizados';
 import { Almacen, cerrarAlmacen } from '../src/servidor/almacen';
 import { Servicio } from '../src/servidor/servicio';
+import { RECEPTOR_PRUEBA } from './receptor-prueba';
 
 vi.mock('../src/servidor/pdf', () => ({
   prepararPdf: vi.fn(async () => {}),
@@ -319,7 +320,7 @@ describe('pedidos especiales en la nota de pedido', () => {
     ).cotizacion;
     expect(q.solicitudes[1].costoFabrica).toBe(300000);
     q = (await servicio.ejecutar({ tipo: 'emitir', id: q.id, actualizada: q.actualizada })).cotizacion;
-    q = (await servicio.ejecutar({ tipo: 'aprobar', id: q.id, actualizada: q.actualizada })).cotizacion;
+    q = (await servicio.ejecutar({ tipo: 'aprobar', despacho: RECEPTOR_PRUEBA, id: q.id, actualizada: q.actualizada })).cotizacion;
     q = (
       await servicio.ejecutar({
         tipo: 'pago',

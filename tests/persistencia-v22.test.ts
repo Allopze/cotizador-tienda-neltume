@@ -12,6 +12,7 @@ import { abrirBaseDatos, cerrarBaseDatos, VERSION_ESQUEMA } from '../src/servido
 import { textoBusqueda } from '../src/servidor/busqueda';
 import { csvCotizaciones } from '../src/servidor/exportar';
 import { Servicio } from '../src/servidor/servicio';
+import { conReceptor } from './receptor-prueba';
 
 vi.mock('../src/servidor/pdf', () => ({
   prepararPdf: vi.fn(async () => {}),
@@ -61,7 +62,7 @@ async function setup() {
   const servicio = new Servicio(catalogo, llm, almacen, { nombre: 'Paula', email: 'paula@neltume.cl' });
   let q = (await servicio.ejecutar({ tipo: 'chat', mensaje: 'cotiza MOLCO' })).cotizacion;
   const ir = async (accion: Record<string, unknown>) => {
-    q = (await servicio.ejecutar({ ...accion, id: q.id, actualizada: q.actualizada } as never)).cotizacion;
+    q = (await servicio.ejecutar({ ...conReceptor(accion), id: q.id, actualizada: q.actualizada } as never)).cotizacion;
     return q;
   };
   return { dir, rutaDb, almacen, ir, actual: () => q, db: () => abrirBaseDatos(rutaDb) };
@@ -209,7 +210,7 @@ describe('papelera de borradores', () => {
     const t = await setup();
     const servicio = new Servicio(catalogo, { interpretar: vi.fn() }, t.almacen);
     const ir = async (accion: Record<string, unknown>, q: { id: string; actualizada: string }) =>
-      servicio.ejecutar({ ...accion, id: q.id, actualizada: q.actualizada } as never);
+      servicio.ejecutar({ ...conReceptor(accion), id: q.id, actualizada: q.actualizada } as never);
     const leer = (id: string) => t.almacen.transaccion((u) => u.obtener(id)!);
     const original = await t.ir({ tipo: 'emitir' });
     const revision = (await ir({ tipo: 'editar', cantidades: [{ indice: 0, cantidad: 3 }] }, original)).cotizacion;
@@ -241,7 +242,7 @@ describe('papelera de borradores', () => {
     const t = await setup();
     const servicio = new Servicio(catalogo, { interpretar: vi.fn() }, t.almacen);
     const ir = async (accion: Record<string, unknown>, q: { id: string; actualizada: string }) =>
-      servicio.ejecutar({ ...accion, id: q.id, actualizada: q.actualizada } as never);
+      servicio.ejecutar({ ...conReceptor(accion), id: q.id, actualizada: q.actualizada } as never);
     const original = await t.ir({ tipo: 'emitir' });
     const revision = (await ir({ tipo: 'editar', cantidades: [{ indice: 0, cantidad: 3 }] }, original)).cotizacion;
     await ir({ tipo: 'eliminar' }, revision);

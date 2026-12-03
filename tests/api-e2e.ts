@@ -1,5 +1,6 @@
 import { expect, type APIRequestContext } from '@playwright/test';
 import { digitoVerificador } from '../src/negocio/cliente';
+import { RECEPTOR_PRUEBA } from './receptor-prueba';
 
 // Atajos de la E2E para preparar cotizaciones por la API, como las habría dejado otra vendedora, sin recorrer la
 // interfaz: las pruebas de pantalla parten del estado que necesitan y revisan solo lo que miden.
@@ -88,7 +89,8 @@ export async function crearEmitida(request: APIRequestContext, o: OpcionesBorrad
   const borrador = await crearBorrador(request, o);
   const emitida = await accion(request, { tipo: 'emitir', id: borrador.id, actualizada: borrador.actualizada });
   if (!o.aprobar) return emitida;
-  return accion(request, { tipo: 'aprobar', id: emitida.id, actualizada: emitida.actualizada });
+  // Con quien recibe: la nota de Panguipulli no se genera sin él.
+  return accion(request, { tipo: 'aprobar', id: emitida.id, actualizada: emitida.actualizada, despacho: RECEPTOR_PRUEBA });
 }
 
 /** Total con IVA de la cotización, como lo muestra el listado. */

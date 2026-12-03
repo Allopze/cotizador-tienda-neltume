@@ -13,6 +13,7 @@ import { Servicio } from '../src/servidor/servicio';
 import { Almacen, cerrarAlmacen } from '../src/servidor/almacen';
 import { descripcionAGuardar, descripcionItem } from '../src/negocio/descripcion-item';
 import { nombreProducto } from '../src/app/formato';
+import { RECEPTOR_PRUEBA } from './receptor-prueba';
 
 vi.mock('../src/servidor/pdf', () => ({
   prepararPdf: vi.fn(async () => {}),
@@ -170,7 +171,7 @@ describe('descripción de documento y observaciones de línea', () => {
     expect(recargada().solicitudes[0].descripcion).toBe(descripcionEditada);
 
     q = (await servicio.ejecutar({ tipo: 'emitir', id: q.id, actualizada: q.actualizada })).cotizacion;
-    q = (await servicio.ejecutar({ tipo: 'aprobar', id: q.id, actualizada: q.actualizada })).cotizacion;
+    q = (await servicio.ejecutar({ tipo: 'aprobar', despacho: RECEPTOR_PRUEBA, id: q.id, actualizada: q.actualizada })).cotizacion;
     q = (await servicio.ejecutar({ tipo: 'pago', id: q.id, actualizada: q.actualizada, monto: Math.ceil(q.montos.total * 0.5) })).cotizacion;
     q = (await servicio.ejecutar({ tipo: 'generar_nota', fabrica: 'panguipulli', id: q.id, actualizada: q.actualizada })).cotizacion;
     const nota = recargada().notas[0].montos.lineas[0];
@@ -334,7 +335,7 @@ describe('flujo persistido de venta y producción', () => {
     expect(q.montos.lineas[0]).toMatchObject({ precioFabrica: 100_000, margen: 0.42, precioCliente: 142_000, margenPersonalizado: true });
 
     q = (await servicio.ejecutar({ tipo: 'emitir', id: q.id, actualizada: q.actualizada })).cotizacion;
-    q = (await servicio.ejecutar({ tipo: 'aprobar', id: q.id, actualizada: q.actualizada })).cotizacion;
+    q = (await servicio.ejecutar({ tipo: 'aprobar', despacho: RECEPTOR_PRUEBA, id: q.id, actualizada: q.actualizada })).cotizacion;
     expect(q.estado).toBe('aprobada');
     expect(q.notas).toEqual([]);
     expect(almacen.correlativosNota().panguipulli).toBe(CORRELATIVOS_NOTA.panguipulli);

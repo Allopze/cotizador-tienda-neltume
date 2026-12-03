@@ -13,6 +13,7 @@ import { ServicioAltaCatalogo } from '../src/servidor/alta-catalogo';
 import { guardarCatalogo, RepositorioCatalogoSqlite } from '../src/servidor/repositorio-catalogo';
 import { cotizacionSchema } from '../src/servidor/persistencia-esquemas';
 import type { Rechazo } from '../src/catalogo/resolver';
+import { RECEPTOR_PRUEBA } from './receptor-prueba';
 vi.mock('../src/servidor/pdf', () => ({
   prepararPdf: vi.fn(async () => {}),
   generarPdf: vi.fn(async () => {}),
@@ -63,7 +64,7 @@ const clienteMaria = {
 const emitir = (s: Servicio, q: Cotizacion) =>
   s.ejecutar({ tipo: 'emitir', id: q.id, actualizada: q.actualizada });
 const aprobar = (s: Servicio, q: Cotizacion) =>
-  s.ejecutar({ tipo: 'aprobar', id: q.id, actualizada: q.actualizada });
+  s.ejecutar({ tipo: 'aprobar', despacho: RECEPTOR_PRUEBA, id: q.id, actualizada: q.actualizada });
 async function setup() {
   const dir = await mkdtemp(join(tmpdir(), 'neltume-test-'));
   dirs.push(dir);

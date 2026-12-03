@@ -8,6 +8,7 @@ import { anticipoMinimo, type Cotizacion } from '../src/negocio/estado';
 import { Almacen, cerrarAlmacen } from '../src/servidor/almacen';
 import { Servicio } from '../src/servidor/servicio';
 import { cerrarNavegadorPdf } from '../src/servidor/pdf';
+import { conReceptor } from './receptor-prueba';
 
 // Sin simular pdf.ts ni Playwright: Chromium falla de verdad porque CHROMIUM_PATH no existe.
 const molco: Producto = {
@@ -59,11 +60,11 @@ async function setup() {
   const servicio = new Servicio(catalogo, llm, almacen, { nombre: 'Paula', email: 'paula@neltume.cl' });
   let q = (await servicio.ejecutar({ tipo: 'chat', mensaje: 'cotiza MOLCO' })).cotizacion;
   const ir = async (accion: Record<string, unknown>) => {
-    q = (await servicio.ejecutar({ ...accion, id: q.id, actualizada: q.actualizada } as never)).cotizacion;
+    q = (await servicio.ejecutar({ ...conReceptor(accion), id: q.id, actualizada: q.actualizada } as never)).cotizacion;
     return q;
   };
   const intentar = (accion: Record<string, unknown>) =>
-    servicio.ejecutar({ ...accion, id: q.id, actualizada: q.actualizada } as never);
+    servicio.ejecutar({ ...conReceptor(accion), id: q.id, actualizada: q.actualizada } as never);
   const recargada = () => new Almacen(dir).obtener(q.id)!;
   /** Emitida sin pasar por Chromium (aquí no hay): número, archivo y estado como los deja emitir. */
   const emitidaSinPdf = async () => {

@@ -1,7 +1,7 @@
 {
  "cotizaciones": [
   {
-   "id": "8bf67b89-4feb-4168-83dd-e544f1521745",
+   "id": "12556711-624d-4f08-9d26-97f549a4fd19",
    "numero": 323,
    "estado": "aprobada",
    "cliente": {
@@ -23,11 +23,11 @@
    "items": 2,
    "pendientes": 0,
    "productos": "3 × Huilo Huilo PINO OREGON 0,80 × 2,10, 1 × Instalación",
-   "creada": "2026-12-02T20:46:30.206Z",
-   "actualizada": "2026-12-02T20:46:31.118Z",
-   "fecha": "2026-12-02T20:46:30.841Z",
-   "fechaEmision": "2026-12-02T20:46:30.450Z",
-   "vence": "2026-12-17",
+   "creada": "2026-12-03T16:45:53.172Z",
+   "actualizada": "2026-12-03T16:45:56.636Z",
+   "fecha": "2026-12-03T16:45:55.551Z",
+   "fechaEmision": "2026-12-03T16:45:54.879Z",
+   "vence": "2026-12-18",
    "vencida": false,
    "origen": null,
    "reemplazadaPor": null,
@@ -42,7 +42,7 @@
      "numero": 577,
      "fabrica": "panguipulli",
      "pdf": "nota-pedido-panguipulli-577.pdf",
-     "fecha": "2026-12-02T20:46:30.841Z",
+     "fecha": "2026-12-03T16:45:55.551Z",
      "anulada": false
     }
    ],

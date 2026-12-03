@@ -44,7 +44,13 @@ import { ErrorConflicto, ErrorUsuario, registrarError } from './errores';
 import { encolarEnTransaccion, type Encolable } from './integracion-bandeja';
 import { despertarIntegracion } from './integracion-envio';
 import { cotizacionSchema, estadoPersistidoSchema, tramosDescuentoSchema } from './persistencia-esquemas';
-import { COLUMNAS_LOGISTICA, columnasDespacho, despachoDesdeFila, type ColumnasDespacho } from './despacho-bd';
+import {
+  COLUMNAS_DESPACHO_EXTRA,
+  columnasDespacho,
+  despachoDesdeFila,
+  quienRecibeDesdeFila,
+  type ColumnasDespacho,
+} from './despacho-bd';
 import type { OrigenCatalogo } from '../catalogo/origenes';
 import { guardarCatalogo, RepositorioCatalogoSqlite } from './repositorio-catalogo';
 
@@ -253,6 +259,10 @@ type FilaNota = {
   anulada: number;
   inicio_produccion: string | null;
   termino_produccion: string | null;
+  /** v33: quien recibe (solo notas de Panguipulli). */
+  recibe_nombre: string | null;
+  recibe_rut: string | null;
+  recibe_telefono: string | null;
 };
 
 function reglasDesdeJson(valor: string | null): ReglasComerciales {
@@ -531,6 +541,7 @@ function cargar(db: Database.Database, ids: string[] | null): Cotizacion[] {
                 // Solo si existen: una nota anterior a v22 (o migrada desde JSON) no trae estas claves.
                 ...(n.despacho_destino !== null && { destino: n.despacho_destino }),
                 ...(n.despacho_valor !== null && { valor: n.despacho_valor }),
+                ...quienRecibeDesdeFila(n),
               },
               observaciones: n.observaciones ?? null,
               anulada: !!n.anulada,
@@ -666,7 +677,7 @@ function persistirCotizacion(db: Database.Database, q: Cotizacion) {
       estado_comercial, estado_operativo, despacho_destino, despacho_valor, despacho_huella,
       facturacion_estado, facturacion_documento, facturacion_razon_social, facturacion_rut, facturacion_giro,
       facturacion_direccion, facturacion_comuna, facturacion_correo, facturacion_tipo, facturacion_id_externo,
-      facturacion_fecha, fecha_aprobacion, ${COLUMNAS_LOGISTICA.join(', ')}
+      facturacion_fecha, fecha_aprobacion, ${COLUMNAS_DESPACHO_EXTRA.join(', ')}
     ) VALUES (
       @id, @orden, @numero, @estado, @cliente_nombre, @cliente_nombre_normalizado, @cliente_rut, @cliente_giro,
       @cliente_telefono, @cliente_direccion, @cliente_comuna, @cliente_comuna_normalizada,
@@ -677,7 +688,7 @@ function persistirCotizacion(db: Database.Database, q: Cotizacion) {
       @estado_comercial, @estado_operativo, @despacho_destino, @despacho_valor, @despacho_huella,
       @facturacion_estado, @facturacion_documento, @facturacion_razon_social, @facturacion_rut, @facturacion_giro,
       @facturacion_direccion, @facturacion_comuna, @facturacion_correo, @facturacion_tipo, @facturacion_id_externo,
-      @facturacion_fecha, @fecha_aprobacion, ${COLUMNAS_LOGISTICA.map((c) => `@${c}`).join(', ')}
+      @facturacion_fecha, @fecha_aprobacion, ${COLUMNAS_DESPACHO_EXTRA.map((c) => `@${c}`).join(', ')}
     ) ON CONFLICT(id) DO UPDATE SET
       numero = excluded.numero,
       estado = excluded.estado,
@@ -736,7 +747,7 @@ function persistirCotizacion(db: Database.Database, q: Cotizacion) {
       facturacion_id_externo = excluded.facturacion_id_externo,
       facturacion_fecha = excluded.facturacion_fecha,
       fecha_aprobacion = excluded.fecha_aprobacion,
-      ${COLUMNAS_LOGISTICA.map((c) => `${c} = excluded.${c}`).join(',\n      ')}
+      ${COLUMNAS_DESPACHO_EXTRA.map((c) => `${c} = excluded.${c}`).join(',\n      ')}
   `,
   ).run({
     id: q.id,
@@ -892,8 +903,9 @@ function persistirCotizacion(db: Database.Database, q: Cotizacion) {
     `
     INSERT INTO notas_pedido (
       cotizacion_id, fabrica, numero, pdf, fecha, neto, iva, total, despacho_direccion, despacho_transporte,
-      despacho_entrega, observaciones, anulada, despacho_destino, despacho_valor, inicio_produccion, termino_produccion
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      despacho_entrega, observaciones, anulada, despacho_destino, despacho_valor, inicio_produccion, termino_produccion,
+      recibe_nombre, recibe_rut, recibe_telefono
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `,
   );
   let desde = 0;
@@ -916,6 +928,9 @@ function persistirCotizacion(db: Database.Database, q: Cotizacion) {
       nota.despacho.valor ?? null,
       nota.inicioProduccion ?? null,
       nota.terminoProduccion ?? null,
+      nota.despacho.recibeNombre ?? null,
+      nota.despacho.recibeRut ?? null,
+      nota.despacho.recibeTelefono ?? null,
     );
     insertarLineas(db, 'nota_lineas', q.id, nota.montos, { fabrica: nota.fabrica ?? null, desde });
     desde += nota.montos.lineas.length;

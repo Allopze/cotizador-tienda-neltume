@@ -192,6 +192,28 @@
   margin-top: 2px;
   padding-top: 14px;
 }
+/* Datos de quien recibe (nota de Panguipulli): bloque propio bajo la dirección, de ancho completo. */
+.quote-dispatch-fields .receptor-despacho {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 24px;
+  padding: 14px 0 4px;
+  border-top: 1px solid var(--line-soft);
+}
+.receptor-despacho > p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.receptor-despacho-titulo {
+  color: var(--ink);
+  font-weight: 600;
+}
+@media (max-width: 720px) {
+  .quote-dispatch-fields .receptor-despacho {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .quote-custom-fields > .campo .campo-valor-boton {
   min-height: 44px;
   padding: 8px 10px;

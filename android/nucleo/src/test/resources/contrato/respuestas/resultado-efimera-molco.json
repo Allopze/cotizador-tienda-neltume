@@ -1,6 +1,6 @@
 {
  "cotizacion": {
-  "id": "3fc6415a-dfce-46b5-a1d8-45db6d17be29",
+  "id": "0de91d36-48ab-4910-8f74-56f5315f0f83",
   "numero": null,
   "estado": "borrador",
   "cliente": {
@@ -34,8 +34,8 @@
     "texto": "No entendí, ¿puedes reformularlo?"
    }
   ],
-  "creada": "2026-12-02T20:46:31.332Z",
-  "actualizada": "2026-12-02T20:46:31.367Z",
+  "creada": "2026-12-03T16:45:57.335Z",
+  "actualizada": "2026-12-03T16:45:57.394Z",
   "pdf": null,
   "fechaEmision": null,
   "vence": null,
@@ -93,6 +93,6 @@
  "diagnostico": {
   "modelo": null,
   "respaldo": false,
-  "ms": 36
+  "ms": 61
  }
 }

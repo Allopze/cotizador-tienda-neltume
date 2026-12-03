@@ -51,6 +51,7 @@ import {
   type Fabrica,
   type NotaPedido,
 } from '../negocio/estado';
+import { exigeReceptor, receptorDe } from '../negocio/receptor';
 import {
   cotizar,
   descuentoValido,
@@ -91,6 +92,7 @@ import {
   textoActividad,
   textoCambios,
 } from './edicion';
+import { exigirReceptorParaNotas } from './receptor-despacho';
 import { ErrorConflicto, ErrorNoEncontrado, ErrorUsuario, registrarError, VERSION_OBSOLETA } from './errores';
 import { actualizarLogistica } from './logistica-despacho';
 import { cambiarEstadoOperativo, retrocederOperacion, type ContextoOperacion } from './operacion';
@@ -1794,6 +1796,8 @@ export class Servicio {
         this.verificarSerieNoAprobada(q, u);
         const { reparto, fabricas } = this.repartoFabricas(q, accion.asignaciones, accion.fabrica);
         const notas = reparto.map(({ fabrica, lineas }) => ({ fabrica, montos: this.montosNota(q, lineas), items: lineas.length }));
+        // La nota de Panguipulli no se genera sin los datos de quien recibe (nombre, RUT y celular válidos).
+        exigirReceptorParaNotas(notas.map((n) => n.fabrica), q.despacho);
         const copia = structuredClone(q);
         // Cada nota imprime los ítems con la fábrica que se le asignó (los «Por definir» de su fábrica, por ejemplo).
         copia.solicitudes.forEach((s, i) => (s.fabrica = fabricas.get(i) ?? null));
@@ -1804,6 +1808,7 @@ export class Servicio {
           entregaComprometida: limpiarTexto(despacho.entregaComprometida, 120),
           destino: despacho.destino ?? null,
           valor: q.flete,
+          ...receptorDe(despacho),
         };
         return { listo: null, copia, notas, fabricas, version: q.actualizada };
       },
@@ -1888,6 +1893,8 @@ export class Servicio {
               // Como al recargar desde SQLite: la nota trae el destino solo si lo hay.
               ...(despacho.destino ? { destino: despacho.destino } : {}),
               valor: despacho.valor ?? copia.flete,
+              // Quien recibe va solo en la nota de Panguipulli: las demás no lo guardan ni lo imprimen.
+              ...(exigeReceptor(fabrica) ? receptorDe(despacho) : {}),
             },
             observaciones: copia.observaciones,
             anulada: false,

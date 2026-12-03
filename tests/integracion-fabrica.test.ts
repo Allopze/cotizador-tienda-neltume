@@ -15,6 +15,7 @@ import { mensajeSchema, type MensajeFabrica } from '../src/servidor/integracion-
 import { esperaReintento, esperarIntegracion, MAX_INTENTOS, procesarPendientes } from '../src/servidor/integracion-envio';
 import { firmar, verificarFirma } from '../src/servidor/integracion-firma';
 import { Servicio } from '../src/servidor/servicio';
+import { conReceptor } from './receptor-prueba';
 
 // La integración con la fábrica de Panguipulli, de punta a punta: la nota de pedido se genera como siempre, el envío
 // queda en la bandeja en la misma transacción y sale solo, firmado, a una fábrica simulada (fetch). La plantilla de
@@ -143,7 +144,7 @@ async function preparar({ conSantiago = true } = {}) {
   const foto = await guardarReferencia(dir, PNG, 'foto-puerta-cliente.png');
   let q = (await servicio.ejecutar({ tipo: 'agregar_producto', codigo: molco.codigo, cantidad: 2, ancho: 0.82, alto: 2, tipoMedida: 'hoja' })).cotizacion;
   const ir = async (accion: Record<string, unknown>) => {
-    q = (await servicio.ejecutar({ ...accion, id: q.id, actualizada: q.actualizada } as never)).cotizacion;
+    q = (await servicio.ejecutar({ ...conReceptor(accion), id: q.id, actualizada: q.actualizada } as never)).cotizacion;
     return q;
   };
   await ir({ tipo: 'agregar_producto', codigo: marco.codigo, cantidad: 3 });

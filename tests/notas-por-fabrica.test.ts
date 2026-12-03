@@ -9,6 +9,7 @@ import { Almacen, cerrarAlmacen } from '../src/servidor/almacen';
 import { VERSION_ESQUEMA } from '../src/servidor/base-datos';
 import { Servicio } from '../src/servidor/servicio';
 import { generarPdf, plantilla } from '../src/servidor/pdf';
+import { conReceptor } from './receptor-prueba';
 
 vi.mock('../src/servidor/pdf', () => ({
   prepararPdf: vi.fn(async () => {}),
@@ -68,12 +69,12 @@ async function setup(usuario: { nombre: string; email: string; admin?: boolean }
   const servicio = new Servicio(catalogo, llm, almacen, usuario);
   let q = (await servicio.ejecutar({ tipo: 'chat', mensaje: 'cotiza MOLCO y COZ COZ' })).cotizacion;
   const ir = async (accion: Record<string, unknown>) => {
-    q = (await servicio.ejecutar({ ...accion, id: q.id, actualizada: q.actualizada } as never)).cotizacion;
+    q = (await servicio.ejecutar({ ...conReceptor(accion), id: q.id, actualizada: q.actualizada } as never)).cotizacion;
     if (accion.tipo === 'aprobar') vi.setSystemTime('2026-10-01T15:00:00.000Z');
     return q;
   };
   const intentar = (accion: Record<string, unknown>) =>
-    servicio.ejecutar({ ...accion, id: q.id, actualizada: q.actualizada } as never);
+    servicio.ejecutar({ ...conReceptor(accion), id: q.id, actualizada: q.actualizada } as never);
   const chat = async (mensaje: string, respuesta: unknown) => {
     llm.interpretar.mockResolvedValueOnce(respuesta);
     const r = await servicio.ejecutar({ tipo: 'chat', id: q.id, actualizada: q.actualizada, mensaje });

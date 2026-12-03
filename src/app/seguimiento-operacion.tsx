@@ -30,6 +30,7 @@ import { FacturacionOperacion } from './facturacion-operacion';
 import { fechaCorta, fechaLarga, nombreProducto, numeroCotizacion } from './formato';
 import { LineaPasos } from './linea-pasos';
 import { PagoOperacion } from './pago-operacion';
+import { generarNotasConReparto, QuienRecibeNota } from './receptor-operacion';
 import { pedirJSON } from './solicitud';
 
 /** Envío de una nota a la fábrica; solo lo necesario para mostrar si llegó (auditoría BUG-004). */
@@ -147,11 +148,8 @@ export function SeguimientoOperacion({ actual, ocupado, flujo, anularPago }: Pro
   const asignadas = new Set(lineasReparto().flatMap((l) => (l.fabrica ? [l.fabrica] : [])));
   const todasAsignadas = lineasReparto().every((l) => l.fabrica);
   const textoGenerar = todasAsignadas && asignadas.size === 1 ? 'Generar nota de pedido' : 'Generar notas de pedido';
-  async function generarNota() {
-    if (ocupado) return;
-    const r = await pedirReparto({ lineas: lineasReparto(), generar: true });
-    if (r) await flujo({ tipo: 'generar_nota', ...(r.asignaciones.length ? { asignaciones: r.asignaciones } : {}) });
-  }
+  // Una nota de Panguipulli sin los datos de quien recibe no se genera: antes se piden en Despacho.
+  const generarNota = () => !ocupado && generarNotasConReparto(actual, lineasReparto(), pedirReparto, flujo, confirmar);
   async function repartir() {
     if (ocupado) return;
     const r = await pedirReparto({ lineas: lineasReparto(), generar: false });
@@ -370,6 +368,7 @@ export function SeguimientoOperacion({ actual, ocupado, flujo, anularPago }: Pro
                       <span>
                         N° {n.numero} · {n.montos.lineas.length} ítem{n.montos.lineas.length === 1 ? '' : 's'}
                       </span>
+                      <QuienRecibeNota nota={n} />
                     </span>
                     <span className={`status${n.anulada ? ' anulada' : ''}`}>
                       {n.anulada ? 'Anulada' : etiquetaEtapa[etapaProduccion(n)]}
