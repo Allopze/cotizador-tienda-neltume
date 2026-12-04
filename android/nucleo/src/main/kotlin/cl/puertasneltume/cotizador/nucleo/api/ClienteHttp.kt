@@ -87,7 +87,7 @@ fun mensajePorEstado(status: Int, delServidor: String?, codigo: String?): String
     else -> Mensajes.GENERAL
 }
 
-/** Archivo descargado (PDF, CSV) con el nombre que propone el servidor. */
+/** Archivo descargado (PDF, Excel) con el nombre que propone el servidor. */
 class Descarga(val bytes: ByteArray, val nombre: String?, val tipo: String?)
 
 /** Parte de archivo de una subida multipart. Su largo se conoce: el servidor exige `Content-Length`. */
@@ -180,7 +180,7 @@ class ClienteHttp(
         return leer(estrategia, ejecutar(Request.Builder().url(ruta(ruta)).post(cuerpo).build(), largo = true))
     }
 
-    /** Descarga binaria autenticada (PDF, CSV, APK). */
+    /** Descarga binaria autenticada (PDF, Excel, APK). */
     suspend fun descargar(ruta: String, parametros: Map<String, String?> = emptyMap()): Descarga {
         val respuesta = ejecutar(Request.Builder().url(ruta(ruta, parametros)).get().build(), largo = true)
         return respuesta.use { r ->

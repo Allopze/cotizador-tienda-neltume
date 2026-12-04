@@ -16,7 +16,7 @@ import { MAX_EXPORTACION } from '@/servidor/exportar';
 import type { Listado, Resultado } from './contrato';
 import { EncabezadoPagina } from './encabezado-pagina';
 import { guardarSesion, leerSesion } from './memoria-pantalla';
-import { SIN_CLIENTE, SIN_NUMERO, fechaCorta, limpiarTermino, mesAnio, nombreProducto, partesCsv, plural } from './formato';
+import { SIN_CLIENTE, SIN_NUMERO, fechaCorta, limpiarTermino, mesAnio, nombreProducto, partesArchivo, plural } from './formato';
 import {
   codigoDe,
   esSilencioso,
@@ -24,7 +24,7 @@ import {
   pedirJSON,
 } from './solicitud';
 import { FilaHistorial } from './historial/fila-historial';
-import { AvisoPartesCsv, useExportacionCsv } from './exportacion-csv';
+import { AvisoPartes, useExportacionExcel } from './exportacion-excel';
 
 /** Un estado, o una vista: las que vencen pronto, con saldo, por facturar o la papelera de borradores. */
 type Filtro = 'todas' | EstadoCotizacion | 'vencen' | 'saldo' | 'por_facturar' | 'papelera';
@@ -73,7 +73,7 @@ export function parametros(f: Filtros) {
   return params;
 }
 
-export { partesCsv };
+export { partesArchivo };
 
 /** Listado paginado del servidor con búsqueda diferida; la cotizadora lo recarga tras cada acción. */
 export function useHistorial(alListar: (d: Listado) => void) {
@@ -201,16 +201,16 @@ export function Historial({ historial, actualId, duplicar, duplicando }: Props) 
   const filtrado = hayFiltros(filtros);
   const papelera = filtros.estado === 'papelera';
   const claveFiltros = parametros(filtros).toString();
-  const exportacion = useExportacionCsv({
+  const exportacion = useExportacionExcel({
     url: (parte) => {
       const p = parametros(filtros);
-      p.set('formato', 'csv');
+      p.set('formato', 'xlsx');
       if (parte !== undefined) p.set('parte', String(parte));
       return `/api/accion?${p}`;
     },
     clave: claveFiltros,
     total,
-    nombre: 'cotizaciones.csv',
+    nombre: 'cotizaciones.xlsx',
   });
   const { exportando, exportar } = exportacion;
   const vendedoras = useVendedoras(!papelera);
@@ -232,7 +232,7 @@ export function Historial({ historial, actualId, duplicar, duplicando }: Props) 
             disabled={exportando !== null || cargando || !total}
             title="Descarga las cotizaciones del listado, con los filtros aplicados, para abrir en Excel"
           >
-            {exportando === 0 ? 'Exportando…' : 'Exportar CSV'}
+            {exportando === 0 ? 'Preparando Excel…' : 'Descargar Excel'}
           </button>
         )}
       </EncabezadoPagina>
@@ -347,9 +347,9 @@ export function Historial({ historial, actualId, duplicar, duplicando }: Props) 
           </p>
         )}
         {!papelera && (
-          <AvisoPartesCsv
+          <AvisoPartes
             exportacion={exportacion}
-            texto={`Hay ${exportacion.totalPartes.toLocaleString('es-CL')} cotizaciones con estos filtros y un archivo CSV admite ${MAX_EXPORTACION.toLocaleString('es-CL')}. Descárgalas en ${exportacion.partes?.length ?? 0} partes, de la más reciente a la más antigua, o acota «Desde» y «Hasta» para un archivo por período.`}
+            texto={`Hay ${exportacion.totalPartes.toLocaleString('es-CL')} cotizaciones con estos filtros y un archivo de Excel admite ${MAX_EXPORTACION.toLocaleString('es-CL')}. Descárgalas en ${exportacion.partes?.length ?? 0} partes, de la más reciente a la más antigua, o acota «Desde» y «Hasta» para un archivo por período.`}
           />
         )}
         {error && !papelera && (

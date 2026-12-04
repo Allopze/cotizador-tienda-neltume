@@ -1,7 +1,7 @@
 package cl.puertasneltume.cotizador.historial
 
-import cl.puertasneltume.cotizador.comun.AvisoPartesCsv
-import cl.puertasneltume.cotizador.comun.compartirCsv
+import cl.puertasneltume.cotizador.comun.AvisoPartes
+import cl.puertasneltume.cotizador.comun.compartirArchivo
 import cl.puertasneltume.cotizador.nucleo.modelo.EstadoCotizacion
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -92,14 +92,14 @@ fun PantallaHistorial() {
     val cerca by remember { derivedStateOf { (lista.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= lista.layoutInfo.totalItemsCount - 5 } }
     LaunchedEffect(cerca, e.items.size) { if (cerca) vm.cargarMas() }
 
-    fun exportar(parte: Int? = null) = alcance.launch { vm.exportar(parte)?.let { compartirCsv(contexto, it, "historial.csv") } }
+    fun exportar(parte: Int? = null) = alcance.launch { vm.exportar(parte)?.let { compartirArchivo(contexto, it, "historial.xlsx") } }
 
     Column(Modifier.fillMaxSize().background(c.papel)) {
         Column(Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 16.dp, vertical = 8.dp)) {
             TituloPantalla("Historial", subtitulo = if (e.cargando) null else plural(e.total, if (e.filtros.activos) "resultado" else "registro")) {
                 // Directorio de clientes, como el botón «Clientes» de historial.tsx (ya no está en la barra).
                 BotonTexto("Clientes", { navegador.empujar(Ruta.Clientes) }, icono = Iconos.Clientes)
-                BotonIcono(Iconos.Descargar, if (e.exportandoParte == 0) "Exportando…" else "Exportar CSV", { exportar() }, habilitado = !e.exportando && !e.cargando && e.total > 0)
+                BotonTexto(if (e.exportandoParte == 0) "Preparando…" else "Excel", { exportar() }, icono = Iconos.Descargar, habilitado = !e.exportando && !e.cargando && e.total > 0)
             }
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -123,8 +123,8 @@ fun PantallaHistorial() {
             Text(it, style = MaterialTheme.typography.bodySmall, color = c.apagado, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
         }
         e.errorExportar?.let { Aviso(it, Modifier.padding(horizontal = 16.dp, vertical = 6.dp), TonoAviso.PELIGRO) }
-        e.partesCsv?.let { partes ->
-            AvisoPartesCsv(textoPartes(e.totalCsv ?: e.total, partes.size), partes, e.exportandoParte, { exportar(it) }, vm::cerrarPartes, Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+        e.partesArchivo?.let { partes ->
+            AvisoPartes(textoPartes(e.totalPartes ?: e.total, partes.size), partes, e.exportandoParte, { exportar(it) }, vm::cerrarPartes, Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
         }
         e.error?.let { error ->
             Aviso(error, Modifier.padding(horizontal = 16.dp, vertical = 6.dp), TonoAviso.PELIGRO) {

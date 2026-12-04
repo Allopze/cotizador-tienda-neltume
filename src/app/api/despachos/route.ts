@@ -4,7 +4,8 @@ import { FABRICAS } from '@/negocio/estado';
 import { exigirSesion } from '@/servidor/acceso-autenticado';
 import { abrirBaseDatos, ErrorMigracionRequerida } from '@/servidor/base-datos';
 import { registrarError } from '@/servidor/errores';
-import { respuestaCsvDespachos } from '@/servidor/exportar-despachos';
+import { respuestaDespachos } from '@/servidor/exportar-despachos';
+import { FORMATOS_PLANILLA } from '@/servidor/planilla';
 import { listarDespachos } from '@/servidor/repositorio-despachos';
 
 export const runtime = 'nodejs';
@@ -34,8 +35,9 @@ const consultaSchema = z.object({
   pagina: z.coerce.number().int().min(1).max(10000).optional(),
   porPagina: z.coerce.number().int().min(1).max(200).optional(),
   id: z.uuid().optional(),
-  formato: z.literal('csv').optional(),
-  /** Parte del CSV (1, 2…) cuando los pedidos pasan de `MAX_EXPORTACION`. */
+  /** `xlsx`: el listado en Excel; `csv` solo lo piden las apps ya instaladas. */
+  formato: z.enum(FORMATOS_PLANILLA).optional(),
+  /** Parte del archivo (1, 2…) cuando los pedidos pasan de `MAX_EXPORTACION`. */
   parte: z.coerce.number().int().min(1).max(1000).optional(),
 });
 
@@ -49,7 +51,7 @@ export async function GET(req: Request) {
     return Response.json({ error: 'Filtros inválidos.', codigo: 'solicitud_invalida' }, { status: 400, headers: sinCache });
   const { formato, parte, ...resto } = filtros.data;
   try {
-    if (formato === 'csv') return respuestaCsvDespachos(abrirBaseDatos(), resto, parte);
+    if (formato) return respuestaDespachos(abrirBaseDatos(), resto, formato, parte);
     const respuesta = listarDespachos(abrirBaseDatos(), resto);
     // Con `id`, la fila de ese pedido: si ya no es uno (anulada, sin nota vigente…), no se encuentra.
     if (resto.id && !respuesta.filas.length)

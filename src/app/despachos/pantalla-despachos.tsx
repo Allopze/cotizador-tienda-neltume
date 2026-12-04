@@ -5,7 +5,7 @@ import type { FilaDespacho, OrdenDespachos, RespuestaDespachos } from '@/negocio
 import { Avisos, useAvisos } from '../avisos';
 import { Encabezado } from '../encabezado';
 import { EncabezadoPagina } from '../encabezado-pagina';
-import { AvisoPartesCsv, useExportacionCsv } from '../exportacion-csv';
+import { AvisoPartes, useExportacionExcel } from '../exportacion-excel';
 import { plural } from '../formato';
 import { MAX_EXPORTACION } from '@/servidor/exportar';
 import { esSilencioso, mensajeDe, pedirJSON } from '../solicitud';
@@ -103,18 +103,18 @@ export function PantallaDespachos({ email, nombre }: { email: string; nombre: st
   const filtrado = hayFiltros(filtros);
   const filas = datos?.filas ?? [];
   const paginas = datos ? Math.max(1, Math.ceil(datos.total / datos.porPagina)) : 1;
-  // El CSV lleva los filtros y el orden de la pantalla, sin la página (`GET /api/despachos?formato=csv`).
-  const filtrosCsv = parametrosFiltros({ ...filtros, pagina: 1 });
-  const exportacion = useExportacionCsv({
+  // El Excel lleva los filtros y el orden de la pantalla, sin la página (`GET /api/despachos?formato=xlsx`).
+  const filtrosExcel = parametrosFiltros({ ...filtros, pagina: 1 });
+  const exportacion = useExportacionExcel({
     url: (parte) => {
-      const p = new URLSearchParams(filtrosCsv);
-      p.set('formato', 'csv');
+      const p = new URLSearchParams(filtrosExcel);
+      p.set('formato', 'xlsx');
       if (parte !== undefined) p.set('parte', String(parte));
       return `/api/despachos?${p}`;
     },
-    clave: filtrosCsv.toString(),
+    clave: filtrosExcel.toString(),
     total: datos?.total ?? 0,
-    nombre: 'despachos.csv',
+    nombre: 'despachos.xlsx',
   });
 
   const cabecera = (titulo: (typeof COLUMNAS)[number]) => {
@@ -150,7 +150,7 @@ export function PantallaDespachos({ email, nombre }: { email: string; nombre: st
             disabled={exportacion.exportando !== null || cargando || !datos?.total}
             title="Descarga los pedidos del listado, con los filtros aplicados, para abrir en Excel"
           >
-            {exportacion.exportando === 0 ? 'Exportando…' : 'Exportar CSV'}
+            {exportacion.exportando === 0 ? 'Preparando Excel…' : 'Descargar Excel'}
           </button>
         </EncabezadoPagina>
         <p className="desp-bajada">Pedidos con nota de pedido: despacho, facturación y estado. Solo para la tienda.</p>
@@ -161,9 +161,9 @@ export function PantallaDespachos({ email, nombre }: { email: string; nombre: st
               {exportacion.error}
             </p>
           )}
-          <AvisoPartesCsv
+          <AvisoPartes
             exportacion={exportacion}
-            texto={`Hay ${exportacion.totalPartes.toLocaleString('es-CL')} pedidos con estos filtros y un archivo CSV admite ${MAX_EXPORTACION.toLocaleString('es-CL')}. Descárgalos en ${exportacion.partes?.length ?? 0} partes, en el orden del listado, o acota «Programada desde» y «Programada hasta» para un archivo por período.`}
+            texto={`Hay ${exportacion.totalPartes.toLocaleString('es-CL')} pedidos con estos filtros y un archivo de Excel admite ${MAX_EXPORTACION.toLocaleString('es-CL')}. Descárgalos en ${exportacion.partes?.length ?? 0} partes, en el orden del listado, o acota «Programada desde» y «Programada hasta» para un archivo por período.`}
           />
           {error && (
             <div className="desp-vacio" role="alert">

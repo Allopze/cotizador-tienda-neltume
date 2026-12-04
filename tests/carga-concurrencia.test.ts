@@ -10,11 +10,12 @@ import { clienteVacio, type Catalogo, type Producto, type SolicitudItem } from '
 import { LIMITES_DESCOMPRESION } from '../src/catalogo/xlsx';
 import type { Cotizacion } from '../src/negocio/estado';
 import { chromiumPath } from '../src/servidor/chromium';
+import { fila, leerXlsx } from './xlsx-lector';
 import { cerrarNavegadorPdf, generarPdf } from '../src/servidor/pdf';
 import { planillaPrincipal, xlsxBytes, type Celdas } from './fixture-xlsx';
 
 // Fase 6 · carga y concurrencia: respaldo en caliente con escrituras continuas, varios PDF a la vez con uno que
-// vence su plazo, 20.000 cotizaciones en el listado y el CSV por partes, y el pico de memoria de un libro grande
+// vence su plazo, 20.000 cotizaciones en el listado y el Excel por partes, y el pico de memoria de un libro grande
 // pero legítimo (bajo los topes de descompresión); dos vendedoras sobre la misma cotización y la memoria nativa de
 // las fechas. La carga por HTTP contra `next start` está en scripts/carga-http.ts.
 
@@ -270,7 +271,7 @@ describe.skipIf(!chromiumPath())('Varios PDF a la vez con Chromium real', () => 
 });
 
 describe('Volumen: 20.000 cotizaciones', () => {
-  it('el listado, la búsqueda y el CSV en 5 partes responden y no pierden ni repiten filas', async () => {
+  it('el listado, la búsqueda y el Excel en 5 partes responden y no pierden ni repiten filas', async () => {
     const t = await montar();
     let marca = performance.now();
     await t.sembrar(20_000);
@@ -293,7 +294,7 @@ describe('Volumen: 20.000 cotizaciones', () => {
 
     const { GET } = await import('../src/app/api/accion/route');
     const get = (consulta: string) => GET(new Request(`http://127.0.0.1:3000/api/accion?${consulta}`));
-    const aviso = await get('formato=csv');
+    const aviso = await get('formato=xlsx');
     expect(aviso.status).toBe(409);
     expect(await aviso.json()).toMatchObject({ codigo: 'exportacion_por_partes', detalle: { total: 20_001, partes: 5, porParte: 5000 } });
     const ids = new Set<string>();
@@ -301,22 +302,24 @@ describe('Volumen: 20.000 cotizaciones', () => {
     const tiempos: number[] = [];
     for (let parte = 1; parte <= 5; parte++) {
       marca = performance.now();
-      const r = await get(`formato=csv&parte=${parte}`);
-      const texto = await r.text();
+      const r = await get(`formato=xlsx&parte=${parte}`);
+      const bytes = new Uint8Array(await r.arrayBuffer());
       tiempos.push(performance.now() - marca);
       expect(r.status).toBe(200);
-      const lineas = texto.replace(/^﻿/, '').split('\r\n').slice(1);
+      // El libro de 5.000 filas se abre y se lee entero: un XML mal formado en cualquiera de sus partes lanzaría aquí.
+      const libro = leerXlsx(bytes);
+      const lineas = libro.filas.slice(1);
       expect(lineas.length).toBe(parte < 5 ? 5000 : 1);
       filas += lineas.length;
-      // Cliente (columna 7) identifica cada fila sembrada.
-      for (const l of lineas) ids.add(l.split(';')[6]);
+      // El cliente identifica cada fila sembrada (por su título: las celdas vacías no se escriben).
+      for (let n = 1; n <= lineas.length; n++) ids.add(String(fila(libro, n)['Cliente'].valor));
     }
     expect(filas).toBe(20_001);
     // 20.000 clientes distintos más «Ana Soto», la cotización de la que se copiaron.
     expect(ids.size).toBe(20_001);
     for (const ms of tiempos) expect(ms).toBeLessThan(15_000);
     console.info(
-      `[carga] 20.000: siembra ${Math.round(siembra)} ms; listado ${Math.round(msListado)} ms, última página ${Math.round(msUltima)} ms, búsqueda ${Math.round(msBusqueda)} ms, filtro ${Math.round(msFiltro)} ms; CSV por parte ${tiempos.map((ms) => Math.round(ms)).join(' / ')} ms`,
+      `[carga] 20.000: siembra ${Math.round(siembra)} ms; listado ${Math.round(msListado)} ms, última página ${Math.round(msUltima)} ms, búsqueda ${Math.round(msBusqueda)} ms, filtro ${Math.round(msFiltro)} ms; Excel por parte ${tiempos.map((ms) => Math.round(ms)).join(' / ')} ms`,
     );
   }, 300_000);
 });

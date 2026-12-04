@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { partesCsv } from './formato';
+import { partesArchivo } from './formato';
 import {
   ErrorSolicitud,
   esSilencioso,
@@ -10,12 +10,12 @@ import {
   pedirJSON,
 } from './solicitud';
 
-// Exportar un listado a CSV (Historial y Despachos): sin `parte` descarga el listado entero si cabe en un archivo; si
+// Descargar un listado en Excel (Historial y Despachos): sin `parte` descarga el listado entero si cabe en un archivo; si
 // no, ofrece las partes y nunca corta en silencio. Si el listado creció desde que se cargó, el servidor responde 409
 // `exportacion_por_partes` con el total y también se ofrecen las partes.
 
 interface Opciones {
-  /** URL del CSV con los filtros vigentes y `formato=csv`; con `parte`, la de esa parte. */
+  /** URL del Excel con los filtros vigentes y `formato=xlsx`; con `parte`, la de esa parte. */
   url: (parte?: number) => string;
   /** Identifica los filtros: las partes calculadas con otros filtros dejan de mostrarse. */
   clave: string;
@@ -25,7 +25,7 @@ interface Opciones {
   nombre: string;
 }
 
-export function useExportacionCsv({ url, clave, total, nombre }: Opciones) {
+export function useExportacionExcel({ url, clave, total, nombre }: Opciones) {
   /** Parte que se descarga (0: el listado entero); null si no se exporta. */
   const [exportando, setExportando] = useState<number | null>(null);
   const [error, setError] = useState('');
@@ -35,7 +35,7 @@ export function useExportacionCsv({ url, clave, total, nombre }: Opciones) {
 
   async function exportar(parte?: number) {
     setError('');
-    if (parte === undefined && partesCsv(total)) {
+    if (parte === undefined && partesArchivo(total)) {
       setPorPartes({ total, clave });
       return;
     }
@@ -65,7 +65,7 @@ export function useExportacionCsv({ url, clave, total, nombre }: Opciones) {
     exportando,
     error,
     /** Las partes por descargar, o null si no hay que partir el listado. */
-    partes: vigentes ? partesCsv(vigentes.total) : null,
+    partes: vigentes ? partesArchivo(vigentes.total) : null,
     /** Total con que se calcularon las partes. */
     totalPartes: vigentes?.total ?? 0,
     exportar,
@@ -73,10 +73,10 @@ export function useExportacionCsv({ url, clave, total, nombre }: Opciones) {
   };
 }
 
-type Exportacion = ReturnType<typeof useExportacionCsv>;
+type Exportacion = ReturnType<typeof useExportacionExcel>;
 
 /** El aviso con un botón por parte («Parte 1: 1 a 5.000») y «Cerrar»; `texto` explica por qué hay partes. */
-export function AvisoPartesCsv({ exportacion, texto }: { exportacion: Exportacion; texto: string }) {
+export function AvisoPartes({ exportacion, texto }: { exportacion: Exportacion; texto: string }) {
   const { partes, exportando, exportar, cerrar } = exportacion;
   if (!partes) return null;
   return (
@@ -92,7 +92,7 @@ export function AvisoPartesCsv({ exportacion, texto }: { exportacion: Exportacio
             disabled={exportando !== null}
           >
             {exportando === p.parte
-              ? 'Exportando…'
+              ? 'Preparando…'
               : `Parte ${p.parte}: ${p.desde.toLocaleString('es-CL')} a ${p.hasta.toLocaleString('es-CL')}`}
           </button>
         ))}

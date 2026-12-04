@@ -135,7 +135,7 @@ describe('clientes frecuentes por chat', () => {
 });
 
 describe('Despachos por chat', () => {
-  it('lista los pedidos con los filtros dichos y entrega el CSV; solo administradoras', async () => {
+  it('lista los pedidos con los filtros dichos y entrega el Excel; solo administradoras', async () => {
     const t = await preparar();
     await t.ir({ tipo: 'emitir' });
     const q = await t.ir({ tipo: 'aprobar' });
@@ -146,11 +146,11 @@ describe('Despachos por chat', () => {
     expect(ultimo(r.cotizacion)).toMatch(new RegExp(`Hay 1 pedido:\\n• N° ${q.numero} · Ana Soto`));
     r = await t.chat('¿cuáles están atrasados?', 'consultar_despachos', { atrasados: true });
     expect(ultimo(r.cotizacion)).toBe('No hay pedidos atrasados.');
-    r = await t.chat('exporta a CSV los de Panguipulli', 'consultar_despachos', { fabrica: 'panguipulli', exportar: true });
+    r = await t.chat('descárgame en Excel los de Panguipulli', 'consultar_despachos', { fabrica: 'panguipulli', exportar: true });
     expect(r.descargar).toEqual({
       ruta: 'api/despachos',
-      parametros: { fabrica: 'panguipulli', formato: 'csv' },
-      nombre: 'despachos.csv',
+      parametros: { fabrica: 'panguipulli', formato: 'xlsx' },
+      nombre: 'despachos.xlsx',
     });
 
     const otra = await preparar({ admin: false });

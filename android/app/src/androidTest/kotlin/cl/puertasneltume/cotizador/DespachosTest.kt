@@ -249,12 +249,17 @@ class DespachosTest {
         tocar(hasTestTag("guardar-logistica"))
         esperar("Logística guardada.")
         cerrarFicha()
-        // El CSV que descarga «Exportar CSV» (mismos filtros de la pantalla, sin página): el servidor lo acepta y trae
-        // el pedido buscado. Se pide por la API: el botón abre el menú de compartir de Android, fuera de la app.
-        val csv = runBlocking { api.exportarDespachosCsv(FiltrosDespachos(q = guia)) }
-        assertTrue("Nombre del CSV: ${csv.nombre}", csv.nombre?.matches(Regex("""despachos-\d{4}-\d{2}-\d{2}\.csv""")) == true)
-        val lineasCsv = csv.bytes.toString(Charsets.UTF_8).removePrefix("\uFEFF").split("\r\n").filter { it.isNotEmpty() }
-        assertTrue("CSV con un pedido: $lineasCsv", lineasCsv.size == 2 && lineasCsv[1].contains(guia) && lineasCsv[0].startsWith("Pedido;Cliente"))
+        // El Excel que descarga «Descargar Excel» (mismos filtros de la pantalla, sin página): el servidor lo entrega como
+        // .xlsx y trae el pedido buscado. Se pide por la API: el botón abre el menú de compartir de Android, fuera de la app.
+        val excel = runBlocking { api.exportarDespachosExcel(FiltrosDespachos(q = guia)) }
+        assertTrue("Nombre del Excel: ${excel.nombre}", excel.nombre?.matches(Regex("""despachos-\d{4}-\d{2}-\d{2}\.xlsx""")) == true)
+        assertTrue("Tipo del Excel: ${excel.tipo}", excel.tipo?.startsWith("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") == true)
+        // Un .xlsx es un zip: la hoja trae los títulos y el pedido buscado (con su guía y su N° de seguimiento).
+        val hoja = java.util.zip.ZipInputStream(excel.bytes.inputStream()).use { zip ->
+            generateSequence { zip.nextEntry }.first { it.name == "xl/worksheets/sheet1.xml" }.let { zip.readBytes().toString(Charsets.UTF_8) }
+        }
+        assertTrue("Excel con un pedido: ${hoja.take(300)}", hoja.contains(">Pedido<") && hoja.contains(">Cliente<") && hoja.contains(guia) && hoja.contains("S$sello"))
+        assertTrue("Excel con una sola fila de datos", Regex("""<row r="\d+"""").findAll(hoja).count() == 2)
         buscarYAbrir(guia, numero)
 
         // 12. Completar: sale de la vista por omisión y vuelve con «Ver completados».

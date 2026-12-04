@@ -1,8 +1,8 @@
 package cl.puertasneltume.cotizador.despachos
 
 import cl.puertasneltume.cotizador.nucleo.api.Descarga
-import cl.puertasneltume.cotizador.nucleo.reglas.ParteCsv
-import cl.puertasneltume.cotizador.nucleo.reglas.partesCsv
+import cl.puertasneltume.cotizador.nucleo.reglas.ParteArchivo
+import cl.puertasneltume.cotizador.nucleo.reglas.partesArchivo
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 import androidx.lifecycle.ViewModel
@@ -40,8 +40,8 @@ data class EstadoDespachos(
     /** Cotización y actividad de la ficha abierta (comentarios y «Volver al paso anterior»). */
     val detalle: Detalle? = null,
     val ocupado: Boolean = false,
-    /** Total con que se calcularon las partes del CSV (el listado pasa de un archivo); null sin partes. */
-    val totalCsv: Int? = null,
+    /** Total con que se calcularon las partes del archivo (el listado pasa de un archivo); null sin partes. */
+    val totalPartes: Int? = null,
     /** Parte que se descarga (0: el listado entero); null si no se exporta. */
     val exportandoParte: Int? = null,
     /** Mensaje del servidor al fallar la exportación. */
@@ -49,7 +49,7 @@ data class EstadoDespachos(
 ) {
     val hayMas: Boolean get() = filas.size < total
     val exportando: Boolean get() = exportandoParte != null
-    val partesCsv: List<ParteCsv>? get() = totalCsv?.let { partesCsv(it) }
+    val partesArchivo: List<ParteArchivo>? get() = totalPartes?.let { partesArchivo(it) }
 
     /** Filtros de la hoja (fábrica, transportista, fechas, atrasados, sin guía, por facturar) activos. */
     val filtrosHoja: Int
@@ -128,23 +128,23 @@ class DespachosViewModel(private val c: Contenedor) : ViewModel() {
     }
 
     /**
-     * Exporta a CSV, como la web (`useExportacionCsv`): sin `parte`, si el listado no cabe en un archivo ofrece las
+     * Descarga en Excel, como la web (`useExportacionExcel`): sin `parte`, si el listado no cabe en un archivo ofrece las
      * partes; si creció desde que se cargó, el servidor responde con el total y también se ofrecen.
      */
     suspend fun exportar(parte: Int? = null): Descarga? {
         val e = _estado.value
         if (e.exportando) return null
         _estado.update { it.copy(errorExportar = null) }
-        if (parte == null && partesCsv(e.total) != null) {
-            _estado.update { it.copy(totalCsv = e.total) }
+        if (parte == null && partesArchivo(e.total) != null) {
+            _estado.update { it.copy(totalPartes = e.total) }
             return null
         }
         _estado.update { it.copy(exportandoParte = parte ?: 0) }
         return try {
-            c.api.exportarDespachosCsv(e.filtros, parte)
+            c.api.exportarDespachosExcel(e.filtros, parte)
         } catch (x: FalloApi) {
             val total = (x.detalle?.get("total") as? JsonPrimitive)?.intOrNull
-            if (x.codigo == "exportacion_por_partes" && parte == null && total != null) _estado.update { it.copy(totalCsv = total) }
+            if (x.codigo == "exportacion_por_partes" && parte == null && total != null) _estado.update { it.copy(totalPartes = total) }
             else _estado.update { it.copy(errorExportar = x.message) }
             null
         } finally {
@@ -152,7 +152,7 @@ class DespachosViewModel(private val c: Contenedor) : ViewModel() {
         }
     }
 
-    fun cerrarPartes() = _estado.update { it.copy(totalCsv = null) }
+    fun cerrarPartes() = _estado.update { it.copy(totalPartes = null) }
 
     // --- Ficha de un pedido -------------------------------------------------------------------------------------
 

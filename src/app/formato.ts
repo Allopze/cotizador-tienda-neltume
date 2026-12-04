@@ -353,8 +353,8 @@ export const fechaHora = (iso: string) =>
     minute: '2-digit',
   });
 
-/** Partes en que se descarga el CSV cuando el listado pasa de `MAX_EXPORTACION` filas (null si cabe en una). */
-export function partesCsv(total: number, porParte = MAX_EXPORTACION) {
+/** Partes en que se descarga el archivo cuando el listado pasa de `MAX_EXPORTACION` filas (null si cabe en una). */
+export function partesArchivo(total: number, porParte = MAX_EXPORTACION) {
   const partes = partesExportacion(total, porParte);
   if (partes < 2) return null;
   return Array.from({ length: partes }, (_, i) => ({

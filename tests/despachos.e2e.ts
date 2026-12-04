@@ -5,6 +5,7 @@ import { ADMIN_E2E, iniciarSesion } from './login-e2e';
 import { diaMes, diaMesAnio } from '../src/negocio/despachos';
 import { pesos } from '../src/negocio/precios';
 import { fechaLocal } from '../src/negocio/vigencia';
+import { fila as filaDelLibro, leerXlsx, titulos } from './xlsx-lector';
 import { RECEPTOR_PRUEBA } from './receptor-prueba';
 
 // Despachos de punta a punta: un pedido con una puerta de Panguipulli y otra de Santiago se prepara por la API
@@ -212,17 +213,16 @@ test('Despachos: un pedido de dos fábricas, de la producción a completado y vu
   await page.goBack();
   await expect(fila).toContainText('STK-112233');
 
-  // «Exportar CSV» descarga el listado con los filtros de la pantalla (aquí, la búsqueda por guía).
-  const csv = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Exportar CSV' }).click();
-  const exportado = await csv;
-  expect(exportado.suggestedFilename()).toMatch(/^despachos-\d{4}-\d{2}-\d{2}\.csv$/);
-  const contenido = (await readFile((await exportado.path())!, 'utf8')).replace(/^\uFEFF/, '');
-  const [encabezado, ...filasCsv] = contenido.split('\r\n').filter(Boolean);
-  expect(encabezado.split(';').slice(0, 2)).toEqual(['Pedido', 'Cliente']);
-  expect(filasCsv).toHaveLength(1);
-  expect(filasCsv[0]).toContain(guia);
-  expect(filasCsv[0]).toContain('STK-112233');
+  // «Descargar Excel» descarga el listado con los filtros de la pantalla (aquí, la búsqueda por guía).
+  const descarga = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Descargar Excel' }).click();
+  const exportado = await descarga;
+  expect(exportado.suggestedFilename()).toMatch(/^despachos-\d{4}-\d{2}-\d{2}\.xlsx$/);
+  const libro = leerXlsx(new Uint8Array(await readFile((await exportado.path())!)));
+  expect(titulos(libro).slice(0, 2)).toEqual(['Pedido', 'Cliente']);
+  expect(libro.filas).toHaveLength(2);
+  expect(filaDelLibro(libro, 1)['Guía'].valor).toBe(guia);
+  expect(filaDelLibro(libro, 1)['Seguimiento'].valor).toBe('STK-112233');
 
   // 14. En el teléfono: tarjetas sin scroll horizontal de 320 a 768 px y la hoja de gestión operable.
   await page.setViewportSize({ width: 390, height: 844 });

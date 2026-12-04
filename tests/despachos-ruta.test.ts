@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cerrarAlmacen } from '../src/servidor/almacen';
 import { preparar } from './despachos-preparar';
+import { leerXlsx } from './xlsx-lector';
 import { montarInstalacion } from './sesion-prueba';
 
 // GET /api/despachos: sesión con rol de administración, filtros validados, 404 con un id que no es pedido y nunca
@@ -72,10 +73,15 @@ describe('GET /api/despachos', () => {
     });
     const filtrado = await (await pedir('?etapa=lista,despachada&atrasados=true&sinGuia=false&orden=-salida&fabrica=santiago')).json();
     expect(filtrado).toMatchObject({ total: 0, filas: [], conteos: { produccion: 0 } });
+    const excel = await pedir('?formato=xlsx&etapa=produccion');
+    expect(excel.status).toBe(200);
+    expect(excel.headers.get('Content-Type')).toBe('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    expect(excel.headers.get('Cache-Control')).toBe('no-store');
+    expect(leerXlsx(new Uint8Array(await excel.arrayBuffer())).filas).toHaveLength(2);
+    // El CSV de siempre, para las apps ya instaladas.
     const csv = await pedir('?formato=csv&etapa=produccion');
     expect(csv.status).toBe(200);
     expect(csv.headers.get('Content-Type')).toBe('text/csv; charset=utf-8');
-    expect(csv.headers.get('Cache-Control')).toBe('no-store');
     expect((await csv.text()).split('\r\n')).toHaveLength(2);
   });
 
@@ -107,7 +113,8 @@ describe('GET /api/despachos', () => {
       '?pagina=0',
       '?porPagina=201',
       '?id=412',
-      '?formato=xlsx',
+      '?formato=pdf',
+      '?formato=xlsx&parte=0',
       '?formato=csv&parte=0',
       `?q=${'x'.repeat(201)}`,
     ]) {

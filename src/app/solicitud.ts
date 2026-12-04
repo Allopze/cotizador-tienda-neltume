@@ -167,7 +167,7 @@ export function nombreDeDisposicion(cabecera: string | null) {
   return /filename="([^"]+)"/.exec(cabecera)?.[1] ?? null;
 }
 
-/** Descarga binaria autenticada (PDF, CSV) con el nombre que propone el servidor. */
+/** Descarga binaria autenticada (PDF, Excel) con el nombre que propone el servidor. */
 export async function pedirArchivo(
   url: string,
   init?: RequestInit,
