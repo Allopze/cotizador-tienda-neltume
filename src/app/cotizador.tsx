@@ -1,5 +1,17 @@
 'use client';
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type UIEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type FormEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+  type UIEvent,
+} from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -78,6 +90,26 @@ import {
 import { guardarDiagnosticoIA } from './diagnostico-ia';
 
 const ejemplo = 'Cotiza 3 Huilo Huilo en oregón de 80 × 2,10 para Juan Pérez, Temuco';
+const ANCHO_CHAT_MIN = 26;
+const ANCHO_CHAT_MAX = 50;
+const ANCHO_CHAT_INICIO = 38;
+const ANCHO_CHAT_CON_PEDIDO = 30;
+const CLAVE_ANCHO_CHAT = 'neltume:ancho-chat';
+
+function leerAnchoChatGuardado() {
+  if (typeof window === 'undefined') return null;
+  try {
+    const valor = Number(window.localStorage.getItem(CLAVE_ANCHO_CHAT));
+    return Number.isFinite(valor)
+      ? Math.min(ANCHO_CHAT_MAX, Math.max(ANCHO_CHAT_MIN, valor))
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+const suscribirAnchoChat = () => () => {};
+const anchoChatServidor = () => null;
 /** Cuánto piensa el asistente antes de responder: más es más preciso, y algo más lento y caro. */
 const ETIQUETAS_RAZONAMIENTO: Record<NivelRazonamiento, string> = {
   no: 'Rápido',
@@ -251,14 +283,18 @@ export function Cotizador({
   useEffect(() => {
     actualRef.current = actual;
   }, [actual]);
-  const [asistentePreferencia, setAsistentePreferencia] = useState<{
-    id: string | null;
-    contraido: boolean;
-  } | null>(null);
-  const asistenteContraido =
-    asistentePreferencia && asistentePreferencia.id === actual?.id
-      ? asistentePreferencia.contraido
-      : actual?.estado === 'aprobada';
+  const [asistenteContraidoManual, setAsistenteContraidoManual] = useState<boolean | null>(null);
+  const asistenteContraido = asistenteContraidoManual ?? (actual?.estado === 'aprobada');
+  const [anchoChatManual, setAnchoChatManual] = useState<number | null>(null);
+  const anchoChatGuardado = useSyncExternalStore(
+    suscribirAnchoChat,
+    leerAnchoChatGuardado,
+    anchoChatServidor,
+  );
+  const [arrastrandoAncho, setArrastrandoAncho] = useState(false);
+  const arrastreAncho = useRef<{ x: number; pct: number; ancho: number } | null>(null);
+  const ultimoAncho = useRef<number | null>(null);
+  useEffect(() => () => document.body.classList.remove('redimensionando-chat'), []);
   const [vistaMobile, setVistaMobile] = useState<'pedido' | 'cotizacion'>(abrirId ? 'cotizacion' : 'pedido');
   const [agregandoProducto, setAgregandoProducto] = useState(!!agregarCodigo);
   const [codigoInicial, setCodigoInicial] = useState(agregarCodigo);
@@ -600,6 +636,7 @@ export function Cotizador({
   /** Abre una cotización por id (detalle completo) y lleva la vista a ella. */
   async function abrirPorId(id: string, enfocarTitulo = true) {
     const q = await leerDetalle(id);
+    if (actual?.id !== q.id) setAsistenteContraidoManual(null);
     vaciarHistorialEdicion(q.id);
     setActual(q);
     setSeleccion(null);
@@ -829,7 +866,7 @@ export function Cotizador({
     setTextoConservado(!!mensaje.trim() && (!!actual || charla.length > 0 || !!seleccion));
     vaciarHistorialEdicion(null);
     setActual(null);
-    setAsistentePreferencia(null);
+    setAsistenteContraidoManual(null);
     setVistaMobile('pedido');
     setCambioVisual(null);
     setSeleccion(null);
@@ -1951,6 +1988,88 @@ export function Cotizador({
   const mostrarNueva = !!actual || !!charla.length || !!seleccion;
   const aprobada = actual?.estado === 'aprobada';
   const pedidoOriginal = actual?.historial.find((m) => m.rol === 'usuario')?.texto;
+  const anchoChat = anchoChatManual ?? anchoChatGuardado;
+  const anchoChatPorDefecto = actual ? ANCHO_CHAT_CON_PEDIDO : ANCHO_CHAT_INICIO;
+  const anchoChatEfectivo = anchoChat ?? anchoChatPorDefecto;
+
+  function limitarAnchoChat(valor: number) {
+    return Math.min(ANCHO_CHAT_MAX, Math.max(ANCHO_CHAT_MIN, Math.round(valor * 10) / 10));
+  }
+
+  function anchoChatActual() {
+    const caja = workspace.current;
+    const panelChat = document.getElementById('panel-pedido');
+    if (!caja || !panelChat) return anchoChatEfectivo;
+    const anchoCaja = caja.getBoundingClientRect().width;
+    return anchoCaja > 0
+      ? (panelChat.getBoundingClientRect().width / anchoCaja) * 100
+      : anchoChatEfectivo;
+  }
+
+  function guardarAnchoChat(valor: number) {
+    setAnchoChatManual(valor);
+    try {
+      window.localStorage.setItem(CLAVE_ANCHO_CHAT, String(valor));
+    } catch {}
+  }
+
+  function empezarArrastreAncho(e: ReactPointerEvent<HTMLDivElement>) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const caja = workspace.current;
+    if (!caja) return;
+    arrastreAncho.current = {
+      x: e.clientX,
+      pct: anchoChatActual(),
+      ancho: caja.getBoundingClientRect().width,
+    };
+    ultimoAncho.current = null;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {}
+    setArrastrandoAncho(true);
+    document.body.classList.add('redimensionando-chat');
+    e.preventDefault();
+    e.stopPropagation();
+  }
+
+  function moverArrastreAncho(e: ReactPointerEvent<HTMLDivElement>) {
+    const arrastre = arrastreAncho.current;
+    if (!arrastre || arrastre.ancho <= 0) return;
+    const valor = limitarAnchoChat(
+      arrastre.pct + ((e.clientX - arrastre.x) / arrastre.ancho) * 100,
+    );
+    ultimoAncho.current = valor;
+    setAnchoChatManual(valor);
+  }
+
+  function terminarArrastreAncho(e: ReactPointerEvent<HTMLDivElement>) {
+    if (!arrastreAncho.current) return;
+    arrastreAncho.current = null;
+    setArrastrandoAncho(false);
+    document.body.classList.remove('redimensionando-chat');
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {}
+    const valor = ultimoAncho.current;
+    ultimoAncho.current = null;
+    if (valor != null) guardarAnchoChat(valor);
+  }
+
+  function ajustarAnchoChat(e: ReactKeyboardEvent<HTMLDivElement>) {
+    const paso = e.shiftKey ? 5 : 2;
+    const actual = anchoChatActual();
+    let valor: number | null = null;
+    if (e.key === 'ArrowLeft') valor = actual - paso;
+    else if (e.key === 'ArrowRight') valor = actual + paso;
+    else if (e.key === 'Home') valor = ANCHO_CHAT_MIN;
+    else if (e.key === 'End') valor = ANCHO_CHAT_MAX;
+    if (valor == null) return;
+    e.preventDefault();
+    guardarAnchoChat(limitarAnchoChat(valor));
+  }
+
   return (
     <div
       className={`app-shell pantalla-cotizador${actual ? ' con-pedido' : ''}${asistenteContraido ? ' asistente-contraido' : ''}${aprobada ? ' estado-aprobada' : ''}`}
@@ -1984,20 +2103,46 @@ export function Cotizador({
           {actual?.incompletos.length ? ` (${plural(actual.incompletos.length, 'pendiente')})` : ''}
         </button>
       </nav>
-      <main className="workspace" ref={workspace} data-vista={vistaMobile}>
+      <main
+        className="workspace"
+        ref={workspace}
+        data-vista={vistaMobile}
+        style={
+          anchoChat == null
+            ? undefined
+            : ({ '--chat-ancho': `${anchoChat}%` } as CSSProperties)
+        }
+      >
         <section
           id="panel-pedido"
           className={`chat-panel${inicio ? ' inicio' : ''}`}
           aria-label="Asistente de cotizaciones"
         >
+          <div
+            className="chat-resizer"
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Ajustar el ancho de la conversación"
+            aria-controls="panel-pedido"
+            aria-valuemin={ANCHO_CHAT_MIN}
+            aria-valuemax={ANCHO_CHAT_MAX}
+            aria-valuenow={Math.round(anchoChatEfectivo)}
+            aria-valuetext={`${Math.round(anchoChatEfectivo)}% del ancho`}
+            tabIndex={0}
+            title="Arrastra para cambiar el ancho"
+            data-arrastrando={arrastrandoAncho ? 'si' : undefined}
+            onPointerDown={empezarArrastreAncho}
+            onPointerMove={moverArrastreAncho}
+            onPointerUp={terminarArrastreAncho}
+            onPointerCancel={terminarArrastreAncho}
+            onKeyDown={ajustarAnchoChat}
+          />
           <button
             type="button"
             className="chat-toggle"
             aria-expanded={!asistenteContraido}
             aria-controls="chat-contenido"
-            onClick={() =>
-              setAsistentePreferencia({ id: actual?.id ?? null, contraido: !asistenteContraido })
-            }
+            onClick={() => setAsistenteContraidoManual(!asistenteContraido)}
           >
             {asistenteContraido
               ? aprobada

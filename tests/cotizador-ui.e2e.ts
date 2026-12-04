@@ -113,6 +113,38 @@ test('desktop: catálogo, edición compacta, scroll de página y resumen persist
   await expect(page.getByRole('button', { name: 'Abrir asistente', exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Abrir asistente', exact: false }).click();
   await expect(page.getByLabel('Escribe tu pedido')).toBeVisible();
+
+  const resizer = page.getByRole('separator', { name: 'Ajustar el ancho de la conversación' });
+  const chat = page.locator('#panel-pedido');
+  const anchoInicial = (await chat.boundingBox())!.width;
+  const cajaResizer = (await resizer.boundingBox())!;
+  await page.mouse.move(cajaResizer.x + cajaResizer.width / 2, cajaResizer.y + 80);
+  await page.mouse.down();
+  await page.mouse.move(
+    cajaResizer.x + cajaResizer.width / 2 + 120,
+    cajaResizer.y + 80,
+    { steps: 6 },
+  );
+  await page.mouse.up();
+  await expect
+    .poll(async () => (await chat.boundingBox())?.width ?? 0)
+    .toBeGreaterThan(anchoInicial + 80);
+  expect(await page.evaluate(() => localStorage.getItem('neltume:ancho-chat'))).not.toBeNull();
+
+  await resizer.focus();
+  const anchoArrastrado = (await chat.boundingBox())!.width;
+  await page.keyboard.press('ArrowLeft');
+  await expect
+    .poll(async () => (await chat.boundingBox())?.width ?? 0)
+    .toBeLessThan(anchoArrastrado - 10);
+
+  await page.getByRole('button', { name: 'Contraer asistente', exact: false }).click();
+  await expect(resizer).toBeHidden();
+  await expect(page.getByLabel('Escribe tu pedido')).toBeHidden();
+  await page.getByRole('button', { name: 'Abrir asistente', exact: false }).click();
+  await expect(resizer).toBeVisible();
+  await expect(page.getByLabel('Escribe tu pedido')).toBeVisible();
+
   for (const [width, height] of [
     [1280, 720],
     [1024, 768],
