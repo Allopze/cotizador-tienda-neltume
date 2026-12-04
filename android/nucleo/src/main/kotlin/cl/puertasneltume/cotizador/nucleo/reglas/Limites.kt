@@ -16,7 +16,8 @@ object Limites {
     const val ANTICIPO_MINIMO = 0.5
     const val ANTICIPO_TEXTO = "50 %"
     const val LARGO_MENSAJE = 6000
-    const val AVISO_LARGO_MENSAJE = 5000
+    /** Mismo umbral que la web: el contador aparece desde 1.000 caracteres. */
+    const val AVISO_LARGO_MENSAJE = 1000
     const val CANTIDAD_MAXIMA = 10000
 
     data class RangoMedida(val min: Double, val max: Double)

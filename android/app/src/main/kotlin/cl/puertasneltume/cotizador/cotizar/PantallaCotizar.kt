@@ -309,7 +309,7 @@ private fun SelectorVista(pagina: Int, primera: String, segunda: String, alElegi
             Box(
                 Modifier
                     .weight(1f)
-                    .height(40.dp)
+                    .height(44.dp)
                     .clip(Radios.md)
                     .background(fondo)
                     .clickable { alElegir(i) }
