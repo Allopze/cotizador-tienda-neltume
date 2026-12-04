@@ -368,4 +368,38 @@
     letter-spacing: 0;
     font-size: var(--fs-sm);
   }
+  /* En el teléfono más angosto, el ejemplo y el compositor importan más que la línea de ayuda (sigue en la cuenta). */
+  .welcome > .welcome-ayuda {
+    display: none;
+  }
+}
+
+/* Portátiles bajos: la bienvenida prioriza el ejemplo (la acción) sobre el párrafo explicativo, que se repite en la
+   guía «Cómo funciona». Sin esto, a 1024×768 el botón de ejemplo quedaba fuera de la ventana del chat. */
+@media (min-width: 801px) and (max-height: 820px) {
+  .welcome-intro {
+    display: none;
+  }
+  .welcome {
+    padding: 4px 0 6px;
+  }
+  .welcome > p {
+    margin: 6px 0;
+  }
+  .welcome > .welcome-ayuda {
+    margin-top: 4px;
+  }
+  .example {
+    margin-top: 10px;
+  }
+}
+@media (max-width: 800px) {
+  /* Las pestañas quedan fijas arriba: el destino de un scrollIntoView no se esconde bajo ellas y, en Cotización,
+     deja libre la barra inferior fija. */
+  html {
+    scroll-padding-top: 72px;
+  }
+  html:has(.workspace[data-vista='cotizacion']) {
+    scroll-padding-bottom: 200px;
+  }
 }

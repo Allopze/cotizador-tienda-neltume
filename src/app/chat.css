@@ -5,6 +5,9 @@
   border-right: 1px solid var(--line);
   background: var(--panel);
   min-width: 0;
+  /* El compositor y la cabecera se compactan según el ancho del panel, no el de la ventana. */
+  container-type: inline-size;
+  container-name: chat;
 }
 .panel-heading {
   display: flex;
@@ -13,9 +16,27 @@
   gap: 12px;
   padding-bottom: 24px;
 }
-.panel-heading .eyebrow {
-  margin-bottom: 8px;
+.panel-heading .nueva-cotizacion {
+  flex: none;
 }
+/* En un panel angosto el botón queda como «+»: el texto sigue disponible para lectores de pantalla. */
+@container chat (max-width: 430px) {
+  .panel-heading .nueva-cotizacion {
+    justify-content: center;
+    min-width: var(--control-sm);
+    padding: 0 9px;
+  }
+  .nueva-cotizacion-texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 h2 {
   font: var(--serif-2) / 1.2 var(--serif);
   letter-spacing: -0.4px;
@@ -27,7 +48,9 @@ h2 {
   overflow-y: auto;
   padding-right: 5px;
   scrollbar-width: thin;
-  /* Lo que sube al desplazarse se desvanece en vez de quedar cortado a media línea. */
+}
+/* Solo al desplazarse: en reposo la máscara difuminaba la primera línea sin motivo. */
+.messages[data-desplazado='si'] {
   mask-image: linear-gradient(to bottom, transparent 0, #000 18px);
 }
 .pregunta-opciones + .pregunta-opciones,
@@ -68,11 +91,11 @@ p + .pregunta-opciones {
   color: var(--muted);
 }
 .welcome {
-  padding: 15px 0 22px;
+  padding: 10px 0 14px;
 }
 .welcome > p {
   font: var(--serif-3) var(--serif);
-  margin: 13px 0 10px;
+  margin: 10px 0 8px;
 }
 .welcome > div {
   font-size: var(--fs-md);
@@ -81,10 +104,10 @@ p + .pregunta-opciones {
   max-width: 340px;
 }
 .example {
-  margin-top: 25px;
+  margin-top: 14px;
   border: 1px solid var(--line-strong);
   border-left: 2px solid var(--accent-line);
-  padding: 16px 36px 16px 17px;
+  padding: 12px 36px 12px 17px;
   background: transparent;
   color: var(--ink);
   line-height: 1.7;
@@ -112,7 +135,7 @@ p + .pregunta-opciones {
 }
 /* Enlace a la guía «Cómo funciona» en la pantalla vacía. */
 .welcome > .welcome-ayuda {
-  margin-top: 16px;
+  margin-top: 10px;
   max-width: none;
   font-size: var(--fs-sm);
   line-height: 1.6;
@@ -144,6 +167,34 @@ p + .pregunta-opciones {
 .message.local p {
   color: var(--muted);
   font-style: italic;
+}
+/* Un envío fallido queda donde ocurrió, no solo en el aviso flotante. */
+.message.local.error p {
+  color: var(--danger);
+  font-style: normal;
+}
+.error-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 6px;
+}
+.error-acciones button {
+  min-height: var(--control-sm);
+  padding: 6px 12px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+.error-acciones .error-descartar {
+  border: 0;
+  padding: 6px 2px;
+  background: transparent;
+  color: var(--muted);
+  text-decoration: underline;
 }
 .reference-selection {
   margin: 14px 0;
@@ -207,6 +258,26 @@ p + .pregunta-opciones {
   color: var(--muted);
   padding: 15px 0;
 }
+/* Llegó una respuesta mientras se leía más arriba: se avisa en vez de saltar. */
+.ir-al-fondo {
+  position: sticky;
+  z-index: 2;
+  bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  min-height: var(--control-sm);
+  margin: 8px 0 0 auto;
+  padding: 7px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgb(29 43 36 / 12%);
+}
 .composer {
   border: 1px solid var(--line-strong);
   background: var(--surface);
@@ -249,6 +320,9 @@ p + .pregunta-opciones {
   resize: none;
   field-sizing: content;
   min-height: 90px;
+  /* Un mensaje largo no puede empujar «Enviar» fuera del panel: el textarea crece hasta acá y luego se desplaza. */
+  max-height: 180px;
+  overflow-y: auto;
   font:
     var(--fs-md) / 1.6 Arial,
     sans-serif;
@@ -313,6 +387,45 @@ p + .pregunta-opciones {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+}
+/* Panel angosto: la pista de teclado y la etiqueta del selector dejan la fila a Enviar. Siguen en el DOM para AT. */
+@container chat (max-width: 480px) {
+  .composer-bottom .solo-escritorio,
+  .composer-bottom .solo-tactil,
+  .composer-razonamiento > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* El selector se lleva el ancho disponible y Enviar queda siempre en la misma fila. */
+  .composer-bottom {
+    gap: 6px;
+    padding: 8px;
+  }
+  .composer-razonamiento {
+    flex: 1 1 150px;
+    min-width: 0;
+    margin-left: 0;
+  }
+  .composer-razonamiento select {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+  .composer-botones {
+    flex: none;
+  }
+  /* El contador, cuando aparece, va en su propia línea y no empuja a Enviar. */
+  .composer-bottom .contador {
+    order: -1;
+    flex-basis: 100%;
+    margin-left: 0;
+    text-align: right;
   }
 }
 .composer-bottom button,

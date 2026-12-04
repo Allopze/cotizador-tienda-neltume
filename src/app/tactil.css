@@ -1,7 +1,8 @@
-/* Pantallas táctiles: textos de entrada ≥16px (sin zoom en iOS) y blancos de 44px.
+/* Pantallas táctiles: textos de entrada ≥16px (sin zoom en iOS) y blancos de 44px. También cubre los híbridos con
+   pantalla táctil y mouse (`any-pointer: coarse`), donde antes los chips quedaban en 36px.
    Se importa al final de layout.tsx: con la misma especificidad, una hoja posterior (login.css,
    cotizacion-interfaz.css…) volvía a fijar 14px o 36px y anulaba estas reglas. */
-@media (pointer: coarse) {
+@media (pointer: coarse), (any-pointer: coarse) {
   /* Todos los campos, no una lista: cada formulario nuevo quedaba fuera y hacía zoom al tocarlo. Con
      !important porque es un piso de accesibilidad: selectores con clase (.workflow-comment textarea,
      .composer textarea…) le ganaban a esta regla de elemento y volvían a 12–14px y 36px. Hoy siguen haciéndolo,
@@ -94,5 +95,14 @@
   }
   .button.primary:not(.peligro):hover:not(:disabled) {
     background: var(--green);
+  }
+}
+/* Híbrido con mouse: los blancos táctiles sí aplican, pero Enter sigue enviando; la pista debe ser la de escritorio. */
+@media (pointer: fine) and (any-pointer: coarse) {
+  .solo-tactil {
+    display: none;
+  }
+  .solo-escritorio {
+    display: inline;
   }
 }
