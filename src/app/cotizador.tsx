@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type UIEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -87,7 +87,7 @@ const ETIQUETAS_RAZONAMIENTO: Record<NivelRazonamiento, string> = {
   max: 'Máximo',
 };
 const LIMITE = 6000,
-  AVISO_LIMITE = 5000;
+  AVISO_LIMITE = 1000;
 /** Quita del texto las preguntas de los ítems pendientes: el bloque estructurado las reemplaza. */
 function sinPreguntas(texto: string, q: Cotizacion) {
   const preguntas = new Set(q.incompletos.flatMap((p) => p.pregunta.split('\n')));
@@ -97,6 +97,28 @@ function sinPreguntas(texto: string, q: Cotizacion) {
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
+}
+/**
+ * Texto para la región viva: el mensaje completo (con su lista de opciones) es un chorro para el lector de pantalla.
+ * Se anuncia la primera frase y el resto queda navegable en el historial.
+ */
+const LIMITE_ANUNCIO = 240;
+function resumenAnuncio(texto: string) {
+  const limpio = texto
+    .split('\n')
+    .map((linea) =>
+      linea
+        .replace(/\s*(Opciones(?: disponibles)?|Modelos disponibles|Maderas disponibles):.*$/i, '')
+        .trim(),
+    )
+    .filter(Boolean)
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (limpio.length <= LIMITE_ANUNCIO) return limpio;
+  const corte = limpio.slice(0, LIMITE_ANUNCIO);
+  const fin = Math.max(corte.lastIndexOf('. '), corte.lastIndexOf('? '), corte.lastIndexOf('! '));
+  return `${(fin > 80 ? corte.slice(0, fin + 1) : corte).trim()}…`;
 }
 const SIN_ASISTENTE = 'El asistente no está configurado. Pide a quien administra el cotizador que lo active.';
 interface Seleccion {
@@ -114,6 +136,12 @@ interface NotaLocal {
 interface AvisosLocales {
   id: string;
   textos: string[];
+}
+/** Error de un envío, dentro de la conversación y no solo en el aviso flotante. */
+interface ErrorChat {
+  id: string | null;
+  texto: string;
+  accion?: { etiqueta: string; fn: () => void };
 }
 const MAX_AVISOS_LOCALES = 6;
 /** Pantalla táctil: ahí una descarga sin gesto abre un diálogo del sistema (iOS) en vez de guardar. */
@@ -301,6 +329,9 @@ export function Cotizador({
   const [notaLocal, setNotaLocal] = useState<NotaLocal | null>(null);
   const [avisosLocales, setAvisosLocales] = useState<AvisosLocales | null>(null);
   const [anuncio, setAnuncio] = useState('');
+  const [nuevosMensajes, setNuevosMensajes] = useState(false);
+  const [errorChat, setErrorChat] = useState<ErrorChat | null>(null);
+  const [esperaLarga, setEsperaLarga] = useState(false);
   const [restaurando, setRestaurando] = useState(true),
     [configurado, setConfigurado] = useState(true);
   const [enfocar, setEnfocar] = useState(0);
@@ -337,6 +368,10 @@ export function Cotizador({
     input = useRef<HTMLTextAreaElement>(null),
     workspace = useRef<HTMLElement>(null),
     titulo = useRef<HTMLHeadingElement>(null);
+  /** El usuario está mirando el final de la conversación (no se le yanks al llegar una respuesta). */
+  const alFondo = useRef(true);
+  const altoMensajes = useRef(0);
+  const autofocoHecho = useRef(false);
   const abortar = useRef<AbortController | null>(null);
   /** PDF ya bajado para compartir: si la descarga tardó, el navegador exige un toque nuevo para la hoja. */
   const paraCompartir = useRef<{ archivo: string; pdf: File } | null>(null);
@@ -346,6 +381,12 @@ export function Cotizador({
   useEffect(() => {
     ocupadoRef.current = ocupado;
   }, [ocupado]);
+  // Pasados 6 s de espera, la región viva avisa que se puede cancelar (el texto visible no se anuncia solo).
+  useEffect(() => {
+    if (enCurso !== 'chat') return;
+    const reloj = setTimeout(() => setEsperaLarga(true), 6000);
+    return () => clearTimeout(reloj);
+  }, [enCurso]);
   // Al salir de la pantalla se corta la espera del chat: la respuesta ya no tendría dónde mostrarse.
   useEffect(() => () => abortar.current?.abort(), []);
 
@@ -491,7 +532,8 @@ export function Cotizador({
     [avisar],
   );
 
-  // Solo se desplaza el contenedor de mensajes (no la ventana) cuando llega algo nuevo.
+  // Solo se desplaza el contenedor de mensajes (no la ventana) cuando llega algo nuevo. Si el usuario está leyendo
+  // más arriba, no se le mueve el scroll: se ofrece «Ir al final».
   const largoHistorial = actual?.historial.length ?? 0;
   const largoAnterior = useRef({ id: actualId, largo: largoHistorial });
   useEffect(() => {
@@ -499,8 +541,23 @@ export function Cotizador({
     if (!el) return;
     const anterior = largoAnterior.current;
     largoAnterior.current = { id: actualId, largo: largoHistorial };
+    const primeraVez = altoMensajes.current === 0;
+    const otraConversacion = anterior.id !== actualId;
+    const crecio = el.scrollHeight > altoMensajes.current + 4;
+    altoMensajes.current = el.scrollHeight;
+    if (otraConversacion) {
+      alFondo.current = true;
+      setNuevosMensajes(false);
+    }
+    // La bienvenida se lee desde arriba: no se baja sola aunque su contenido supere la caja.
+    if (primeraVez && !largoHistorial && !charla.length && !seleccion) return;
     if (el.scrollHeight > el.clientHeight + 1) {
-      el.scrollTo({ top: el.scrollHeight, behavior: comportamientoScroll() });
+      if (alFondo.current) {
+        // Instantáneo: un desplazamiento suave a mitad de camino se interrumpe cuando llega la respuesta y deja
+        // la vista lejos del final justo cuando el usuario acaba de enviar.
+        el.scrollTop = el.scrollHeight;
+        setNuevosMensajes(false);
+      } else if (crecio) setNuevosMensajes(true);
       return;
     }
     // En móvil la conversación no tiene scroll propio (el de la página basta): si llegó una respuesta a la
@@ -508,6 +565,23 @@ export function Cotizador({
     if (anterior.id === actualId && largoHistorial > anterior.largo)
       el.lastElementChild?.scrollIntoView({ behavior: comportamientoScroll(), block: 'nearest' });
   }, [actualId, largoHistorial, seleccion, notaLocal, avisosLocales, charla]);
+
+  function alDesplazarMensajes(e: UIEvent<HTMLDivElement>) {
+    const el = e.currentTarget;
+    const enElFondo = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+    alFondo.current = enElFondo;
+    el.dataset.desplazado = el.scrollTop > 4 ? 'si' : 'no';
+    if (enElFondo) setNuevosMensajes(false);
+  }
+
+  function irAlFondo(inmediato = false) {
+    const el = mensajes.current;
+    if (!el) return;
+    if (inmediato) el.scrollTop = el.scrollHeight;
+    else el.scrollTo({ top: el.scrollHeight, behavior: comportamientoScroll() });
+    alFondo.current = true;
+    setNuevosMensajes(false);
+  }
 
   useEffect(() => {
     if (!seleccion) return;
@@ -548,6 +622,8 @@ export function Cotizador({
     setSeleccion(null);
     setNotaLocal(null);
     setAvisosLocales(null);
+    setErrorChat(null);
+    setNuevosMensajes(false);
     setCharla([]);
     idPendiente.current = null;
     if (enfocarTitulo) {
@@ -646,13 +722,14 @@ export function Cotizador({
   ) {
     const q = d.cotizacion,
       previa = opciones.previa ?? actual;
+    setErrorChat(null);
     if (d.efimera) {
       // Sin pedido todavía: se muestra el intercambio, pero no se abre un borrador vacío.
       setActual(null);
       setCharla((c) => sumarCharla(c, q.historial));
       if (d.avisos?.length) avisar('info', d.avisos.join(' '));
       const ultimo = q.historial.at(-1);
-      if (opciones.anunciar && ultimo?.rol === 'asistente') setAnuncio(ultimo.texto);
+      if (opciones.anunciar && ultimo?.rol === 'asistente') setAnuncio(resumenAnuncio(ultimo.texto));
       return;
     }
     setCharla([]);
@@ -728,7 +805,7 @@ export function Cotizador({
     setNotaLocal(cambios ? { id: q.id, texto: `${cambios}.`, tipo: 'cambios' } : null);
     const ultimo = q.historial.at(-1);
     if (opciones.anunciar && ultimo?.rol === 'asistente')
-      setAnuncio(cambios ? `${ultimo.texto} ${cambios}` : ultimo.texto);
+      setAnuncio(resumenAnuncio([ultimo.texto, cambios].filter(Boolean).join(' ')));
     // Una descarga por acción: varias seguidas el navegador las bloquea o pide permiso. Las demás notas quedan
     // junto al total, y el aviso de la descarga lo dice (solo se ve un aviso informativo a la vez).
     if (d.archivo)
@@ -774,6 +851,8 @@ export function Cotizador({
     setSeleccion(null);
     setNotaLocal(null);
     setAvisosLocales(null);
+    setErrorChat(null);
+    setNuevosMensajes(false);
     setCharla([]);
     idPendiente.current = null;
     limpiar('operacion');
@@ -1676,6 +1755,10 @@ export function Cotizador({
     const control = new AbortController();
     abortar.current = control;
     setEnCurso('chat');
+    setEsperaLarga(false);
+    setErrorChat(null);
+    // Escribir es una acción deliberada: se muestra el final del hilo aunque el usuario estuviera leyendo arriba.
+    irAlFondo(true);
     setNotaLocal(null);
     setAvisosLocales(null);
     limpiar('operacion');
@@ -1711,13 +1794,27 @@ export function Cotizador({
     } catch (e) {
       // Tras cancelar o perder la red el servidor pudo procesarlo: el mismo id evita un duplicado.
       if (!(e instanceof ErrorCancelado || codigoDe(e) === 'red')) idPendiente.current = null;
-      // Sin red, el texto sigue en el compositor: el aviso ofrece reenviarlo con un toque.
-      if (codigoDe(e) === 'red')
+      const codigo = codigoDe(e);
+      // Sin red, el texto sigue en el compositor: el aviso y el error inline ofrecen reenviarlo con un toque.
+      if (codigo === 'red') {
+        const reintentar = () => input.current?.form?.requestSubmit();
+        setErrorChat({
+          id: previa?.id ?? null,
+          texto: mensajeDe(e),
+          accion: { etiqueta: 'Reintentar', fn: reintentar },
+        });
         avisar('error', mensajeDe(e), {
           clave: 'operacion',
-          accion: { etiqueta: 'Reintentar', fn: () => input.current?.form?.requestSubmit() },
+          accion: { etiqueta: 'Reintentar', fn: reintentar },
         });
-      else fallo(e, previa, nuevoId);
+      } else {
+        fallo(e, previa, nuevoId);
+        const resueltoPorFallo =
+          e instanceof ErrorCancelado ||
+          ['mensaje_procesado', 'revision_abierta', 'ocupado', 'version_obsoleta'].includes(codigo ?? '');
+        if (!resueltoPorFallo && !esSilencioso(e))
+          setErrorChat({ id: previa?.id ?? null, texto: mensajeDe(e) });
+      }
     } finally {
       abortar.current = null;
       volverAlCompositor.current = true;
@@ -1732,6 +1829,9 @@ export function Cotizador({
     const control = new AbortController();
     abortar.current = control;
     setEnCurso('chat');
+    setEsperaLarga(false);
+    setErrorChat(null);
+    irAlFondo(true);
     limpiar('operacion');
     setSeleccion(null);
     try {
@@ -1759,6 +1859,8 @@ export function Cotizador({
       setSeleccion(pendiente);
       setMensaje(pendiente.mensaje);
       fallo(e, previa);
+      if (!(e instanceof ErrorCancelado) && !esSilencioso(e))
+        setErrorChat({ id: previa?.id ?? null, texto: mensajeDe(e) });
     } finally {
       abortar.current = null;
       volverAlCompositor.current = true;
@@ -1774,6 +1876,8 @@ export function Cotizador({
     setActual(null);
     setNotaLocal(null);
     setAvisosLocales(null);
+    setErrorChat(null);
+    setNuevosMensajes(false);
     setCharla([]);
     requestAnimationFrame(() => input.current?.focus());
   }
@@ -1820,6 +1924,15 @@ export function Cotizador({
   // Una pregunta en texto sigue abierta mientras no hay cotización o el borrador tiene datos faltantes.
   const preguntaAbierta = !actual || (actual.estado === 'borrador' && actual.incompletos.length > 0);
   const composerDeshabilitado = ocupado || bloqueada || cargando || !!seleccion || !configurado;
+  // En escritorio el chat es la pantalla principal: el cursor queda listo para escribir, sin mover el scroll.
+  useEffect(() => {
+    if (autofocoHecho.current || cargando || composerDeshabilitado) return;
+    if (!window.matchMedia('(pointer: fine)').matches) return;
+    if (document.querySelector('dialog[open]')) return;
+    if (document.activeElement && document.activeElement !== document.body) return;
+    autofocoHecho.current = true;
+    input.current?.focus({ preventScroll: true });
+  }, [cargando, composerDeshabilitado]);
   const ayudaCompositor = [!configurado && 'aviso-asistente', mensaje.length >= AVISO_LIMITE && 'contador']
     .filter(Boolean)
     .join(' ');
@@ -1920,13 +2033,14 @@ export function Cotizador({
               {mostrarNueva && (
                 <button
                   type="button"
-                  className="button secondary small"
+                  className="button secondary small nueva-cotizacion"
                   onClick={nuevaCotizacion}
                   disabled={ocupado || cargando}
                   aria-keyshortcuts="Alt+N"
                   title="Atajo: Alt+N · Ctrl/⌘+K abre el historial con el buscador"
                 >
-                  <span aria-hidden>+</span> Nueva cotización
+                  <span aria-hidden>+</span>{' '}
+                  <span className="nueva-cotizacion-texto">Nueva cotización</span>
                 </button>
               )}
             </div>
@@ -1935,12 +2049,16 @@ export function Cotizador({
               ref={mensajes}
               data-testid="conversacion"
               aria-busy={enCurso === 'chat'}
+              role="log"
+              aria-label="Conversación"
+              aria-live="off"
+              onScroll={alDesplazarMensajes}
             >
               {!conConversacion && (
                 <div className="welcome">
                   <span className="speaker">NELTUME</span>
                   <p>Empecemos con una puerta.</p>
-                  <div>
+                  <div className="welcome-intro">
                     Indica el modelo, la madera, las medidas y la cantidad. También puedes incluir los datos
                     del cliente.
                   </div>
@@ -2002,8 +2120,8 @@ export function Cotizador({
                         aria-label="Datos que faltan para cotizar"
                       >
                         <p className="pendientes-intro">
-                          Faltan datos en {plural(actual!.incompletos.length, 'producto')}. Elige una opción o
-                          escríbelo en tu próximo mensaje.
+                          Faltan datos en {plural(actual!.incompletos.length, 'producto')}. Elige una opción (se
+                          guarda al elegir) o escríbelo en tu próximo mensaje.
                         </p>
                         <PreguntasPendientes
                           preguntas={preguntasChat}
@@ -2035,6 +2153,28 @@ export function Cotizador({
                 <div className={`message asistente local ${notaLocal.tipo ?? ''}`}>
                   <span className="speaker">NELTUME</span>
                   <p>{notaLocal.texto}</p>
+                </div>
+              )}
+              {errorChat && errorChat.id === actualId && (
+                <div className="message asistente local error" role="group" aria-label="Error del chat">
+                  <span className="speaker">NELTUME</span>
+                  <p>{errorChat.texto}</p>
+                  <div className="error-acciones">
+                    {errorChat.accion && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setErrorChat(null);
+                          errorChat.accion!.fn();
+                        }}
+                      >
+                        {errorChat.accion.etiqueta}
+                      </button>
+                    )}
+                    <button type="button" className="error-descartar" onClick={() => setErrorChat(null)}>
+                      Descartar
+                    </button>
+                  </div>
                 </div>
               )}
               {seleccion && (
@@ -2110,10 +2250,19 @@ export function Cotizador({
                   <EsperaAsistente />
                 </div>
               )}
+              {nuevosMensajes && (
+                <button type="button" className="ir-al-fondo" onClick={() => irAlFondo()}>
+                  Ir al final <span aria-hidden>↓</span>
+                </button>
+              )}
             </div>
-            {/* Región viva separada: anuncia solo la última respuesta del asistente. */}
+            {/* Región viva separada: anuncia un resumen corto; el mensaje completo queda en el historial. */}
             <p className="sr-only" aria-live="polite" aria-atomic="true">
-              {enCurso === 'chat' ? 'Preparando los detalles…' : anuncio}
+              {enCurso === 'chat'
+                ? esperaLarga
+                  ? 'El asistente sigue trabajando. Puedes cancelar con el botón Cancelar.'
+                  : 'Preparando los detalles…'
+                : anuncio}
             </p>
             {!configurado && (
               <p className="notice" id="aviso-asistente">
@@ -2214,6 +2363,11 @@ export function Cotizador({
                 {mensaje.length >= AVISO_LIMITE && (
                   <span id="contador" className={`contador ${mensaje.length >= LIMITE ? 'limite' : ''}`}>
                     {mensaje.length.toLocaleString('es-CL')} / {LIMITE.toLocaleString('es-CL')} caracteres
+                  </span>
+                )}
+                {mensaje.length >= LIMITE && (
+                  <span className="sr-only" aria-live="polite">
+                    Límite de {LIMITE.toLocaleString('es-CL')} caracteres alcanzado.
                   </span>
                 )}
                 {baseRazonamiento && configurado && (

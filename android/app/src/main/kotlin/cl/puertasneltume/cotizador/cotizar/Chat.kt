@@ -41,13 +41,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -87,6 +88,8 @@ import cl.puertasneltume.cotizador.nucleo.reglas.pesos
 import cl.puertasneltume.cotizador.nucleo.reglas.plural
 import cl.puertasneltume.cotizador.nucleo.reglas.preguntasPendientes
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 
 const val EJEMPLO = "Cotiza 3 Huilo Huilo en oregón de 80 × 2,10 para Juan Pérez, Temuco"
 private const val SIN_ASISTENTE = "El asistente no está configurado. Pide a quien administra el cotizador que lo active."
@@ -104,19 +107,62 @@ fun PanelChat(vm: CotizadorViewModel, e: EstadoCotizador, acciones: AccionesCoti
     val deshabilitado = e.ocupado || bloqueada || e.cargando || e.seleccion != null || !e.configurado
     val conConversacion = mensajes.isNotEmpty() || (q?.solicitudes?.isNotEmpty() == true)
     val lista = rememberLazyListState()
+    val alcance = rememberCoroutineScope()
+    val error = e.errorChat?.takeIf { it.id == q?.id }
+    var alFondo by remember { mutableStateOf(true) }
+    var hayNuevos by remember { mutableStateOf(false) }
+    var totalAnterior by remember { mutableStateOf(0) }
+    var conversacionId by remember { mutableStateOf<String?>(null) }
     val totalElementos = mensajes.size + (if (e.ocupado && e.enCurso == Operacion.CHAT) 1 else 0) + (if (e.seleccion != null) 2 else 0) +
-        (if (e.nota != null) 1 else 0) + e.avisosLocales.size
+        (if (e.nota != null) 1 else 0) + e.avisosLocales.size + (if (error != null) 1 else 0)
+
+    // Solo un gesto de la persona cambia «estoy al final»: el contenido nuevo no debe simular un scroll.
+    LaunchedEffect(lista) {
+        snapshotFlow { lista.layoutInfo to lista.isScrollInProgress }.collect { (info, desplazando) ->
+            if (desplazando && info.totalItemsCount > 0) {
+                val ultimo = info.visibleItemsInfo.lastOrNull()
+                alFondo = ultimo != null && ultimo.index >= info.totalItemsCount - 1
+                if (alFondo) hayNuevos = false
+            }
+        }
+    }
+    LaunchedEffect(lista) {
+        snapshotFlow { lista.isScrollInProgress }.collect { desplazando ->
+            val info = lista.layoutInfo
+            if (!desplazando && info.totalItemsCount > 0) {
+                val ultimo = info.visibleItemsInfo.lastOrNull()
+                alFondo = ultimo != null && ultimo.index >= info.totalItemsCount - 1
+                if (alFondo) hayNuevos = false
+            }
+        }
+    }
     LaunchedEffect(totalElementos, q?.id) {
-        if (totalElementos > 0) lista.animateScrollToItem(lista.layoutInfo.totalItemsCount.coerceAtLeast(1) - 1)
+        if (totalElementos == 0) return@LaunchedEffect
+        val id = q?.id ?: "charla"
+        val otra = conversacionId != null && conversacionId != id
+        conversacionId = id
+        val crecio = totalElementos > totalAnterior
+        totalAnterior = totalElementos
+        if (otra) {
+            alFondo = true
+            hayNuevos = false
+        }
+        if (alFondo) {
+            lista.scrollToItem(lista.layoutInfo.totalItemsCount.coerceAtLeast(1) - 1)
+            hayNuevos = false
+        } else if (crecio) {
+            hayNuevos = true
+        }
     }
 
     Column(Modifier.fillMaxSize().imePadding()) {
-        LazyColumn(
-            Modifier.weight(1f).fillMaxWidth(),
-            state = lista,
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                state = lista,
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
             if (!conConversacion && !e.cargando) item(key = "bienvenida") {
                 Bienvenida(habilitado = !deshabilitado, usarEjemplo = { vm.escribir(EJEMPLO) }, ayuda = acciones.ayuda, agregar = acciones.agregarProducto)
             }
@@ -127,7 +173,6 @@ fun PanelChat(vm: CotizadorViewModel, e: EstadoCotizador, acciones: AccionesCoti
                     m,
                     texto = if (conPreguntas) sinPreguntas(m.texto, q!!) else m.texto,
                     elegir = if (ultima && !conPreguntas && !deshabilitado && preguntaAbierta) vm::responderOpcion else null,
-                    vivo = ultima,
                 ) {
                     if (conPreguntas) PreguntasChat(
                         q!!, preguntas, editable = !e.ocupado && !bloqueada, guardando = e.guardando,
@@ -144,10 +189,26 @@ fun PanelChat(vm: CotizadorViewModel, e: EstadoCotizador, acciones: AccionesCoti
             if (e.avisosLocales.isNotEmpty()) item(key = "avisos") { GloboLocal(e.avisosLocales.joinToString("\n")) }
             e.nota?.let { item(key = "nota") { GloboLocal(it) } }
             e.seleccion?.let { s ->
-                item(key = "sel-msg") { Globo(Mensaje("usuario", s.mensaje), s.mensaje, null, false) {} }
+                item(key = "sel-msg") { Globo(Mensaje("usuario", s.mensaje), s.mensaje, null) {} }
                 item(key = "sel") { Seleccion(s, !e.ocupado, vm) }
             }
+            error?.let { err ->
+                item(key = "error-chat") { ErrorChatEnLinea(err, vm::reintentarErrorChat, vm::descartarErrorChat) }
+            }
             if (e.enCurso == Operacion.CHAT) item(key = "espera") { Espera(e.inicioEspera, vm::cancelar) }
+            }
+            if (hayNuevos) {
+                BotonSecundario(
+                    "Ir al final",
+                    {
+                        alFondo = true
+                        hayNuevos = false
+                        alcance.launch { lista.animateScrollToItem(lista.layoutInfo.totalItemsCount.coerceAtLeast(1) - 1) }
+                    },
+                    Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
+                    icono = Iconos.Abajo,
+                )
+            }
         }
         if (!e.configurado) Aviso(SIN_ASISTENTE, Modifier.padding(horizontal = 16.dp), TonoAviso.ATENCION)
         if (q?.estado == EstadoCotizacion.APROBADA)
@@ -182,7 +243,11 @@ fun PanelChat(vm: CotizadorViewModel, e: EstadoCotizador, acciones: AccionesCoti
                 q?.estado == EstadoCotizacion.EMITIDA -> "Escribe un cambio: se creará una revisión de la ${numeroCotizacion(q.numero)}."
                 else -> "Escribe el pedido o agrega un detalle…"
             },
-            alEnviar = vm::enviar,
+            alEnviar = {
+                alFondo = true
+                hayNuevos = false
+                vm.enviar()
+            },
             alCancelar = vm::cancelar,
             alBorrar = { vm.escribir("") },
             alElegirRazonamiento = vm::elegirRazonamiento,
@@ -233,7 +298,7 @@ private fun Bienvenida(habilitado: Boolean, usarEjemplo: () -> Unit, ayuda: () -
 
 /** Burbuja de un mensaje: la persona a la derecha, el asistente a la izquierda con su disco «N». */
 @Composable
-private fun Globo(m: Mensaje, texto: String, elegir: ((String) -> Unit)?, vivo: Boolean, extra: @Composable () -> Unit) {
+private fun Globo(m: Mensaje, texto: String, elegir: ((String) -> Unit)?, extra: @Composable () -> Unit) {
     val c = Neltume.colores
     if (m.esUsuario) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
@@ -260,8 +325,7 @@ private fun Globo(m: Mensaje, texto: String, elegir: ((String) -> Unit)?, vivo: 
                 .clip(FormaGloboAsistente)
                 .background(c.superficie)
                 .border(1.dp, c.linea, FormaGloboAsistente)
-                .padding(horizontal = 14.dp, vertical = 10.dp)
-                .let { if (vivo) it.semantics { liveRegion = LiveRegionMode.Polite } else it },
+                .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
             if (texto.isNotBlank()) TextoMensaje(texto, elegir)
             extra()
@@ -291,6 +355,23 @@ private fun GloboLocal(texto: String) {
             color = c.tintaSuave,
         )
     }
+}
+
+/** Error del chat en la conversación: queda a la vista, con reintento cuando el fallo fue de red. */
+@Composable
+private fun ErrorChatEnLinea(error: ErrorChat, alReintentar: () -> Unit, alDescartar: () -> Unit) {
+    Aviso(
+        texto = error.texto,
+        modifier = Modifier.fillMaxWidth(),
+        tono = TonoAviso.PELIGRO,
+        titulo = "No se pudo enviar",
+        accion = {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (error.reintentar) BotonTexto("Reintentar", alReintentar)
+                BotonTexto("Descartar", alDescartar)
+            }
+        },
+    )
 }
 
 private val LISTA = Regex("""^(.*?)\s*(Opciones disponibles|Opciones|Modelos disponibles|Maderas disponibles):\s*(.+?)\.?$""")
@@ -380,15 +461,24 @@ private fun Seleccion(s: Seleccion, habilitado: Boolean, vm: CotizadorViewModel)
 @Composable
 private fun Espera(inicio: Long?, cancelar: () -> Unit) {
     val c = Neltume.colores
+    val vista = LocalView.current
     var segundos by remember { mutableLongStateOf(0L) }
+    var avisado by remember { mutableStateOf(false) }
     LaunchedEffect(inicio) {
         while (true) {
             segundos = ((System.currentTimeMillis() - (inicio ?: System.currentTimeMillis())) / 1000)
             delay(1000)
         }
     }
+    // Una sola vez a los 6 s: antes, el reloj actualizándose cada segundo no debe inundar TalkBack.
+    LaunchedEffect(segundos >= 6) {
+        if (segundos >= 6 && !avisado) {
+            vista.announceForAccessibility("El asistente sigue trabajando. Puedes cancelar con el botón Cancelar.")
+            avisado = true
+        }
+    }
     AnimatedVisibility(true, enter = fadeIn() + slideInVertically { it / 3 }) {
-        Row(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
+        Row(Modifier.fillMaxWidth()) {
             DiscoN()
             Spacer(Modifier.width(8.dp))
             Column(Modifier.clip(FormaGloboAsistente).background(c.panel).padding(horizontal = 14.dp, vertical = 12.dp)) {
@@ -427,6 +517,11 @@ private fun Compositor(
     alElegirRazonamiento: (String) -> Unit,
 ) {
     val c = Neltume.colores
+    val vista = LocalView.current
+    LaunchedEffect(texto.length) {
+        if (texto.length >= Limites.LARGO_MENSAJE)
+            vista.announceForAccessibility("Límite de 6.000 caracteres alcanzado.")
+    }
     Column(
         Modifier
             .fillMaxWidth()
@@ -467,7 +562,7 @@ private fun Compositor(
                 if (razonamiento != null) SelectorRazonamiento(razonamiento, !ocupado, alElegirRazonamiento)
                 Spacer(Modifier.weight(1f))
                 if (texto.length >= Limites.AVISO_LARGO_MENSAJE) Text(
-                    "${NumerosCL.agruparMiles(texto.length.toString())} / 6.000",
+                    "${NumerosCL.agruparMiles(texto.length.toString())} / 6.000 caracteres",
                     style = MaterialTheme.typography.labelSmall,
                     color = if (texto.length >= Limites.LARGO_MENSAJE) c.peligro else c.apagado,
                     modifier = Modifier.padding(end = 8.dp),

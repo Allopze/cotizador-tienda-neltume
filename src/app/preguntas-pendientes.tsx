@@ -101,7 +101,8 @@ function Pregunta({
                 className={o.sugerencia ? 'sugerida' : undefined}
                 disabled={deshabilitado}
                 onClick={() => void responder(o.valor)}
-                aria-label={`${o.etiqueta}${o.sugerencia ? ` (${o.sugerencia.toLowerCase()})` : ''} · ${p.texto}`}
+                title="Se guarda al elegir"
+                aria-label={`${o.etiqueta}${o.sugerencia ? ` (${o.sugerencia.toLowerCase()})` : ''} · ${p.texto} (se guarda al elegir)`}
               >
                 {o.etiqueta}
                 {o.sugerencia && <small>{o.sugerencia}</small>}

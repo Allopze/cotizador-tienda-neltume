@@ -55,7 +55,7 @@ internal fun ChipOpcion(texto: String, descripcion: String, sugerencia: String? 
     val c = Neltume.colores
     Column(
         Modifier
-            .heightIn(min = 40.dp)
+            .heightIn(min = 44.dp)
             .clip(Radios.pildora)
             .background(if (sugerencia != null) c.verdeVelo else c.superficie)
             .border(1.dp, if (sugerencia != null) c.verde.copy(alpha = 0.4f) else c.lineaMedia, Radios.pildora)
@@ -86,7 +86,7 @@ internal fun PreguntasChat(
     var altaAbierta by rememberSaveable { mutableStateOf<String?>(null) }
     Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (encabezado) Text(
-            "Faltan datos en ${plural(q.incompletos.size, "producto")}. Elige una opción o escríbelo en tu próximo mensaje.",
+            "Faltan datos en ${plural(q.incompletos.size, "producto")}. Elige una opción (se guarda al elegir) o escríbelo en tu próximo mensaje.",
             style = MaterialTheme.typography.bodySmall,
             color = c.apagado,
         )
@@ -98,7 +98,7 @@ internal fun PreguntasChat(
                 if (p.opciones.size > MAX_BOTONES) MenuOpciones(p, editable && !ocupada) { responder(p, it) }
                 else if (p.opciones.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     p.opciones.forEach { o ->
-                        ChipOpcion(o.etiqueta, "${o.etiqueta}${o.sugerencia?.let { " (${it.lowercase()})" } ?: ""} · ${p.texto}", o.sugerencia, editable && !ocupada) { responder(p, o.valor) }
+                        ChipOpcion(o.etiqueta, "${o.etiqueta}${o.sugerencia?.let { " (${it.lowercase()})" } ?: ""} · ${p.texto} · se guarda al elegir", o.sugerencia, editable && !ocupada) { responder(p, o.valor) }
                     }
                 }
                 p.entrada?.let { EntradaPregunta(p, editable && !ocupada) { v -> responder(p, v) } }
