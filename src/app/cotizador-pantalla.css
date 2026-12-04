@@ -1248,14 +1248,6 @@ html:has(.pantalla-cotizador.con-pedido) {
   color: #fff;
 }
 
-.espera-asistente {
-  display: block;
-  margin-top: 6px;
-  color: var(--muted);
-  font-size: var(--fs-xs);
-  line-height: 1.45;
-}
-
 /* Catálogo → Modelos: una ficha por modelo con sus maderas; las medidas sueltas quedan por debajo. */
 .modelos-lista {
   display: grid;

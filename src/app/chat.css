@@ -253,10 +253,44 @@ p + .pregunta-opciones {
   color: var(--muted);
   font-size: var(--fs-sm);
 }
+/* Mientras responde el modelo: una burbuja con la marca y tres puntos que respiran, sin texto visible. */
 .thinking {
-  font-size: var(--fs-sm);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  margin: 12px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 3px 14px 14px 14px;
+  background: var(--surface);
   color: var(--muted);
-  padding: 15px 0;
+  animation: fundir 180ms ease-out;
+}
+.thinking-marca {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--green);
+  color: var(--paper);
+  font: 600 0.9rem/1 var(--serif);
+}
+.thinking .puntos {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+}
+.thinking .puntos > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.thinking .puntos > span + span {
+  margin-left: 0;
 }
 /* Llegó una respuesta mientras se leía más arriba: se avisa en vez de saltar. */
 .ir-al-fondo {

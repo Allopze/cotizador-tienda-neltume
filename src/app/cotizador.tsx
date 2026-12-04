@@ -197,25 +197,6 @@ const MAX_ACCIONES_HISTORIAL = 30;
 const idNuevo = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : undefined;
 
-/**
- * Cuánto lleva esperando el asistente. Pasados unos segundos dice que se puede cancelar y seguir a mano: mientras
- * responde, la cotización no se puede editar (auditoría 2026-11, N-14).
- */
-function EsperaAsistente() {
-  const [segundos, setSegundos] = useState(0);
-  useEffect(() => {
-    const inicio = Date.now();
-    const reloj = setInterval(() => setSegundos(Math.floor((Date.now() - inicio) / 1000)), 1000);
-    return () => clearInterval(reloj);
-  }, []);
-  if (segundos < 6) return null;
-  return (
-    <small className="espera-asistente">
-      {segundos} s. Si prefieres no esperar, usa «Cancelar» y sigue en la cotización con «Agregar producto».
-    </small>
-  );
-}
-
 export function Cotizador({
   email,
   nombre,
@@ -311,6 +292,8 @@ export function Cotizador({
     baseRazonamiento?.predeterminado ?? 'no',
   );
   const [mensaje, setMensaje] = useState(''),
+    /** Eco inmediato del mensaje enviado: se muestra mientras el modelo responde y se reemplaza por el historial. */
+    [mensajePendiente, setMensajePendiente] = useState<string | null>(null),
     [textoConservado, setTextoConservado] = useState(false),
     [enCurso, setEnCurso] = useState<Operacion | null>(null),
     [guardando, setGuardando] = useState<string | null>(null),
@@ -564,7 +547,7 @@ export function Cotizador({
     // misma cotización, se acerca el último mensaje sin mover la página al abrir otra.
     if (anterior.id === actualId && largoHistorial > anterior.largo)
       el.lastElementChild?.scrollIntoView({ behavior: comportamientoScroll(), block: 'nearest' });
-  }, [actualId, largoHistorial, seleccion, notaLocal, avisosLocales, charla]);
+  }, [actualId, largoHistorial, seleccion, notaLocal, avisosLocales, charla, mensajePendiente]);
 
   function alDesplazarMensajes(e: UIEvent<HTMLDivElement>) {
     const el = e.currentTarget;
@@ -623,6 +606,7 @@ export function Cotizador({
     setNotaLocal(null);
     setAvisosLocales(null);
     setErrorChat(null);
+    setMensajePendiente(null);
     setNuevosMensajes(false);
     setCharla([]);
     idPendiente.current = null;
@@ -852,6 +836,7 @@ export function Cotizador({
     setNotaLocal(null);
     setAvisosLocales(null);
     setErrorChat(null);
+    setMensajePendiente(null);
     setNuevosMensajes(false);
     setCharla([]);
     idPendiente.current = null;
@@ -1757,6 +1742,10 @@ export function Cotizador({
     setEnCurso('chat');
     setEsperaLarga(false);
     setErrorChat(null);
+    // El mensaje sale ya: se pinta en el hilo y el compositor queda libre mientras el modelo piensa.
+    setMensajePendiente(texto);
+    setMensaje('');
+    setTextoConservado(false);
     // Escribir es una acción deliberada: se muestra el final del hilo aunque el usuario estuviera leyendo arriba.
     irAlFondo(true);
     setNotaLocal(null);
@@ -1782,16 +1771,19 @@ export function Cotizador({
       );
       idPendiente.current = null;
       guardarDiagnosticoIA(d);
-      setMensaje('');
-      setTextoConservado(false);
       if (d.seleccion) {
         setSeleccion({ mensaje: texto, contextoId: previa?.id ?? null, opciones: d.seleccion });
+        setMensajePendiente(null);
         setAnuncio('Encontré varias cotizaciones que podrían ser. Elige cuál quieres modificar.');
         return;
       }
       setSeleccion(null);
       await responder(d, previa);
+      setMensajePendiente(null);
     } catch (e) {
+      // El mensaje vuelve al compositor: el error inline permite corregirlo o reenviarlo.
+      setMensajePendiente(null);
+      setMensaje(texto);
       // Tras cancelar o perder la red el servidor pudo procesarlo: el mismo id evita un duplicado.
       if (!(e instanceof ErrorCancelado || codigoDe(e) === 'red')) idPendiente.current = null;
       const codigo = codigoDe(e);
@@ -1834,6 +1826,7 @@ export function Cotizador({
     irAlFondo(true);
     limpiar('operacion');
     setSeleccion(null);
+    setMensajePendiente(pendiente.mensaje);
     try {
       const d = await peticion(
         {
@@ -1851,11 +1844,14 @@ export function Cotizador({
       guardarDiagnosticoIA(d);
       if (d.seleccion) {
         setSeleccion({ ...pendiente, opciones: d.seleccion });
+        setMensajePendiente(null);
         return;
       }
       await responder(d, previa);
+      setMensajePendiente(null);
     } catch (e) {
       // La elección no se aplicó: se vuelve a ofrecer y el mensaje queda disponible para reenviar.
+      setMensajePendiente(null);
       setSeleccion(pendiente);
       setMensaje(pendiente.mensaje);
       fallo(e, previa);
@@ -1877,6 +1873,7 @@ export function Cotizador({
     setNotaLocal(null);
     setAvisosLocales(null);
     setErrorChat(null);
+    setMensajePendiente(null);
     setNuevosMensajes(false);
     setCharla([]);
     requestAnimationFrame(() => input.current?.focus());
@@ -1942,8 +1939,9 @@ export function Cotizador({
     input.current?.focus();
   }
   const inicio = !actual && !charla.length && !seleccion && enCurso !== 'chat';
-  // Con conversación en curso la bienvenida solo ocupa espacio.
-  const conConversacion = !!actual?.historial.length || !!actual?.solicitudes.length || !!charla.length;
+  // Con conversación en curso la bienvenida solo ocupa espacio; el mensaje recién enviado también cuenta.
+  const conConversacion =
+    !!actual?.historial.length || !!actual?.solicitudes.length || !!charla.length || mensajePendiente !== null;
   // El historial guarda lo que se respondió en su momento («genera el PDF…»); tras emitir, esta línea
   // dice el estado real y qué pasa si se escribe un cambio.
   const estadoChat =
@@ -2135,6 +2133,12 @@ export function Cotizador({
                   </div>
                 );
               })}
+              {mensajePendiente !== null && (
+                <div className="message usuario pendiente" data-testid="mensaje-pendiente">
+                  <span className="speaker">TÚ</span>
+                  <p>{mensajePendiente}</p>
+                </div>
+              )}
               {estadoChat && (
                 <div className="message asistente local estado">
                   <span className="speaker">NELTUME</span>
@@ -2240,14 +2244,13 @@ export function Cotizador({
                 </>
               )}
               {enCurso === 'chat' && (
-                <div className="thinking">
-                  Preparando los detalles
-                  <span className="puntos" aria-hidden>
-                    <span>·</span>
-                    <span>·</span>
-                    <span>·</span>
+                <div className="thinking" data-testid="pensando" aria-hidden="true">
+                  <span className="thinking-marca">N</span>
+                  <span className="puntos">
+                    <span />
+                    <span />
+                    <span />
                   </span>
-                  <EsperaAsistente />
                 </div>
               )}
               {nuevosMensajes && (
