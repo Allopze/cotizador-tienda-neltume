@@ -130,4 +130,73 @@ describe('Resolución de referencias a cotizaciones', () => {
       cotizacion: reemplazada,
     });
   });
+
+  it('no confunde «a/en la/esta cotización» ni palabras comunes del nombre con una referencia anterior', () => {
+    const emitir = {
+      ...cotizacion('emitir-1', 324, 'Emitir por chat E2E'),
+      cliente: { ...clienteVacio(), nombre: 'Emitir por chat E2E', comuna: 'Temuco', proyecto: 'Casa de prueba' },
+    };
+    const lingue = {
+      ...cotizacion('lingue-1', 325, 'Constructora Lingue SpA'),
+      cliente: { ...clienteVacio(), nombre: 'Constructora Lingue SpA', comuna: 'Villarrica', proyecto: 'Casa' },
+    };
+    const delSur = {
+      ...cotizacion('sur-1', 326, 'Constructora del Sur SpA'),
+      cliente: { ...clienteVacio(), nombre: 'Constructora del Sur SpA', comuna: 'Valdivia', proyecto: 'Obra' },
+    };
+    const cliente = {
+      ...cotizacion('cliente-1', 327, 'Cliente Ganancia Numérica'),
+      cliente: { ...clienteVacio(), nombre: 'Cliente Ganancia Numérica', comuna: 'Temuco', proyecto: 'Casa de prueba' },
+    };
+    const maria = cotizacion('maria-1', 323);
+    const candidatas = [emitir, lingue, delSur, cliente, maria];
+
+    // Hablan de la cotización en curso (o de una nueva), no de otra cotización guardada.
+    for (const mensaje of [
+      'añade a la cotización una cocacola bien fría de 593ml por $1.490',
+      'agrega a la cotización 2 Molco en lenga, despacho a Temuco',
+      'en esta cotización deja la Molco a $600.000 + IVA para Temuco',
+      'genera el pdf de la cotización para mandárselo al cliente',
+      'dale un 30% de margen a toda la cotización',
+      'emite la cotización',
+      'Solicito cotización de 3 puertas Molco para María José, Temuco',
+      'Necesito una cotización de 2 puertas para Casa Norte',
+    ])
+      expect(resolverReferencia(mensaje, candidatas), mensaje).toEqual({ tipo: 'ninguna' });
+
+    // Incluso con referencia explícita («la cotización de …»), preposiciones, artículos y razones sociales
+    // genéricas no bastan para identificar a otro cliente.
+    for (const mensaje of [
+      'La cotización de Pedro por $200.000',
+      'La cotización de Pedro con 4 puertas del living',
+      'La cotización de Constructora Alfa SpA ahora son 8 puertas',
+      'La cotización de Pedro para su casa',
+    ])
+      expect(resolverReferencia(mensaje, [emitir, lingue, delSur, cliente]), mensaje).toEqual({ tipo: 'ninguna' });
+
+    // Las palabras distintivas del nombre y las referencias explícitas a anteriores siguen resolviendo.
+    expect(resolverReferencia('La cotización de Constructora Lingue ahora son 6 puertas', candidatas)).toEqual({
+      tipo: 'unica',
+      cotizacion: lingue,
+    });
+    expect(resolverReferencia('La cotización de Lingue', candidatas)).toEqual({
+      tipo: 'unica',
+      cotizacion: lingue,
+    });
+    expect(resolverReferencia('La cotización anterior de María José ahora son 5 puertas', candidatas)).toEqual({
+      tipo: 'unica',
+      cotizacion: maria,
+    });
+    expect(resolverReferencia('La cotización del proyecto Casa Norte ahora lleva 4 puertas', candidatas)).toEqual({
+      tipo: 'unica',
+      cotizacion: maria,
+    });
+    expect(resolverReferencia('Esa cotización de Casa Norte, agrega un marco', candidatas)).toEqual({
+      tipo: 'unica',
+      cotizacion: maria,
+    });
+    expect(numeroExplicito('agrega a la cotización 324 una Molco')).toBe(324);
+    expect(numeroExplicito('agrega a la cotización N° 2 una Molco')).toBe(2);
+    expect(numeroExplicito('agrega a la cotización 2 Molco')).toBeNull();
+  });
 });
