@@ -279,8 +279,10 @@ funciona) explica el recorrido completo de una cotización; aquí van las reglas
   **Seguimiento**, **Operación** y **Vendedora**.
 - **Clientes:** el botón **Clientes** del Historial abre el directorio de clientes de todas las cotizaciones, con
   búsqueda por nombre o RUT y sus cotizaciones (cada una se abre con un toque).
-- **Exportar a Excel (CSV):** un archivo admite 5.000 cotizaciones. Si el listado filtrado tiene más, el cotizador
-  ofrece descargarlo **por partes** (parte 1, parte 2…) en vez de cortarlo; también puedes acotar las fechas.
+- **Descargar Excel:** baja el listado filtrado como un archivo de Excel (.xlsx), con los montos como números y las
+  fechas como fechas. Un archivo admite 5.000 cotizaciones. Si el listado filtrado tiene más, el cotizador ofrece
+  descargarlo **por partes** (parte 1, parte 2…) en vez de cortarlo; también puedes acotar las fechas. Despachos tiene
+  el mismo botón, y por chat basta pedirlo: «descárgame en Excel los despachados por Starken».
 - **Papelera:** un borrador eliminado queda en Historial → Papelera **30 días**; ahí se busca y se restaura con
   su despacho y su actividad. Pasado ese plazo se borra para siempre.
 

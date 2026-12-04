@@ -128,7 +128,7 @@ fun PantallaCotizar() {
                     panel.abrirItem = ef.indice
                     paginas.animateScrollToPage(1)
                 }
-                is Efecto.CompartirCsv -> cl.puertasneltume.cotizador.comun.compartirCsv(contexto, ef.descarga, ef.nombre)
+                is Efecto.CompartirArchivo -> cl.puertasneltume.cotizador.comun.compartirArchivo(contexto, ef.descarga, ef.nombre)
             }
         }
     }

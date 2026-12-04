@@ -32,7 +32,7 @@ test('historial: la papelera restaura un borrador eliminado; filtros de seguimie
   // 1. Papelera: el borrador eliminado, con su fecha de eliminación, y «Restaurar».
   await filtros.getByRole('button', { name: 'Papelera' }).click();
   await expect(filtros.getByRole('button', { name: 'Papelera' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('button', { name: 'Exportar CSV' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Descargar Excel' })).toHaveCount(0);
   const enPapelera = historial.locator('.history-list li').filter({ hasText: 'Cliente Papelera' });
   await expect(enPapelera).toContainText('Eliminado');
   await expect(enPapelera).toContainText('1 ítem');

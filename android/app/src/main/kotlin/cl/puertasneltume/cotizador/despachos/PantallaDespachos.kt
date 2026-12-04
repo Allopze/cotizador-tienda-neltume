@@ -2,8 +2,8 @@ package cl.puertasneltume.cotizador.despachos
 
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
-import cl.puertasneltume.cotizador.comun.AvisoPartesCsv
-import cl.puertasneltume.cotizador.comun.compartirCsv
+import cl.puertasneltume.cotizador.comun.AvisoPartes
+import cl.puertasneltume.cotizador.comun.compartirArchivo
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -72,7 +72,7 @@ fun ContenidoDespachos(e: EstadoDespachos, vm: DespachosViewModel, transportista
     val contexto = LocalContext.current
     val alcance = rememberCoroutineScope()
     var filtros by remember { mutableStateOf(false) }
-    fun exportar(parte: Int? = null) = alcance.launch { vm.exportar(parte)?.let { compartirCsv(contexto, it, "despachos.csv") } }
+    fun exportar(parte: Int? = null) = alcance.launch { vm.exportar(parte)?.let { compartirArchivo(contexto, it, "despachos.xlsx") } }
     val lista = rememberLazyListState()
     val cerca by remember { derivedStateOf { (lista.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= lista.layoutInfo.totalItemsCount - 5 } }
     LaunchedEffect(cerca, e.filas.size) { if (cerca) vm.cargarMas() }
@@ -80,8 +80,9 @@ fun ContenidoDespachos(e: EstadoDespachos, vm: DespachosViewModel, transportista
     Column(Modifier.fillMaxSize().background(c.papel)) {
         Column(Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 16.dp, vertical = 8.dp)) {
             TituloPantalla(TITULO_DESPACHOS, subtitulo = BAJADA_DESPACHOS) {
-                // «Exportar CSV» de la web: el listado con los filtros y el orden de la pantalla.
-                BotonIcono(Iconos.Descargar, if (e.exportandoParte == 0) "Exportando…" else "Exportar CSV", { exportar() }, habilitado = !e.exportando && !e.cargando && e.total > 0)
+                // «Descargar Excel» de la web: el listado con los filtros y el orden de la pantalla. Aquí, con la palabra «Excel» a la
+                // vista: un ícono solo no le dice a quien no sabe de planillas qué se descarga.
+                BotonTexto(if (e.exportandoParte == 0) "Preparando…" else "Excel", { exportar() }, icono = Iconos.Descargar, habilitado = !e.exportando && !e.cargando && e.total > 0)
             }
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -109,8 +110,8 @@ fun ContenidoDespachos(e: EstadoDespachos, vm: DespachosViewModel, transportista
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
         )
         e.errorExportar?.let { Aviso(it, Modifier.padding(horizontal = 16.dp, vertical = 6.dp), TonoAviso.PELIGRO) }
-        e.partesCsv?.let { partes ->
-            AvisoPartesCsv(textoPartesDespachos(e.totalCsv ?: e.total, partes.size), partes, e.exportandoParte, { exportar(it) }, vm::cerrarPartes, Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+        e.partesArchivo?.let { partes ->
+            AvisoPartes(textoPartesDespachos(e.totalPartes ?: e.total, partes.size), partes, e.exportandoParte, { exportar(it) }, vm::cerrarPartes, Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
         }
         e.error?.let { error ->
             Aviso(error, Modifier.padding(horizontal = 16.dp, vertical = 6.dp), TonoAviso.PELIGRO, titulo = "No se pudo cargar Despachos.") {

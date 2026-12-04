@@ -27,7 +27,7 @@ import { buscar as buscarProductos } from './catalogo-chat';
 
 // Clientes frecuentes y Despachos, pedidos en el chat general. Los cambios de un cliente se arman como la petición de
 // /api/clientes y se confirman (`confirmarAccion` con destino «clientes»); las consultas de Despachos responden en el
-// chat o entregan el CSV (`descargar`), sin cambiar nada. Los permisos son los de cada pantalla.
+// chat o entregan el Excel (`descargar`), sin cambiar nada. Los permisos son los de cada pantalla.
 
 type EntradaCliente = z.infer<typeof clienteRegistroSchema>;
 type EntradaDespachos = z.infer<typeof despachosSchema>;
@@ -41,7 +41,7 @@ export interface ConsultasChat {
   negocio?(): Pick<ConfiguracionNegocio, 'reglas' | 'empresa' | 'transportistas'>;
 }
 
-/** Un archivo que la interfaz descarga: GET `ruta` con `parametros` (el CSV de Despachos). */
+/** Un archivo que la interfaz descarga: GET `ruta` con `parametros` (el Excel de Despachos). */
 export interface Descargar {
   ruta: string;
   parametros: Record<string, string>;
@@ -280,7 +280,7 @@ function textoFiltros(f: FiltrosDespachos) {
 }
 
 /**
- * `consultar_despachos` del chat: la lista de pedidos (hasta 10) o el CSV. Despachos es de cuentas administradoras,
+ * `consultar_despachos` del chat: la lista de pedidos (hasta 10) o el archivo de Excel. Despachos es de cuentas administradoras,
  * como su pantalla. No muestra montos.
  */
 export function consultarDespachosPorChat(
@@ -300,11 +300,11 @@ export function consultarDespachosPorChat(
     if (r.total > maxExportacion)
       return { texto: `${cuantos}: son más de los que caben en un archivo. Expórtalos por partes desde Despachos.` };
     const parametros = Object.fromEntries(
-      Object.entries({ ...filtros, formato: 'csv' }).map(([k, v]) => [k, Array.isArray(v) ? v.join(',') : String(v)]),
+      Object.entries({ ...filtros, formato: 'xlsx' }).map(([k, v]) => [k, Array.isArray(v) ? v.join(',') : String(v)]),
     );
     return {
-      texto: `${cuantos}. Te dejo el CSV.`,
-      descargar: { ruta: 'api/despachos', parametros, nombre: 'despachos.csv' },
+      texto: `${cuantos}. Te dejo la planilla de Excel.`,
+      descargar: { ruta: 'api/despachos', parametros, nombre: 'despachos.xlsx' },
     };
   }
   const lineas = r.filas.map((f) => {

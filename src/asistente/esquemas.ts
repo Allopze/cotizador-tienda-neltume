@@ -430,8 +430,8 @@ export const clienteRegistroSchema = z
   })
   .strict();
 /**
- * Consulta de Despachos por chat: «¿qué despachos están atrasados?», «los pedidos de Santiago sin guía», «exporta a
- * CSV los despachados en noviembre». Filtros como los de la pantalla; `exportar` entrega el CSV en vez de la lista.
+ * Consulta de Despachos por chat: «¿qué despachos están atrasados?», «los pedidos de Santiago sin guía», «descarga en
+ * Excel los despachados en noviembre». Filtros como los de la pantalla; `exportar` entrega el Excel en vez de la lista.
  */
 export const despachosSchema = z
   .object({

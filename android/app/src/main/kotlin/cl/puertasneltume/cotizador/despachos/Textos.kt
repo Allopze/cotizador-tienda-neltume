@@ -51,7 +51,7 @@ fun siguienteOrden(actual: String?, columna: String): String? = when (actual) {
     else -> columna
 }
 
-/** «Hay 7.300 pedidos con estos filtros…»: el texto de la web sobre los botones de las partes del CSV. */
+/** «Hay 7.300 pedidos con estos filtros…»: el texto de la web sobre los botones de las partes del archivo. */
 fun textoPartesDespachos(total: Int, partes: Int) =
-    "Hay ${enMiles(total)} pedidos con estos filtros y un archivo CSV admite $maximoExportacion. " +
+    "Hay ${enMiles(total)} pedidos con estos filtros y un archivo de Excel admite $maximoExportacion. " +
         "Descárgalos en $partes partes, en el orden del listado, o acota «Programada desde» y «Programada hasta» para un archivo por período."

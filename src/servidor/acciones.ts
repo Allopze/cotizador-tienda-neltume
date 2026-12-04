@@ -217,7 +217,7 @@ export interface Resultado {
    * la confirma y envía `accion` tal cual a /api/accion.
    */
   confirmarAccion?: ConfirmarAccion;
-  /** Archivo que la interfaz descarga (el CSV de Despachos pedido por chat). */
+  /** Archivo que la interfaz descarga (el Excel de Despachos pedido por chat). */
   descargar?: Descargar;
   /** Avisos no bloqueantes: precios que cambiaron al emitir, RUT inválido, cantidades descartadas. */
   avisos?: string[];

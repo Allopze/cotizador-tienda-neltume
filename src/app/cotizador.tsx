@@ -1658,7 +1658,7 @@ export function Cotizador({
     if (d.confirmarNumero) await cambiarNumeroDesdeChat(d.confirmarNumero, d.cotizacion);
     if (d.confirmarProducto) await crearProductoDesdeChat(d.confirmarProducto, d.cotizacion, !!d.efimera);
     if (d.confirmarAccion) await accionDesdeChat(d.confirmarAccion, d.cotizacion, !!d.efimera);
-    // El CSV de Despachos pedido por chat: se descarga como desde la pantalla (la sesión va en la cookie).
+    // El Excel de Despachos pedido por chat: se descarga como desde la pantalla (la sesión va en la cookie).
     if (d.descargar) {
       const enlace = document.createElement('a');
       enlace.href = `/${d.descargar.ruta}?${new URLSearchParams(d.descargar.parametros)}`;

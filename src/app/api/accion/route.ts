@@ -2,7 +2,8 @@ import { ErrorIA } from '@/asistente/errores';
 import { z } from 'zod';
 import { Servicio, type DiagnosticoTurno } from '@/servidor/servicio';
 import { Almacen, DIAS_PAPELERA, type FiltrosListado } from '@/servidor/almacen';
-import { csvCotizaciones, MAX_EXPORTACION, partesExportacion } from '@/servidor/exportar';
+import { archivoCotizaciones, MAX_EXPORTACION, partesExportacion } from '@/servidor/exportar';
+import { FORMATOS_PLANILLA, type FormatoPlanilla } from '@/servidor/planilla';
 import { fechaLocal } from '@/negocio/vigencia';
 import { cargarCatalogo, ErrorCatalogo } from '@/servidor/catalogo';
 import { exigirSesion } from '@/servidor/acceso-autenticado';
@@ -57,8 +58,9 @@ const listadoSchema = z.object({
   vendedora: z.string().trim().min(1).max(200).optional(),
   pagina: z.coerce.number().int().min(1).max(10000).optional(),
   porPagina: z.coerce.number().int().min(1).max(200).optional(),
-  formato: z.literal('csv').optional(),
-  /** Parte del CSV (1, 2…) cuando el listado pasa de `MAX_EXPORTACION` filas. */
+  /** `xlsx`: el listado en Excel; `csv` solo lo piden las apps ya instaladas. */
+  formato: z.enum(FORMATOS_PLANILLA).optional(),
+  /** Parte del archivo (1, 2…) cuando el listado pasa de `MAX_EXPORTACION` filas. */
   parte: z.coerce.number().int().min(1).max(1000).optional(),
 });
 const papeleraSchema = z.object({
@@ -161,7 +163,7 @@ export async function GET(req: Request) {
     const { estado, comercial, operativo, formato, parte, ...resto } = filtros.data;
     const estados = estado as EstadoCotizacion[] | undefined;
     const filtrosListado: FiltrosListado = { ...resto, estados, comerciales: comercial, operativos: operativo };
-    if (formato === 'csv') return exportarCsv(almacen, filtrosListado, parte);
+    if (formato) return exportarPlanilla(almacen, filtrosListado, formato, parte);
     const pagina = almacen.listar(filtrosListado);
     return Response.json({ ...pagina, asistenteConfigurado: asistenteConfigurado() }, { headers: sinCache });
   } catch (e) {
@@ -170,11 +172,11 @@ export async function GET(req: Request) {
 }
 
 /**
- * Listado completo con los filtros vigentes, en CSV (separador «;» y BOM para Excel en español). Hasta
+ * Listado completo con los filtros vigentes, en Excel (o en CSV, para las apps ya instaladas). Hasta
  * `MAX_EXPORTACION` filas por archivo: si el listado es más largo, sin `parte` responde 409 `exportacion_por_partes`
  * con el total y las partes (nunca corta en silencio), y con `parte` entrega ese tramo, en el orden del historial.
  */
-function exportarCsv(almacen: Almacen, filtros: FiltrosListado, parte?: number) {
+function exportarPlanilla(almacen: Almacen, filtros: FiltrosListado, formato: FormatoPlanilla, parte?: number) {
   const porParte = MAX_EXPORTACION;
   const { total } = almacen.listar({ ...filtros, pagina: 1, porPagina: 1 });
   const partes = partesExportacion(total, porParte);
@@ -204,10 +206,11 @@ function exportarCsv(almacen: Almacen, filtros: FiltrosListado, parte?: number) 
   }
   const hoy = fechaLocal(new Date());
   const sufijo = partes > 1 ? `-parte-${numeroParte}-de-${partes}` : '';
-  return new Response(`\uFEFF${csvCotizaciones(filas.slice(0, porParte))}`, {
+  const archivo = archivoCotizaciones(formato, filas.slice(0, porParte));
+  return new Response(archivo.cuerpo, {
     headers: {
-      'Content-Type': 'text/csv; charset=utf-8',
-      'Content-Disposition': `attachment; filename="cotizaciones-${hoy}${sufijo}.csv"`,
+      'Content-Type': archivo.tipo,
+      'Content-Disposition': `attachment; filename="cotizaciones-${hoy}${sufijo}.${archivo.extension}"`,
       'X-Total-Cotizaciones': String(total),
       ...sinCache,
     },

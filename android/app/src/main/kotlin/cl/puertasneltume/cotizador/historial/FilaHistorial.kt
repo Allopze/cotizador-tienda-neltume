@@ -55,7 +55,7 @@ import cl.puertasneltume.cotizador.nucleo.reglas.autoria
 import cl.puertasneltume.cotizador.nucleo.reglas.avancePedido
 import cl.puertasneltume.cotizador.nucleo.reglas.estadoPago
 import cl.puertasneltume.cotizador.nucleo.reglas.etiquetaEvento
-import cl.puertasneltume.cotizador.nucleo.reglas.partesCsv
+import cl.puertasneltume.cotizador.nucleo.reglas.partesArchivo
 import cl.puertasneltume.cotizador.nucleo.reglas.nombreProducto
 import cl.puertasneltume.cotizador.nucleo.reglas.numeroCotizacion
 import cl.puertasneltume.cotizador.nucleo.reglas.numeroNota
@@ -66,7 +66,7 @@ import cl.puertasneltume.cotizador.nucleo.reglas.plural
 
 /** «Hay 7.300 cotizaciones con estos filtros…»: el mismo texto que la web sobre los botones de las partes. */
 internal fun textoPartes(total: Int, partes: Int) =
-    "Hay ${enMiles(total)} cotizaciones con estos filtros y un archivo CSV admite $maximoExportacion. " +
+    "Hay ${enMiles(total)} cotizaciones con estos filtros y un archivo de Excel admite $maximoExportacion. " +
         "Descárgalas en $partes partes, de la más reciente a la más antigua, o acota «Desde» y «Hasta» para un archivo por período."
 
 

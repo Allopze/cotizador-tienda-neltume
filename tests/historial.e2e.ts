@@ -6,6 +6,7 @@ import { RepositorioCatalogoSqlite } from '../src/servidor/repositorio-catalogo'
 import { cotizar, MARGENES_INICIALES, pesos, REGLAS } from '../src/negocio/precios';
 import { archivoDeDescarga } from './datos-e2e';
 import { DIR_E2E, iniciarSesion } from './login-e2e';
+import { fila as filaDelLibro, leerXlsx, titulos } from './xlsx-lector';
 import { resolverMedidasAntesDeEmitir } from './medidas-e2e';
 
 async function textoPdf(ruta: string) {
@@ -121,11 +122,11 @@ test('charla sin borrador, catálogo, descuento decimal, actividad, anulada y ex
   const actividad = fila.locator('.actividad');
   await expect(actividad).toContainText('Emitida');
   await expect(actividad).toContainText('Descuento 0 % → 2,5 %');
-  const csv = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Exportar CSV' }).click();
-  const exportado = await csv;
-  expect(exportado.suggestedFilename()).toMatch(/^cotizaciones-\d{4}-\d{2}-\d{2}\.csv$/);
-  const contenido = await readFile((await exportado.path())!, 'utf8');
-  expect(contenido.split('\r\n')[0]).toContain('N°;Estado;Fecha');
-  expect(contenido).toContain('Juan Pérez');
+  const excel = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Descargar Excel' }).click();
+  const exportado = await excel;
+  expect(exportado.suggestedFilename()).toMatch(/^cotizaciones-\d{4}-\d{2}-\d{2}\.xlsx$/);
+  const libro = leerXlsx(new Uint8Array(await readFile((await exportado.path())!)));
+  expect(titulos(libro).slice(0, 3)).toEqual(['N°', 'Estado', 'Fecha']);
+  expect(libro.filas.slice(1).map((_, n) => filaDelLibro(libro, n + 1)['Cliente']?.valor)).toContain('Juan Pérez');
 });

@@ -11,63 +11,57 @@ import {
 import { etiquetaOperativo } from '../negocio/estado';
 import { fechaLocal } from '../negocio/vigencia';
 import { MAX_EXPORTACION, partesExportacion } from './exportar';
+import { archivoPlanilla, csvDe, type Columna, type FormatoPlanilla, type TipoColumna } from './planilla';
 import { listarDespachos } from './repositorio-despachos';
 
-// Despachos en CSV (GET /api/despachos?formato=csv): las filas con los filtros vigentes y en el mismo orden que la
-// pantalla, por partes de `MAX_EXPORTACION` como el historial (409 `exportacion_por_partes` sin `parte`).
+// Despachos en Excel (GET /api/despachos?formato=xlsx): las filas con los filtros vigentes y en el mismo orden que la
+// pantalla, por partes de `MAX_EXPORTACION` como el historial (409 `exportacion_por_partes` sin `parte`). El CSV
+// (`formato=csv`) sigue solo para las apps ya instaladas.
 
 const sinCache = { 'Cache-Control': 'no-store' };
-const fecha = (valor: string | null) => (valor ? diaMesAnio(valor) : null);
+/** El día `AAAA-MM-DD` de una fecha o de un instante (hora de Chile): Excel lo muestra como fecha. */
+const fecha = (valor: string | null) => (valor ? (/^\d{4}-\d{2}-\d{2}$/.test(valor) ? valor : fechaLocal(valor)) : null);
+const col = (titulo: string, valor: (f: FilaDespacho) => string | number | null, tipo?: TipoColumna): Columna<FilaDespacho> => ({
+  titulo,
+  valor,
+  tipo,
+});
 
-const COLUMNAS: [string, (f: FilaDespacho) => string | number | null][] = [
-  ['Pedido', (f) => f.numero],
-  ['Cliente', (f) => f.cliente.nombre],
-  ['RUT', (f) => f.cliente.rut],
-  ['Teléfono', (f) => f.cliente.telefono],
-  ['Notas de pedido', (f) => f.notas.map(textoNotaFila).join(' / ') || null],
-  ['Despacho a', (f) => f.despacho.direccion],
-  ['Destino', (f) => f.despacho.destino],
-  ['Transporte', (f) => f.despacho.transporte],
-  ['Entrega comprometida', (f) => f.despacho.entregaComprometida],
-  ['Fecha programada', (f) => fecha(f.despacho.fechaProgramada)],
-  ['Guía', (f) => f.despacho.guia],
-  ['Seguimiento', (f) => f.despacho.seguimiento],
-  ['Salida', (f) => fecha(f.despacho.fechaSalida)],
-  ['Etapa', (f) => f.etapa.etiqueta],
-  ['Falta', (f) => f.etapa.falta],
-  ['Avisos', (f) => f.etapa.indicadores.map((i) => etiquetaIndicador[i]).join(' · ') || null],
-  ['Operación', (f) => etiquetaOperativo[f.estadoOperativo]],
-  ['Facturación', (f) => textoFacturacionFila(f.facturacion)],
-  ['Facturada', (f) => textoFacturada(f.facturacion)],
-  ['Total', (f) => f.montos.total],
-  ['Pagado', (f) => f.montos.pagado],
-  ['Saldo', (f) => f.montos.saldo],
-  ['Aprobada', (f) => fecha(f.aprobada)],
-  ['Completada', (f) => fecha(f.completada)],
+const COLUMNAS: Columna<FilaDespacho>[] = [
+  col('Pedido', (f) => f.numero, 'numero'),
+  col('Cliente', (f) => f.cliente.nombre),
+  col('RUT', (f) => f.cliente.rut),
+  col('Teléfono', (f) => f.cliente.telefono),
+  col('Notas de pedido', (f) => f.notas.map(textoNotaFila).join(' / ') || null),
+  col('Despacho a', (f) => f.despacho.direccion),
+  col('Destino', (f) => f.despacho.destino),
+  col('Transporte', (f) => f.despacho.transporte),
+  col('Entrega comprometida', (f) => f.despacho.entregaComprometida),
+  col('Fecha programada', (f) => fecha(f.despacho.fechaProgramada), 'fecha'),
+  col('Guía', (f) => f.despacho.guia),
+  col('Seguimiento', (f) => f.despacho.seguimiento),
+  col('Salida', (f) => fecha(f.despacho.fechaSalida), 'fecha'),
+  col('Etapa', (f) => f.etapa.etiqueta),
+  col('Falta', (f) => f.etapa.falta),
+  col('Avisos', (f) => f.etapa.indicadores.map((i) => etiquetaIndicador[i]).join(' · ') || null),
+  col('Operación', (f) => etiquetaOperativo[f.estadoOperativo]),
+  col('Facturación', (f) => textoFacturacionFila(f.facturacion)),
+  col('Facturada', (f) => textoFacturada(f.facturacion)),
+  col('Total', (f) => f.montos.total, 'pesos'),
+  col('Pagado', (f) => f.montos.pagado, 'pesos'),
+  col('Saldo', (f) => f.montos.saldo, 'pesos'),
+  col('Aprobada', (f) => fecha(f.aprobada), 'fecha'),
+  col('Completada', (f) => fecha(f.completada), 'fecha'),
 ];
 
-/**
- * Celda CSV (como la del historial): comillas cuando hace falta y un apóstrofo delante de textos que una planilla
- * leería como fórmula (=, +, -, @), para que abrir el archivo nunca ejecute nada.
- */
-function celda(valor: string | number | null) {
-  if (valor === null || valor === undefined) return '';
-  if (typeof valor === 'number') return String(valor);
-  const seguro = /^[=+\-@\t\r]/.test(valor) ? `'${valor}` : valor;
-  return /[";\n\r]/.test(seguro) ? `"${seguro.replace(/"/g, '""')}"` : seguro;
-}
+/** El CSV de siempre (solo para las apps ya instaladas que lo piden): las fechas como «dd-mm-aaaa». */
+export const csvDespachos = (filas: FilaDespacho[]) => csvDe(COLUMNAS, filas, diaMesAnio);
 
-export function csvDespachos(filas: FilaDespacho[]) {
-  return [
-    COLUMNAS.map(([titulo]) => celda(titulo)).join(';'),
-    ...filas.map((f) => COLUMNAS.map(([, valor]) => celda(valor(f))).join(';')),
-  ].join('\r\n');
-}
-
-/** El CSV de los pedidos con `filtros` (sin paginar), o la parte `parte` si pasan de `MAX_EXPORTACION`. */
-export function respuestaCsvDespachos(
+/** El archivo de los pedidos con `filtros` (sin paginar), o la parte `parte` si pasan de `MAX_EXPORTACION`. */
+export function respuestaDespachos(
   db: Database.Database,
   filtros: FiltrosDespachos,
+  formato: FormatoPlanilla,
   parte?: number,
   hoy = fechaLocal(new Date()),
 ) {
@@ -99,10 +93,11 @@ export function respuestaCsvDespachos(
     if (p.filas.length < porPagina) break;
   }
   const sufijo = partes > 1 ? `-parte-${numeroParte}-de-${partes}` : '';
-  return new Response(`﻿${csvDespachos(filas.slice(0, porParte))}`, {
+  const archivo = archivoPlanilla(formato, 'Despachos', COLUMNAS, filas.slice(0, porParte), diaMesAnio);
+  return new Response(archivo.cuerpo, {
     headers: {
-      'Content-Type': 'text/csv; charset=utf-8',
-      'Content-Disposition': `attachment; filename="despachos-${hoy}${sufijo}.csv"`,
+      'Content-Type': archivo.tipo,
+      'Content-Disposition': `attachment; filename="despachos-${hoy}${sufijo}.${archivo.extension}"`,
       'X-Total-Pedidos': String(total),
       ...sinCache,
     },

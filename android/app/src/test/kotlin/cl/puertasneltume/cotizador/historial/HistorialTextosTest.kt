@@ -1,8 +1,8 @@
 package cl.puertasneltume.cotizador.historial
 
 import cl.puertasneltume.cotizador.comun.textoBotonParte
-import cl.puertasneltume.cotizador.nucleo.reglas.ParteCsv
-import cl.puertasneltume.cotizador.nucleo.reglas.partesCsv
+import cl.puertasneltume.cotizador.nucleo.reglas.ParteArchivo
+import cl.puertasneltume.cotizador.nucleo.reglas.partesArchivo
 import cl.puertasneltume.cotizador.nucleo.api.JsonNeltume
 import cl.puertasneltume.cotizador.nucleo.modelo.EstadoCotizacion
 import cl.puertasneltume.cotizador.nucleo.modelo.Fabrica
@@ -23,11 +23,11 @@ class HistorialTextosTest {
     ).cotizaciones.first()
 
     @Test fun partesComoLaWeb() {
-        assertNull(partesCsv(5000))
-        assertEquals(listOf(ParteCsv(1, 1, 5000), ParteCsv(2, 5001, 7300)), partesCsv(7300))
-        assertEquals("Parte 2: 5.001 a 7.300", textoBotonParte(ParteCsv(2, 5001, 7300)))
+        assertNull(partesArchivo(5000))
+        assertEquals(listOf(ParteArchivo(1, 1, 5000), ParteArchivo(2, 5001, 7300)), partesArchivo(7300))
+        assertEquals("Parte 2: 5.001 a 7.300", textoBotonParte(ParteArchivo(2, 5001, 7300)))
         assertEquals(
-            "Hay 7.300 cotizaciones con estos filtros y un archivo CSV admite 5.000. Descárgalas en 2 partes, de la más " +
+            "Hay 7.300 cotizaciones con estos filtros y un archivo de Excel admite 5.000. Descárgalas en 2 partes, de la más " +
                 "reciente a la más antigua, o acota «Desde» y «Hasta» para un archivo por período.",
             textoPartes(7300, 2),
         )

@@ -1341,7 +1341,7 @@ export async function procesarChat(ctx: ContextoChat, accion: Extract<Accion, { 
     // Ajustes: solo consulta; responde con los valores guardados.
     if (res.name === 'consultar_ajustes')
       return responder(consultarAjustesPorChat(ctx.consultas, ctx.altaProductos?.catalogo?.productos() ?? [], res.input));
-    // Despachos: una consulta, que responde en el chat o entrega el CSV; no cambia nada.
+    // Despachos: una consulta, que responde en el chat o entrega el Excel; no cambia nada.
     if (res.name === 'consultar_despachos') {
       const r = consultarDespachosPorChat(ctx.consultas, res.input, ctx.admin, MAX_EXPORTACION);
       return responder(r.texto, r.descargar ? { descargar: r.descargar } : {});

@@ -115,8 +115,8 @@ sealed interface Efecto {
     data class IrAlFinal(val indice: Int) : Efecto
     /** Abrir el detalle de un ítem (la copia recién duplicada). */
     data class AbrirItem(val indice: Int) : Efecto
-    /** Un CSV que pidió el chat: se entrega con el menú de compartir, como desde Despachos. */
-    data class CompartirCsv(val descarga: cl.puertasneltume.cotizador.nucleo.api.Descarga, val nombre: String) : Efecto
+    /** Un archivo (el Excel de Despachos) que pidió el chat: se entrega con el menú de compartir, como desde Despachos. */
+    data class CompartirArchivo(val descarga: cl.puertasneltume.cotizador.nucleo.api.Descarga, val nombre: String) : Efecto
 }
 
 data class EstadoCotizador(
@@ -500,7 +500,7 @@ class CotizadorViewModel(private val c: Contenedor) : ViewModel() {
         d.confirmarAccion?.let { accionDesdeChat(it, d.cotizacion, d.efimera) }
         d.descargar?.let { pedido ->
             try {
-                efectos.send(Efecto.CompartirCsv(api.descargarRuta(pedido.ruta, pedido.parametros), pedido.nombre))
+                efectos.send(Efecto.CompartirArchivo(api.descargarRuta(pedido.ruta, pedido.parametros), pedido.nombre))
             } catch (e: FalloApi) {
                 fallo(e, null)
             }

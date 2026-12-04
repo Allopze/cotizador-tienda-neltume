@@ -1236,9 +1236,9 @@
     }
   },
   {
-    "id": "desp-csv",
-    "descripcion": "exportar con transportista y etapa",
-    "mensaje": "exporta a CSV los despachados por Starken",
+    "id": "desp-excel",
+    "descripcion": "descargar en Excel con transportista y etapa",
+    "mensaje": "descárgame en Excel los despachados por Starken",
     "esperado": {
       "herramienta": "consultar_despachos",
       "accion": {
@@ -1364,6 +1364,18 @@
     "esperado": {
       "herramienta": "responder",
       "sinPropuesta": true
+    }
+  },
+  {
+    "id": "desp-planilla",
+    "descripcion": "pedir una planilla de los atrasados",
+    "mensaje": "mándame en una planilla los pedidos atrasados",
+    "esperado": {
+      "herramienta": "consultar_despachos",
+      "accion": {
+        "atrasados": true,
+        "exportar": true
+      }
     }
   }
 ]

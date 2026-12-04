@@ -63,7 +63,7 @@ export interface Resultado {
     aceptar: string;
     peligro?: boolean;
   };
-  /** Archivo que se descarga (el CSV de Despachos pedido por chat): GET `/ruta?parametros`. */
+  /** Archivo que se descarga (el Excel de Despachos pedido por chat): GET `/ruta?parametros`. */
   descargar?: { ruta: string; parametros: Record<string, string>; nombre: string };
   avisos?: string[];
   cambios?: CambiosCotizacion;

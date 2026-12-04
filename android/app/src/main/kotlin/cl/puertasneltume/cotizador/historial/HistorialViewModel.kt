@@ -1,7 +1,7 @@
 package cl.puertasneltume.cotizador.historial
 
-import cl.puertasneltume.cotizador.nucleo.reglas.ParteCsv
-import cl.puertasneltume.cotizador.nucleo.reglas.partesCsv
+import cl.puertasneltume.cotizador.nucleo.reglas.ParteArchivo
+import cl.puertasneltume.cotizador.nucleo.reglas.partesArchivo
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cl.puertasneltume.cotizador.Contenedor
@@ -50,15 +50,15 @@ data class EstadoHistorial(
     val recargando: Boolean = false,
     val error: String? = null,
     val vendedoras: List<String> = emptyList(),
-    /** Total con que se calcularon las partes del CSV (el listado pasa de un archivo); null sin partes. */
-    val totalCsv: Int? = null,
+    /** Total con que se calcularon las partes del archivo (el listado pasa de un archivo); null sin partes. */
+    val totalPartes: Int? = null,
     /** Parte que se descarga (0: el listado entero); null si no se exporta. */
     val exportandoParte: Int? = null,
     /** Mensaje del servidor al fallar la exportación, sobre la lista como en la web. */
     val errorExportar: String? = null,
 ) {
     val exportando: Boolean get() = exportandoParte != null
-    val partesCsv: List<ParteCsv>? get() = totalCsv?.let { partesCsv(it) }
+    val partesArchivo: List<ParteArchivo>? get() = totalPartes?.let { partesArchivo(it) }
 
     val filtros: FiltrosHistorial
         get() = FiltrosHistorial(
@@ -118,7 +118,7 @@ class HistorialViewModel(private val c: Contenedor) : ViewModel() {
         carga?.cancel()
         carga = viewModelScope.launch {
             if (espera > 0) delay(espera)
-            _estado.update { it.copy(cargando = it.items.isEmpty() || !it.recargando, error = null, totalCsv = null) }
+            _estado.update { it.copy(cargando = it.items.isEmpty() || !it.recargando, error = null, totalPartes = null) }
             try {
                 val d = c.api.listado(_estado.value.filtros, 1, POR_PAGINA)
                 _estado.update { it.copy(items = d.cotizaciones, total = d.total, pagina = 1, cargando = false, recargando = false) }
@@ -151,7 +151,7 @@ class HistorialViewModel(private val c: Contenedor) : ViewModel() {
     }
 
     /**
-     * Exporta a CSV (`exportar` de historial.tsx). Sin `parte`, si el listado no cabe en un archivo ofrece las partes
+     * Descarga en Excel (`exportar` de historial.tsx). Sin `parte`, si el listado no cabe en un archivo ofrece las partes
      * sin pedir nada; si creció desde que se cargó, el servidor responde con el total y también se ofrecen. Un fallo
      * deja el mensaje del servidor en [EstadoHistorial.errorExportar].
      */
@@ -159,16 +159,16 @@ class HistorialViewModel(private val c: Contenedor) : ViewModel() {
         val e = _estado.value
         if (e.exportando) return null
         _estado.update { it.copy(errorExportar = null) }
-        if (parte == null && partesCsv(e.total) != null) {
-            _estado.update { it.copy(totalCsv = e.total) }
+        if (parte == null && partesArchivo(e.total) != null) {
+            _estado.update { it.copy(totalPartes = e.total) }
             return null
         }
         _estado.update { it.copy(exportandoParte = parte ?: 0) }
         return try {
-            c.api.exportarCsv(e.filtros, parte)
+            c.api.exportarExcel(e.filtros, parte)
         } catch (x: FalloApi) {
             val total = (x.detalle?.get("total") as? JsonPrimitive)?.intOrNull
-            if (x.codigo == "exportacion_por_partes" && parte == null && total != null) _estado.update { it.copy(totalCsv = total) }
+            if (x.codigo == "exportacion_por_partes" && parte == null && total != null) _estado.update { it.copy(totalPartes = total) }
             else _estado.update { it.copy(errorExportar = x.message) }
             null
         } finally {
@@ -176,7 +176,7 @@ class HistorialViewModel(private val c: Contenedor) : ViewModel() {
         }
     }
 
-    fun cerrarPartes() = _estado.update { it.copy(totalCsv = null) }
+    fun cerrarPartes() = _estado.update { it.copy(totalPartes = null) }
 
     suspend fun actividad(id: String): List<EventoCotizacion> = c.api.detalle(id).eventos
 

@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { clienteVacio, type Catalogo, type Producto } from '../src/catalogo/tipos';
 import { parametros } from '../src/app/historial';
-import { partesCsv } from '../src/app/formato';
+import { partesArchivo } from '../src/app/formato';
+import { fila, leerXlsx } from './xlsx-lector';
 
 // Historial (Fase 4 del plan): CSV por partes (#28), papelera paginada con búsqueda en el servidor y plazo (#27),
 // filtros por seguimiento comercial, operación y vendedora. Base propia y sesión simulada.
@@ -84,11 +85,51 @@ async function montar() {
       cuerpo: tipo.includes('json') ? await r.json() : await r.text(),
     };
   };
-  return { almacen, servicio: servicioDe('Paula'), crear, get, db: almacen.baseDatos() };
+  /** Un Excel del historial: su estado, su nombre y el libro ya leído (o el cuerpo JSON de un error). */
+  const getExcel = async (consulta: string) => {
+    const r = await GET(new Request(`http://127.0.0.1:3000/api/accion?${consulta}`));
+    const ok = r.status === 200;
+    return {
+      status: r.status,
+      tipo: r.headers.get('content-type'),
+      disposicion: r.headers.get('content-disposition'),
+      libro: ok ? leerXlsx(new Uint8Array(await r.arrayBuffer())) : null,
+      cuerpo: ok ? null : await r.json(),
+    };
+  };
+  return { almacen, servicio: servicioDe('Paula'), crear, get, getExcel, db: almacen.baseDatos() };
 }
 
-describe('#28 · CSV por partes', () => {
+describe('#28 · Excel por partes', () => {
   it('sin parte avisa cuántas hay y en cuántas partes; cada parte trae su tramo y nunca se corta en silencio', async () => {
+    const m = await montar();
+    for (const nombre of ['Uno', 'Dos', 'Tres', 'Cuatro', 'Cinco']) await m.crear(`Cliente ${nombre}`);
+
+    const aviso = await m.getExcel('formato=xlsx');
+    expect(aviso.status).toBe(409);
+    expect(aviso.cuerpo).toMatchObject({ codigo: 'exportacion_por_partes', detalle: { total: 5, partes: 3, porParte: 2 } });
+    const clientes = (libro: NonNullable<Awaited<ReturnType<typeof m.getExcel>>['libro']>) =>
+      libro.filas.slice(1).map((_, n) => String(fila(libro, n + 1)['Cliente'].valor));
+    const partes = [];
+    for (const parte of [1, 2, 3]) {
+      const r = await m.getExcel(`formato=xlsx&parte=${parte}`);
+      expect(r.status).toBe(200);
+      expect(r.tipo).toBe('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      expect(r.disposicion).toMatch(new RegExp(`filename="cotizaciones-\\d{4}-\\d{2}-\\d{2}-parte-${parte}-de-3\\.xlsx"`));
+      expect(r.libro!.hoja).toBe('Cotizaciones');
+      partes.push(clientes(r.libro!));
+    }
+    // En el orden del historial (la más reciente primero), sin repetir ni saltar ninguna.
+    expect(partes).toEqual([['Cliente Cinco', 'Cliente Cuatro'], ['Cliente Tres', 'Cliente Dos'], ['Cliente Uno']]);
+    expect((await m.getExcel('formato=xlsx&parte=4')).status).toBe(400);
+    // Con filtros que dejan uno, un solo archivo, sin «parte» en el nombre.
+    const filtrado = await m.getExcel('formato=xlsx&q=cinco');
+    expect(filtrado.status).toBe(200);
+    expect(filtrado.disposicion).toMatch(/filename="cotizaciones-\d{4}-\d{2}-\d{2}\.xlsx"/);
+    expect(clientes(filtrado.libro!)).toEqual(['Cliente Cinco']);
+  });
+
+  it('el CSV de siempre sigue disponible para las apps ya instaladas', async () => {
     const m = await montar();
     for (const nombre of ['Uno', 'Dos', 'Tres', 'Cuatro', 'Cinco']) await m.crear(`Cliente ${nombre}`);
 
@@ -130,14 +171,14 @@ describe('#28 · CSV por partes', () => {
   });
 
   it('la pantalla calcula las partes con el total del listado', () => {
-    expect(partesCsv(5000, 5000)).toBeNull();
-    expect(partesCsv(12_001, 5000)).toEqual([
+    expect(partesArchivo(5000, 5000)).toBeNull();
+    expect(partesArchivo(12_001, 5000)).toEqual([
       { parte: 1, desde: 1, hasta: 5000 },
       { parte: 2, desde: 5001, hasta: 10_000 },
       { parte: 3, desde: 10_001, hasta: 12_001 },
     ]);
     // Por omisión, el mismo tamaño que el servidor (aquí, el simulado de 2).
-    expect(partesCsv(5)?.map((p) => p.hasta)).toEqual([2, 4, 5]);
+    expect(partesArchivo(5)?.map((p) => p.hasta)).toEqual([2, 4, 5]);
   });
 });
 

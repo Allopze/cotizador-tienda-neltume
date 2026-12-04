@@ -477,7 +477,7 @@ data class ConfirmarAccion(
     val metodo: String? = null,
 )
 
-/** Archivo que se descarga (el CSV de Despachos pedido por chat): GET `ruta` con `parametros`. */
+/** Archivo que se descarga (el Excel de Despachos pedido por chat): GET `ruta` con `parametros`. */
 @Serializable
 data class Descargar(val ruta: String, val parametros: Map<String, String> = emptyMap(), val nombre: String)
 

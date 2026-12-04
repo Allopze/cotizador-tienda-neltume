@@ -192,13 +192,13 @@ class ApiNeltume(val http: ClienteHttp) {
     suspend fun despachos(filtros: FiltrosDespachos, pagina: Int = 1, porPagina: Int = 50): RespuestaDespachos =
         http.obtener(RespuestaDespachos.serializer(), "api/despachos", filtros.parametros(pagina, porPagina))
 
-    /** Despachos en CSV con los filtros y el orden de la pantalla; `parte` cuando el listado no cabe en un archivo. */
-    /** Un archivo que pidió el chat (el CSV de Despachos), con la ruta y los parámetros que entregó el servidor. */
+    /** Un archivo que pidió el chat (el Excel de Despachos), con la ruta y los parámetros que entregó el servidor. */
     suspend fun descargarRuta(ruta: String, parametros: Map<String, String>): Descarga = http.descargar(ruta, parametros)
 
-    suspend fun exportarDespachosCsv(filtros: FiltrosDespachos, parte: Int? = null): Descarga =
+    /** Despachos en Excel con los filtros y el orden de la pantalla; `parte` cuando el listado no cabe en un archivo. */
+    suspend fun exportarDespachosExcel(filtros: FiltrosDespachos, parte: Int? = null): Descarga =
         http.descargar("api/despachos", filtros.parametros(1, 50) - "pagina" - "porPagina" + buildMap {
-            put("formato", "csv")
+            put("formato", "xlsx")
             if (parte != null) put("parte", parte.toString())
         })
 
@@ -206,9 +206,10 @@ class ApiNeltume(val http: ClienteHttp) {
     suspend fun filaDespacho(id: String): FilaDespacho? =
         http.obtener(RespuestaDespachos.serializer(), "api/despachos", mapOf("id" to id)).filas.firstOrNull()
 
-    suspend fun exportarCsv(filtros: FiltrosHistorial, parte: Int? = null): Descarga =
+    /** El historial en Excel con los filtros y el orden de la pantalla; `parte` cuando el listado no cabe en un archivo. */
+    suspend fun exportarExcel(filtros: FiltrosHistorial, parte: Int? = null): Descarga =
         http.descargar("api/accion", filtros.parametros(1, 30) - "pagina" - "porPagina" + buildMap {
-            put("formato", "csv")
+            put("formato", "xlsx")
             if (parte != null) put("parte", parte.toString())
         })
 
