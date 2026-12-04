@@ -108,11 +108,29 @@ test('desktop: catálogo, edición compacta, scroll de página y resumen persist
   await page.screenshot({ path: 'test-results/cotizador-desktop-scroll.png', fullPage: true });
 
   await page.evaluate(() => window.scrollTo(0, 0));
+  const esperarPanelAbierto = async () => {
+    // «Abrir asistente» anima grid-template-columns 160 ms desde 76 px: esperar a que termine evita medir
+    // el separador en movimiento y soltar mouse.down() fuera del asa.
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const ws = document.querySelector('.pantalla-cotizador .workspace');
+          const panelChat = document.getElementById('panel-pedido');
+          if (!ws || !panelChat) return false;
+          return (
+            panelChat.getBoundingClientRect().width >= 280 &&
+            !ws.getAnimations().some((a) => a.playState === 'running')
+          );
+        }),
+      )
+      .toBe(true);
+  };
   await page.getByRole('button', { name: 'Contraer asistente', exact: false }).click();
   await expect(page.getByLabel('Escribe tu pedido')).toBeHidden();
   await expect(page.getByRole('button', { name: 'Abrir asistente', exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Abrir asistente', exact: false }).click();
   await expect(page.getByLabel('Escribe tu pedido')).toBeVisible();
+  await esperarPanelAbierto();
 
   const resizer = page.getByRole('separator', { name: 'Ajustar el ancho de la conversación' });
   const chat = page.locator('#panel-pedido');
@@ -120,6 +138,7 @@ test('desktop: catálogo, edición compacta, scroll de página y resumen persist
   const cajaResizer = (await resizer.boundingBox())!;
   await page.mouse.move(cajaResizer.x + cajaResizer.width / 2, cajaResizer.y + 80);
   await page.mouse.down();
+  await expect(resizer).toHaveAttribute('data-arrastrando', 'si');
   await page.mouse.move(
     cajaResizer.x + cajaResizer.width / 2 + 120,
     cajaResizer.y + 80,
@@ -144,6 +163,7 @@ test('desktop: catálogo, edición compacta, scroll de página y resumen persist
   await page.getByRole('button', { name: 'Abrir asistente', exact: false }).click();
   await expect(resizer).toBeVisible();
   await expect(page.getByLabel('Escribe tu pedido')).toBeVisible();
+  await esperarPanelAbierto();
 
   for (const [width, height] of [
     [1280, 720],
