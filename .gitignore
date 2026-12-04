@@ -46,6 +46,9 @@ compose.override.yaml
 # Capturas de `npm run ss`.
 capturas/
 
+# Capturas y reportes de la QA visual local (cc-browser-qa).
+.cc-qa-output/
+
 # Modelos 3D de las puertas (228 MB): solo sirven para redibujar con scripts/dibujos/generar.sh.
 modelos-3d/
 comparacion-pdf-tienda-fabrica.html

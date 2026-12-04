@@ -5,10 +5,11 @@ import { CORRELATIVO_COTIZACION, CORRELATIVO_NOTA, CORRELATIVOS_NOTA, FABRICAS }
 import { REGLAS } from '../negocio/precios';
 import { registrarFeriadosExternos } from '../negocio/feriados';
 import { textoBusqueda } from './busqueda';
+import { repararEsquema, revisarEsquema, type DiferenciaEsquema } from './esquema-canonico';
 import { migrarDesde30 } from './migraciones-recientes';
 
 /** Versión del esquema que deja `crearEsquema`; las pruebas de migración la comparan con `user_version`. */
-export const VERSION_ESQUEMA = 34;
+export const VERSION_ESQUEMA = 35;
 const SQLITE_GLOBAL = '__neltumeSqliteConnections';
 const SQLITE_CLEANUP = '__neltumeSqliteCleanup';
 type GlobalWithConnections = typeof globalThis & {
@@ -54,11 +55,12 @@ function columnasDe(db: Database.Database, tabla: string) {
   return (db.pragma(`table_info(${tabla})`) as { name: string }[]).map((columna) => columna.name);
 }
 
-function crearEsquema(db: Database.Database) {
+/**
+ * Corre las migraciones que falten según `user_version`. Sobre una base vacía produce el esquema completo, que es la
+ * referencia contra la que `repararEsquema` compara (ver `esquema-canonico.ts`).
+ */
+function aplicarMigraciones(db: Database.Database) {
   const version = db.pragma('user_version', { simple: true }) as number;
-  if (version > VERSION_ESQUEMA)
-    throw new Error(`La base SQLite usa una versión de esquema más nueva (${version}).`);
-  if (version === VERSION_ESQUEMA) return;
   if (version < 4) crearEsquemaHasta4(db, version);
   if (version < 5)
     db.transaction(() => {
@@ -121,7 +123,9 @@ function crearEsquema(db: Database.Database) {
         ALTER TABLE notas_pedido ADD COLUMN observaciones TEXT;
         ALTER TABLE nota_lineas ADD COLUMN precio_unitario_personalizado INTEGER;
       `);
-      db.prepare('UPDATE cotizaciones SET reglas_json = ? WHERE reglas_json IS NULL').run(JSON.stringify(REGLAS));
+      db.prepare('UPDATE cotizaciones SET reglas_json = ? WHERE reglas_json IS NULL').run(
+        JSON.stringify(REGLAS),
+      );
       db.pragma('user_version = 9');
     }).immediate();
   if (version < 10)
@@ -349,7 +353,9 @@ function crearEsquema(db: Database.Database) {
         (columna) => columna.name === 'medida_por_defecto',
       );
       if (!tieneColumna)
-        db.exec('ALTER TABLE solicitudes ADD COLUMN medida_por_defecto INTEGER NOT NULL DEFAULT 0 CHECK (medida_por_defecto IN (0, 1));');
+        db.exec(
+          'ALTER TABLE solicitudes ADD COLUMN medida_por_defecto INTEGER NOT NULL DEFAULT 0 CHECK (medida_por_defecto IN (0, 1));',
+        );
       db.exec('PRAGMA user_version = 18;');
     }).immediate();
   if (version < 19)
@@ -415,8 +421,10 @@ function crearEsquema(db: Database.Database) {
       // v22: destino y valor del despacho de la nota, snapshot del HTML de cada PDF, papelera, planilla anterior,
       // ediciones a mano de productos importados y auditoría de cuentas. Se puede repetir sin efecto.
       const columnas = (db.pragma('table_info(notas_pedido)') as { name: string }[]).map((c) => c.name);
-      if (!columnas.includes('despacho_destino')) db.exec('ALTER TABLE notas_pedido ADD COLUMN despacho_destino TEXT;');
-      if (!columnas.includes('despacho_valor')) db.exec('ALTER TABLE notas_pedido ADD COLUMN despacho_valor INTEGER;');
+      if (!columnas.includes('despacho_destino'))
+        db.exec('ALTER TABLE notas_pedido ADD COLUMN despacho_destino TEXT;');
+      if (!columnas.includes('despacho_valor'))
+        db.exec('ALTER TABLE notas_pedido ADD COLUMN despacho_valor INTEGER;');
       db.exec(`
         CREATE TABLE IF NOT EXISTS documentos_snapshot (archivo TEXT PRIMARY KEY, cotizacion_id TEXT NOT NULL REFERENCES cotizaciones(id) ON DELETE CASCADE, html TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS papelera (tipo TEXT NOT NULL, id TEXT NOT NULL, contenido TEXT NOT NULL, eliminada TEXT NOT NULL, PRIMARY KEY(tipo,id));
@@ -432,7 +440,8 @@ function crearEsquema(db: Database.Database) {
       // v23: fecha de aprobación (límite inferior de pagos y facturas), tomada del último evento «aprobada» para lo
       // ya aprobado, y la marca «en emisión» que impide generar dos veces el mismo PDF. Se puede repetir sin efecto.
       const columnas = (db.pragma('table_info(cotizaciones)') as { name: string }[]).map((c) => c.name);
-      if (!columnas.includes('fecha_aprobacion')) db.exec('ALTER TABLE cotizaciones ADD COLUMN fecha_aprobacion TEXT;');
+      if (!columnas.includes('fecha_aprobacion'))
+        db.exec('ALTER TABLE cotizaciones ADD COLUMN fecha_aprobacion TEXT;');
       db.exec(`
         UPDATE cotizaciones SET fecha_aprobacion = (
           SELECT e.fecha FROM eventos e WHERE e.cotizacion_id = cotizaciones.id AND e.tipo = 'aprobada' ORDER BY e.id DESC LIMIT 1
@@ -516,7 +525,9 @@ function crearEsquema(db: Database.Database) {
         (columna) => columna.name === 'item_libre',
       );
       if (!tieneColumna)
-        db.exec('ALTER TABLE solicitudes ADD COLUMN item_libre INTEGER NOT NULL DEFAULT 0 CHECK (item_libre IN (0, 1));');
+        db.exec(
+          'ALTER TABLE solicitudes ADD COLUMN item_libre INTEGER NOT NULL DEFAULT 0 CHECK (item_libre IN (0, 1));',
+        );
       db.exec('PRAGMA user_version = 28;');
     }).immediate();
   if (version < 29)
@@ -525,8 +536,12 @@ function crearEsquema(db: Database.Database) {
       // lo escrito en uno puede guardarse en el otro (auditoría BUG-001). A los ítems existentes se les asigna una.
       if (!columnasDe(db, 'solicitudes').includes('item_id'))
         db.exec('ALTER TABLE solicitudes ADD COLUMN item_id TEXT;');
-      db.exec("UPDATE solicitudes SET item_id = lower(hex(randomblob(16))) WHERE item_id IS NULL OR item_id = '';");
-      db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_solicitudes_item ON solicitudes(cotizacion_id, item_id);');
+      db.exec(
+        "UPDATE solicitudes SET item_id = lower(hex(randomblob(16))) WHERE item_id IS NULL OR item_id = '';",
+      );
+      db.exec(
+        'CREATE UNIQUE INDEX IF NOT EXISTS idx_solicitudes_item ON solicitudes(cotizacion_id, item_id);',
+      );
       // Y el sha256 de la orden de trabajo que se envió, para no reutilizar un PDF de otro pedido (BUG-003).
       if (!columnasDe(db, 'integracion_envios').includes('sha_produccion'))
         db.exec('ALTER TABLE integracion_envios ADD COLUMN sha_produccion TEXT;');
@@ -539,6 +554,53 @@ function crearEsquema(db: Database.Database) {
       db.exec('PRAGMA user_version = 29;');
     }).immediate();
   migrarDesde30(db, version);
+  if (version < 35)
+    db.transaction(() => {
+      // v35: nada nuevo. Las bases se quedaron con el esquema incompleto cuando una versión intermedia del código
+      // escribió `user_version` sin aplicar todas las columnas de su bloque (v29: `despacho_huella` y
+      // `emisiones_en_curso.numero`). Esta migración solo sube la versión para que esas bases pasen por
+      // `repararEsquema`, que agrega lo que falte sin tocar los datos.
+      db.exec('PRAGMA user_version = 35;');
+    }).immediate();
+}
+
+/** Lo que le falta a la base para tener el esquema que producen las migraciones (todo vacío si no falta nada). */
+export function faltantesEsquema(db: Database.Database): DiferenciaEsquema {
+  return revisarEsquema(db, aplicarMigraciones);
+}
+
+/**
+ * Conexiones cuyo esquema ya se comparó contra el canónico. La revisión es una sola vez por conexión: `abrirBaseDatos`
+ * corre en cada request, y repetirla agregaría consultas a `sqlite_master` sin aportar nada (mientras la conexión vive,
+ * el esquema no cambia).
+ */
+const VERIFICADAS = '__neltumeEsquemaVerificado';
+type GlobalConVerificadas = typeof globalThis & { [VERIFICADAS]?: WeakSet<Database.Database> };
+
+/**
+ * Abre el esquema de una base. Confía en `user_version` para correr solo las migraciones que falten, y en la primera
+ * apertura de cada conexión compara el resultado con el esquema que producen las migraciones sobre una base vacía: si
+ * la base quedó incompleta (versión adelantada con columnas sin agregar), la repara y lo deja en el registro.
+ */
+function crearEsquema(db: Database.Database, ruta: string) {
+  const global = globalThis as GlobalConVerificadas;
+  const verificadas = (global[VERIFICADAS] ??= new WeakSet());
+  const version = db.pragma('user_version', { simple: true }) as number;
+  if (version > VERSION_ESQUEMA)
+    throw new Error(`La base SQLite usa una versión de esquema más nueva (${version}).`);
+  aplicarMigraciones(db);
+  if (verificadas.has(db)) return;
+  const diferencia = revisarEsquema(db, aplicarMigraciones);
+  if (diferencia.tablas.length || diferencia.columnas.length || diferencia.indices.length) {
+    repararEsquema(db, aplicarMigraciones);
+    const detalle = [
+      ...diferencia.tablas.map((tabla) => `tabla ${tabla}`),
+      ...diferencia.columnas.map(({ tabla, columna }) => `${tabla}.${columna}`),
+      ...diferencia.indices.map((indice) => `índice ${indice}`),
+    ].join(', ');
+    console.warn(`[base] Se completó el esquema de ${ruta}: ${detalle}`);
+  }
+  verificadas.add(db);
 }
 
 /**
@@ -593,7 +655,9 @@ function migrarA24(db: Database.Database) {
         );
         PRAGMA user_version = 24;
       `);
-      const insertar = db.prepare('INSERT OR IGNORE INTO correlativos_nota (fabrica, siguiente) VALUES (?, ?)');
+      const insertar = db.prepare(
+        'INSERT OR IGNORE INTO correlativos_nota (fabrica, siguiente) VALUES (?, ?)',
+      );
       // Una sola vez: si el correlativo ya existe (migración repetida), no se toca.
       for (const f of FABRICAS) insertar.run(f, CORRELATIVOS_NOTA[f]);
       if ((db.pragma('foreign_key_check') as unknown[]).length)
@@ -617,7 +681,8 @@ function migrarA25(db: Database.Database) {
   db.pragma('foreign_keys = OFF');
   try {
     db.transaction(() => {
-      const columnas = (tabla: string) => (db.pragma(`table_info(${tabla})`) as { name: string }[]).map((c) => c.name);
+      const columnas = (tabla: string) =>
+        (db.pragma(`table_info(${tabla})`) as { name: string }[]).map((c) => c.name);
       if (!columnas('notas_pedido').includes('inicio_produccion'))
         db.exec(`
         CREATE TABLE notas_pedido_v25 (
@@ -1163,7 +1228,7 @@ export function abrirBaseDatos(
   }
   const existente = opciones.cachear === false ? undefined : conexiones.get(absoluta);
   if (existente?.open) {
-    crearEsquema(existente);
+    crearEsquema(existente, absoluta);
     return existente;
   }
 
@@ -1181,15 +1246,11 @@ export function abrirBaseDatos(
     nueva.pragma('busy_timeout = 5000');
     nueva.pragma('journal_mode = WAL');
     nueva.pragma('synchronous = FULL');
-    crearEsquema(nueva);
+    crearEsquema(nueva, absoluta);
     chmodSync(absoluta, 0o600);
     // Feriados sincronizados antes: los días hábiles quedan bien desde el primer cálculo tras reiniciar.
     registrarFeriadosExternos(
-      (
-        nueva
-          .prepare('SELECT fecha FROM feriados')
-          .all() as { fecha: string }[]
-      ).map((f) => f.fecha),
+      (nueva.prepare('SELECT fecha FROM feriados').all() as { fecha: string }[]).map((f) => f.fecha),
     );
   } catch (error) {
     nueva.close();
