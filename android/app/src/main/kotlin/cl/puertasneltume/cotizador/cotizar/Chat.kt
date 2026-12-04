@@ -38,7 +38,6 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -105,7 +104,7 @@ fun PanelChat(vm: CotizadorViewModel, e: EstadoCotizador, acciones: AccionesCoti
     val preguntas = if (q?.estado == EstadoCotizacion.BORRADOR) preguntasPendientes(q) else emptyList()
     val preguntaAbierta = q == null || (q.estado == EstadoCotizacion.BORRADOR && q.incompletos.isNotEmpty())
     val deshabilitado = e.ocupado || bloqueada || e.cargando || e.seleccion != null || !e.configurado
-    val conConversacion = mensajes.isNotEmpty() || (q?.solicitudes?.isNotEmpty() == true)
+    val conConversacion = mensajes.isNotEmpty() || (q?.solicitudes?.isNotEmpty() == true) || e.mensajePendiente != null
     val lista = rememberLazyListState()
     val alcance = rememberCoroutineScope()
     val error = e.errorChat?.takeIf { it.id == q?.id }
@@ -114,7 +113,8 @@ fun PanelChat(vm: CotizadorViewModel, e: EstadoCotizador, acciones: AccionesCoti
     var totalAnterior by remember { mutableStateOf(0) }
     var conversacionId by remember { mutableStateOf<String?>(null) }
     val totalElementos = mensajes.size + (if (e.ocupado && e.enCurso == Operacion.CHAT) 1 else 0) + (if (e.seleccion != null) 2 else 0) +
-        (if (e.nota != null) 1 else 0) + e.avisosLocales.size + (if (error != null) 1 else 0)
+        (if (e.nota != null) 1 else 0) + e.avisosLocales.size + (if (error != null) 1 else 0) +
+        (if (e.mensajePendiente != null) 1 else 0)
 
     // Solo un gesto de la persona cambia «estoy al final»: el contenido nuevo no debe simular un scroll.
     LaunchedEffect(lista) {
@@ -181,6 +181,9 @@ fun PanelChat(vm: CotizadorViewModel, e: EstadoCotizador, acciones: AccionesCoti
                     ) { p, v -> vm.responderPregunta(p, v) }
                 }
             }
+            e.mensajePendiente?.let { texto ->
+                item(key = "pendiente") { Globo(Mensaje("usuario", texto), texto, null) {} }
+            }
             if (q?.estado == EstadoCotizacion.EMITIDA && esEditable(q)) item(key = "estado") {
                 GloboLocal(
                     "${numeroCotizacion(q.numero)} emitida${q.fechaEmision?.let { " el ${Fechas.larga(it)}" } ?: ""}. Si escribes un cambio, se creará una revisión (una versión nueva en borrador que la reemplazará al emitirla) y este PDF se conserva.",
@@ -195,7 +198,7 @@ fun PanelChat(vm: CotizadorViewModel, e: EstadoCotizador, acciones: AccionesCoti
             error?.let { err ->
                 item(key = "error-chat") { ErrorChatEnLinea(err, vm::reintentarErrorChat, vm::descartarErrorChat) }
             }
-            if (e.enCurso == Operacion.CHAT) item(key = "espera") { Espera(e.inicioEspera, vm::cancelar) }
+            if (e.enCurso == Operacion.CHAT) item(key = "espera") { Espera(e.inicioEspera) }
             }
             if (hayNuevos) {
                 BotonSecundario(
@@ -457,46 +460,29 @@ private fun Seleccion(s: Seleccion, habilitado: Boolean, vm: CotizadorViewModel)
     }
 }
 
-/** Mientras responde el asistente: los tres puntos y, pasados 6 s, cuánto lleva y cómo seguir sin esperar. */
+/** Mientras responde el asistente: una burbuja animada, sin texto; a los 6 s TalkBack ofrece cancelar. */
 @Composable
-private fun Espera(inicio: Long?, cancelar: () -> Unit) {
+private fun Espera(inicio: Long?) {
     val c = Neltume.colores
     val vista = LocalView.current
-    var segundos by remember { mutableLongStateOf(0L) }
-    var avisado by remember { mutableStateOf(false) }
     LaunchedEffect(inicio) {
-        while (true) {
-            segundos = ((System.currentTimeMillis() - (inicio ?: System.currentTimeMillis())) / 1000)
-            delay(1000)
-        }
-    }
-    // Una sola vez a los 6 s: antes, el reloj actualizándose cada segundo no debe inundar TalkBack.
-    LaunchedEffect(segundos >= 6) {
-        if (segundos >= 6 && !avisado) {
-            vista.announceForAccessibility("El asistente sigue trabajando. Puedes cancelar con el botón Cancelar.")
-            avisado = true
-        }
+        vista.announceForAccessibility("El asistente está pensando.")
+        delay(6000)
+        vista.announceForAccessibility("El asistente sigue trabajando. Puedes cancelar con el botón Cancelar.")
     }
     AnimatedVisibility(true, enter = fadeIn() + slideInVertically { it / 3 }) {
         Row(Modifier.fillMaxWidth()) {
             DiscoN()
             Spacer(Modifier.width(8.dp))
-            Column(Modifier.clip(FormaGloboAsistente).background(c.panel).padding(horizontal = 14.dp, vertical = 12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Preparando los detalles", style = MaterialTheme.typography.bodyMedium, color = c.tintaSuave)
-                    Spacer(Modifier.width(8.dp))
-                    PuntosEspera()
-                }
-                if (segundos >= 6) {
-                    Spacer(Modifier.size(6.dp))
-                    Text(
-                        "$segundos s. Si prefieres no esperar, usa «Cancelar» y sigue en la cotización con «Agregar producto».",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = c.apagado,
-                    )
-                }
-                BotonTexto("Cancelar", cancelar, icono = Iconos.Detener)
-            }
+            Row(
+                Modifier
+                    .clip(FormaGloboAsistente)
+                    .background(c.superficie)
+                    .border(1.dp, c.linea, FormaGloboAsistente)
+                    .padding(horizontal = 16.dp, vertical = 14.dp)
+                    .semantics { contentDescription = "El asistente está pensando" },
+                verticalAlignment = Alignment.CenterVertically,
+            ) { PuntosEspera() }
         }
     }
 }

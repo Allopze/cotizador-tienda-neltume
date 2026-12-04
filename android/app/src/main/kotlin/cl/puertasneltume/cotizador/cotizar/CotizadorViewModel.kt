@@ -143,6 +143,8 @@ data class EstadoCotizador(
     val dialogo: Dialogo? = null,
     val inicioEspera: Long? = null,
     val errorChat: ErrorChat? = null,
+    /** Eco inmediato del mensaje enviado mientras el asistente responde. */
+    val mensajePendiente: String? = null,
 ) {
     val ocupado: Boolean get() = enCurso != null
 }
@@ -252,7 +254,17 @@ class CotizadorViewModel(private val c: Contenedor) : ViewModel() {
 
     private suspend fun abrirPorId(id: String) {
         val d = api.detalleCrudo(id)
-        _estado.update { it.copy(seleccion = null, nota = null, avisosLocales = emptyList(), charla = emptyList(), configurado = d.valor.asistenteConfigurado, errorChat = null) }
+        _estado.update {
+            it.copy(
+                seleccion = null,
+                nota = null,
+                avisosLocales = emptyList(),
+                charla = emptyList(),
+                configurado = d.valor.asistenteConfigurado,
+                errorChat = null,
+                mensajePendiente = null,
+            )
+        }
         idPendiente = null
         mostrarCruda(Crudo(d.valor.cotizacion, d.json["cotizacion"]!!.jsonObject), vaciarHistorial = true)
     }
@@ -277,7 +289,7 @@ class CotizadorViewModel(private val c: Contenedor) : ViewModel() {
         solicitudesCrudas = JsonArray(emptyList())
         idPendiente = null
         _estado.update {
-            it.copy(cotizacion = null, charla = emptyList(), seleccion = null, nota = null, avisosLocales = emptyList(), cambio = null, textoConservado = false, errorChat = null)
+            it.copy(cotizacion = null, charla = emptyList(), seleccion = null, nota = null, avisosLocales = emptyList(), cambio = null, textoConservado = false, errorChat = null, mensajePendiente = null)
                 .conHistorial()
         }
         viewModelScope.launch { c.preferencias.guardarAbierta(null) }
@@ -319,7 +331,13 @@ class CotizadorViewModel(private val c: Contenedor) : ViewModel() {
         _estado.update { it.copy(errorChat = null) }
         if (d.efimera) {
             // Sin pedido todavía: se muestra el intercambio sin abrir un borrador vacío.
-            _estado.update { it.copy(cotizacion = null, charla = (it.charla + nueva.historial.takeLast(2)).takeLast(12)) }
+            _estado.update {
+                it.copy(
+                    cotizacion = null,
+                    charla = (it.charla + nueva.historial.takeLast(2)).takeLast(12),
+                    mensajePendiente = null,
+                )
+            }
             if (d.avisos.isNotEmpty()) avisar(d.avisos.joinToString(" "))
             nueva.historial.lastOrNull()?.takeIf { anunciar && !it.esUsuario }?.let { efectos.trySend(Efecto.Anuncio(resumenAnuncio(it.texto))) }
             return
@@ -345,7 +363,9 @@ class CotizadorViewModel(private val c: Contenedor) : ViewModel() {
         if (d.eliminada) {
             historial = HistorialEdicion()
             solicitudesCrudas = JsonArray(emptyList())
-            _estado.update { it.copy(cotizacion = null, nota = null, avisosLocales = emptyList(), charla = emptyList()).conHistorial() }
+            _estado.update {
+                it.copy(cotizacion = null, nota = null, avisosLocales = emptyList(), charla = emptyList(), mensajePendiente = null).conHistorial()
+            }
             viewModelScope.launch { c.preferencias.guardarAbierta(null) }
         } else {
             val antes = previa?.let { instantaneaDe(it, if (it.id == nueva.id) solicitudesCrudas else JsonArray(emptyList())) }
@@ -356,7 +376,9 @@ class CotizadorViewModel(private val c: Contenedor) : ViewModel() {
                 else -> historial.registrar(antes!!, previa.id, previa.actualizada, nueva)
             }
             solicitudesCrudas = crudas
-            _estado.update { it.copy(cotizacion = nueva, charla = emptyList(), cambio = cambio ?: it.cambio).conHistorial() }
+            _estado.update {
+                it.copy(cotizacion = nueva, charla = emptyList(), cambio = cambio ?: it.cambio, mensajePendiente = null).conHistorial()
+            }
             viewModelScope.launch { c.preferencias.guardarAbierta(nueva.id) }
             if (nueva.estado == EstadoCotizacion.APROBADA) efectos.trySend(Efecto.MostrarCotizacion)
         }
@@ -439,7 +461,19 @@ class CotizadorViewModel(private val c: Contenedor) : ViewModel() {
         if (texto.isBlank() || e.ocupado || bloqueada || !e.configurado || e.seleccion != null) return
         if (actual == null && idPendiente == null) idPendiente = idNuevo()
         val nuevoId = if (actual == null) idPendiente else null
-        _estado.update { it.copy(enCurso = Operacion.CHAT, nota = null, avisosLocales = emptyList(), inicioEspera = System.currentTimeMillis(), errorChat = null) }
+        _estado.update {
+            it.copy(
+                enCurso = Operacion.CHAT,
+                nota = null,
+                avisosLocales = emptyList(),
+                inicioEspera = System.currentTimeMillis(),
+                errorChat = null,
+                mensajePendiente = texto,
+                textoConservado = false,
+            )
+        }
+        // El mensaje se pinta en el hilo al instante; el compositor queda libre mientras el modelo piensa.
+        _mensaje.value = ""
         tareaChat = viewModelScope.launch {
             try {
                 val crudo = api.accionCruda(
@@ -468,7 +502,7 @@ class CotizadorViewModel(private val c: Contenedor) : ViewModel() {
                 _mensaje.value = ""
                 _estado.update { it.copy(textoConservado = false) }
                 if (d.seleccion.isNotEmpty()) {
-                    _estado.update { it.copy(seleccion = Seleccion(texto, actual?.id, d.seleccion)) }
+                    _estado.update { it.copy(seleccion = Seleccion(texto, actual?.id, d.seleccion), mensajePendiente = null) }
                     efectos.send(Efecto.Anuncio("Encontré varias cotizaciones que podrían ser. Elige cuál quieres modificar."))
                     cargarTotales()
                     return@launch
@@ -476,6 +510,9 @@ class CotizadorViewModel(private val c: Contenedor) : ViewModel() {
                 _estado.update { it.copy(seleccion = null) }
                 responder(crudo, actual)
             } catch (x: FalloApi) {
+                _estado.update { it.copy(mensajePendiente = null) }
+                // El texto vuelve al compositor salvo cuando el servidor ya lo procesó y abrirá su cotización.
+                if (_mensaje.value.isEmpty() && x.codigo != "mensaje_procesado") _mensaje.value = texto
                 if (x.codigo != "red") idPendiente = null
                 if (x.codigo == "red") {
                     _estado.update { it.copy(errorChat = ErrorChat(actual?.id, x.message ?: "No se pudo enviar el mensaje.", reintentar = true)) }
@@ -508,6 +545,9 @@ class CotizadorViewModel(private val c: Contenedor) : ViewModel() {
     fun cancelar() {
         val tarea = tareaChat ?: return
         tarea.cancel()
+        val texto = _estado.value.mensajePendiente
+        _estado.update { it.copy(mensajePendiente = null) }
+        if (texto != null && _mensaje.value.isEmpty()) _mensaje.value = texto
         val actual = q
         val pendiente = idPendiente
         avisar("Se canceló la espera; si el asistente alcanzó a responder, verás el cambio al actualizar.", "Actualizar", largo = true) {
@@ -551,7 +591,15 @@ class CotizadorViewModel(private val c: Contenedor) : ViewModel() {
         val pendiente = _estado.value.seleccion ?: return
         if (_estado.value.ocupado) return
         val previa = q
-        _estado.update { it.copy(enCurso = Operacion.CHAT, seleccion = null, inicioEspera = System.currentTimeMillis(), errorChat = null) }
+        _estado.update {
+            it.copy(
+                enCurso = Operacion.CHAT,
+                seleccion = null,
+                inicioEspera = System.currentTimeMillis(),
+                errorChat = null,
+                mensajePendiente = pendiente.mensaje,
+            )
+        }
         tareaChat = viewModelScope.launch {
             try {
                 val conContexto = pendiente.contextoId != null && previa?.id == pendiente.contextoId
@@ -567,7 +615,7 @@ class CotizadorViewModel(private val c: Contenedor) : ViewModel() {
                     larga = true,
                 )
                 if (crudo.valor.seleccion.isNotEmpty()) {
-                    _estado.update { it.copy(seleccion = pendiente.copy(opciones = crudo.valor.seleccion)) }
+                    _estado.update { it.copy(seleccion = pendiente.copy(opciones = crudo.valor.seleccion), mensajePendiente = null) }
                     return@launch
                 }
                 responder(crudo, previa)
@@ -575,6 +623,7 @@ class CotizadorViewModel(private val c: Contenedor) : ViewModel() {
                 _estado.update {
                     it.copy(
                         seleccion = pendiente,
+                        mensajePendiente = null,
                         errorChat = if (e is SesionVencida) it.errorChat else ErrorChat(previa?.id, e.message ?: "No se pudo elegir la cotización."),
                     )
                 }
@@ -593,7 +642,17 @@ class CotizadorViewModel(private val c: Contenedor) : ViewModel() {
         if (_estado.value.ocupado) return
         _mensaje.value = s.mensaje
         historial = HistorialEdicion()
-        _estado.update { it.copy(seleccion = null, cotizacion = null, nota = null, avisosLocales = emptyList(), charla = emptyList(), errorChat = null).conHistorial() }
+        _estado.update {
+            it.copy(
+                seleccion = null,
+                cotizacion = null,
+                nota = null,
+                avisosLocales = emptyList(),
+                charla = emptyList(),
+                errorChat = null,
+                mensajePendiente = null,
+            ).conHistorial()
+        }
     }
 
     private suspend fun aprobarDesdeChat(cf: ConfirmarAprobacion, conversacion: Cotizacion, efimera: Boolean) {
