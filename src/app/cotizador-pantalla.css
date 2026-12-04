@@ -7,12 +7,13 @@
 }
 .pantalla-cotizador .workspace {
   align-items: start;
-  grid-template-columns: minmax(340px, 0.85fr) minmax(0, 1.35fr);
+  grid-template-columns: minmax(280px, var(--chat-ancho, 38%)) minmax(360px, 1fr);
   min-height: min(640px, calc(100dvh - 160px));
   margin-top: 20px;
+  transition: grid-template-columns 160ms ease;
 }
 .pantalla-cotizador.con-pedido .workspace {
-  grid-template-columns: minmax(300px, 0.65fr) minmax(0, 1.55fr);
+  grid-template-columns: minmax(280px, var(--chat-ancho, 30%)) minmax(360px, 1fr);
 }
 .pantalla-cotizador.asistente-contraido .workspace {
   grid-template-columns: 76px minmax(0, 1fr);
@@ -29,10 +30,88 @@
 }
 .pantalla-cotizador .chat-panel {
   position: sticky;
+  z-index: 2;
   top: 20px;
   height: clamp(440px, calc(100dvh - 210px), 800px);
   padding: 22px;
   border-bottom: 1px solid var(--line);
+}
+.chat-resizer {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  right: -5px;
+  width: 10px;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  cursor: col-resize;
+  touch-action: none;
+}
+.chat-resizer::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 3px;
+  width: 4px;
+  height: 26px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--line-strong) 0 2px,
+    transparent 2px 6px
+  );
+  opacity: 0.5;
+  transform: translateY(-50%);
+  transition:
+    opacity 120ms ease,
+    background 120ms ease;
+}
+.chat-resizer:hover::before,
+.chat-resizer:focus-visible::before,
+.chat-resizer[data-arrastrando='si']::before {
+  background: repeating-linear-gradient(to bottom, var(--green) 0 2px, transparent 2px 6px);
+  opacity: 1;
+}
+.chat-resizer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 1px;
+  background: transparent;
+  transition:
+    background 120ms ease,
+    width 120ms ease;
+}
+.chat-resizer:hover::after,
+.chat-resizer:focus-visible::after,
+.chat-resizer[data-arrastrando='si']::after {
+  width: 2px;
+  background: var(--green);
+}
+.chat-resizer:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+}
+.asistente-contraido .chat-resizer {
+  display: none;
+}
+body.redimensionando-chat {
+  cursor: col-resize;
+}
+body.redimensionando-chat * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+body.redimensionando-chat .pantalla-cotizador .workspace {
+  transition: none;
+}
+@media (max-width: 800px) {
+  .chat-resizer {
+    display: none;
+  }
 }
 .chat-contenido {
   display: flex;
