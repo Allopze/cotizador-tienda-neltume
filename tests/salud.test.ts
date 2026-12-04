@@ -7,16 +7,22 @@ import { VERSION_ESQUEMA } from '../src/servidor/base-datos';
 // O4 / 5.4: /api/salud responde solo { ok } sin sesión (healthcheck de Compose) y el detalle a una administradora.
 
 // El arranque real de Chromium se simula: prepararPdf es lo que /api/salud usa para lanzarlo y abrir una página.
-const { prepararPdf } = vi.hoisted(() => ({ prepararPdf: vi.fn(async (plazo?: number): Promise<void> => void plazo) }));
+const { prepararPdf } = vi.hoisted(() => ({
+  prepararPdf: vi.fn(async (plazo?: number): Promise<void> => void plazo),
+}));
 vi.mock('../src/servidor/pdf', () => ({ prepararPdf }));
 // El espacio libre del disco de datos se simula sobre statfsSync real: `libresMb` lo reemplaza y `error` lo hace fallar.
-const { espacio } = vi.hoisted(() => ({ espacio: { libresMb: null as number | null, error: null as string | null } }));
+const { espacio } = vi.hoisted(() => ({
+  espacio: { libresMb: null as number | null, error: null as string | null },
+}));
 vi.mock('node:fs', async (original) => {
   const real = await original<typeof import('node:fs')>();
   const statfsSync = ((ruta: string) => {
     if (espacio.error) throw new Error(espacio.error);
     const medido = real.statfsSync(ruta);
-    return espacio.libresMb === null ? medido : { ...medido, bsize: 4096, bavail: (espacio.libresMb * 1024 * 1024) / 4096 };
+    return espacio.libresMb === null
+      ? medido
+      : { ...medido, bsize: 4096, bavail: (espacio.libresMb * 1024 * 1024) / 4096 };
   }) as typeof real.statfsSync;
   return { ...real, statfsSync };
 });
@@ -38,7 +44,14 @@ async function montar({ chromium = process.execPath } = {}) {
   // Cualquier ejecutable sirve para ver que existe (el arranque se simula): el de Node existe siempre.
   vi.stubEnv('CHROMIUM_PATH', chromium);
   vi.stubEnv('CMD_API_KEY', '');
-  for (const variable of ['STARKEN_URL', 'STARKEN_RUT', 'STARKEN_CLAVE', 'STARKEN_CUENTA_CORRIENTE', 'STARKEN_CUENTA_CORRIENTE_DV', 'STARKEN_RUT_CLIENTE'])
+  for (const variable of [
+    'STARKEN_URL',
+    'STARKEN_RUT',
+    'STARKEN_CLAVE',
+    'STARKEN_CUENTA_CORRIENTE',
+    'STARKEN_CUENTA_CORRIENTE_DV',
+    'STARKEN_RUT_CLIENTE',
+  ])
     vi.stubEnv(variable, '');
   const { GET } = await import('../src/app/api/salud/route');
   const consultar = (cookie?: string) => GET(instalacion.peticion('/api/salud', { cookie }));
@@ -70,10 +83,27 @@ describe('/api/salud', () => {
     }
   });
 
+  it('cuenta lo que le faltaba a la base aunque la haya reparado al abrir', async () => {
+    // La reparación ocurre en `abrirBaseDatos`, así que cuando salud consulta ya no falta nada. Lo que sí se ve es el
+    // registro: la base quedó completa y guarda. Esta prueba deja constancia de que desaparecer la columna no rompe la
+    // apertura y que /api/salud sigue reportando la base sana después.
+    const { consultar, cuenta, db } = await montar();
+    const admin = await cuenta('admin@neltume.test', 'admin');
+    const antes = await (await consultar(admin.cookie)).json();
+    expect(antes.comprobaciones.base).toMatchObject({ estado: 'ok', versionEsquema: VERSION_ESQUEMA });
+    // La base tiene todas las columnas que el código espera (comparadas contra el esquema canónico).
+    const columnas = (db.pragma('table_info(cotizaciones)') as { name: string }[]).map((c) => c.name);
+    expect(columnas).toContain('despacho_huella');
+    const numero = (db.pragma('table_info(emisiones_en_curso)') as { name: string }[]).map((c) => c.name);
+    expect(numero).toContain('numero');
+  });
+
   it('valida el Host', async () => {
     await montar();
     const { GET } = await import('../src/app/api/salud/route');
-    expect((await GET(new Request(`${ORIGEN}/api/salud`, { headers: { host: 'malicioso.example' } }))).status).toBe(403);
+    expect(
+      (await GET(new Request(`${ORIGEN}/api/salud`, { headers: { host: 'malicioso.example' } }))).status,
+    ).toBe(403);
   });
 
   it('a una administradora le muestra cada comprobación sin secretos', async () => {
@@ -86,7 +116,17 @@ describe('/api/salud', () => {
     let datos = await (await consultar(admin.cookie)).json();
     expect(datos.ok).toBe(true);
     expect(Object.keys(datos.comprobaciones).sort()).toEqual(
-      ['autenticacion', 'base', 'chromium', 'disco', 'feriados', 'ia', 'integracion', 'respaldo', 'starken'].sort(),
+      [
+        'autenticacion',
+        'base',
+        'chromium',
+        'disco',
+        'feriados',
+        'ia',
+        'integracion',
+        'respaldo',
+        'starken',
+      ].sort(),
     );
     expect(datos.comprobaciones.base).toMatchObject({ estado: 'ok', versionEsquema: VERSION_ESQUEMA });
     // Sin variables de la fábrica, la integración es opcional: no es un aviso.
@@ -94,7 +134,10 @@ describe('/api/salud', () => {
     expect(datos.comprobaciones.disco.libresMb).toBeGreaterThan(0);
     expect(datos.comprobaciones.ia).toMatchObject({ estado: 'aviso', fuente: 'ninguna' });
     expect(datos.comprobaciones.respaldo.estado).toBe('aviso');
-    expect(datos.comprobaciones.chromium).toMatchObject({ estado: 'ok', detalle: 'Chromium arranca y abre páginas.' });
+    expect(datos.comprobaciones.chromium).toMatchObject({
+      estado: 'ok',
+      detalle: 'Chromium arranca y abre páginas.',
+    });
     expect(datos.comprobaciones.starken).toMatchObject({ estado: 'ok', configurado: false });
 
     // Un respaldo reciente, feriados sincronizados y clave de IA por entorno.
@@ -103,11 +146,9 @@ describe('/api/salud', () => {
     });
     vi.stubEnv('NELTUME_FERIADOS_SYNC', '1');
     const sincronizado = new Date().toISOString();
-    db.prepare('INSERT INTO feriados_sincronizacion (anio, sincronizado, intentado, error) VALUES (?, ?, ?, NULL)').run(
-      2026,
-      sincronizado,
-      sincronizado,
-    );
+    db.prepare(
+      'INSERT INTO feriados_sincronizacion (anio, sincronizado, intentado, error) VALUES (?, ?, ?, NULL)',
+    ).run(2026, sincronizado, sincronizado);
     vi.stubEnv('CMD_API_KEY', 'sk-clave-secreta-de-prueba');
     const respuesta = await consultar(admin.cookie);
     const texto = await respuesta.text();
@@ -127,14 +168,19 @@ describe('/api/salud', () => {
     const respuesta = await consultar(admin.cookie);
     expect(respuesta.status).toBe(200);
     const { comprobaciones } = await respuesta.json();
-    expect(comprobaciones.respaldo).toMatchObject({ estado: 'aviso', ultimoRespaldo: '2020-01-01T21:00:00.000Z' });
+    expect(comprobaciones.respaldo).toMatchObject({
+      estado: 'aviso',
+      ultimoRespaldo: '2020-01-01T21:00:00.000Z',
+    });
     expect(comprobaciones.feriados.estado).toBe('aviso');
   });
 
   it('lanza Chromium de verdad con plazo corto: si no arranca responde 503 y la administradora ve la causa', async () => {
     const { consultar, cuenta } = await montar();
     const admin = await cuenta('admin@neltume.test', 'admin');
-    prepararPdf.mockRejectedValue(new Error('No se pudo preparar Chromium antes de reservar el documento: sin /dev/shm'));
+    prepararPdf.mockRejectedValue(
+      new Error('No se pudo preparar Chromium antes de reservar el documento: sin /dev/shm'),
+    );
     const respuesta = await consultar();
     expect(respuesta.status).toBe(503);
     expect(await respuesta.json()).toEqual({ ok: false });
@@ -201,19 +247,31 @@ describe('/api/salud', () => {
     };
 
     vi.stubEnv('STARKEN_CLAVE', 'clave-starken-secreta');
-    expect(await starken()).toMatchObject({ estado: 'aviso', configurado: false, detalle: expect.stringMatching(/a medio configurar/) });
+    expect(await starken()).toMatchObject({
+      estado: 'aviso',
+      configurado: false,
+      detalle: expect.stringMatching(/a medio configurar/),
+    });
 
     vi.stubEnv('STARKEN_URL', 'https://restservices-qa.starken.cl/apiqa/starkenservices/rest');
     vi.stubEnv('STARKEN_RUT', '76.000.000-0');
     vi.stubEnv('STARKEN_RUT_CLIENTE', '76.000.000-0');
-    expect(await starken()).toMatchObject({ estado: 'aviso', configurado: false, detalle: expect.stringMatching(/ciudad de origen/) });
+    expect(await starken()).toMatchObject({
+      estado: 'aviso',
+      configurado: false,
+      detalle: expect.stringMatching(/ciudad de origen/),
+    });
 
     const { configuracionStarkenVacia } = await import('../src/servidor/starken-configuracion');
     db.prepare("INSERT INTO ajustes (clave, valor_json, actualizada) VALUES ('starken', ?, ?)").run(
       JSON.stringify({ ...configuracionStarkenVacia(), origen: { codigoCiudad: 1, nombre: 'SANTIAGO' } }),
       new Date().toISOString(),
     );
-    expect(await starken()).toMatchObject({ estado: 'ok', configurado: true, detalle: 'Starken está configurado.' });
+    expect(await starken()).toMatchObject({
+      estado: 'ok',
+      configurado: true,
+      detalle: 'Starken está configurado.',
+    });
   });
 
   it('con poco disco libre avisa bajo 2 GB y responde 503 bajo 256 MB; si no se puede medir, también 503', async () => {

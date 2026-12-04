@@ -2,7 +2,7 @@ import { accessSync, constants, readdirSync, statfsSync, statSync } from 'node:f
 import { join, resolve } from 'node:path';
 import { estadoClaveCommandCode } from '@/servidor/ajustes-ia';
 import { validarConfiguracionAutenticacion } from '@/servidor/autenticacion-config';
-import { abrirBaseDatos, directorioDatos, VERSION_ESQUEMA } from '@/servidor/base-datos';
+import { abrirBaseDatos, directorioDatos, faltantesEsquema, VERSION_ESQUEMA } from '@/servidor/base-datos';
 import { chromiumPath } from '@/servidor/chromium';
 import { sincronizacionActiva } from '@/servidor/feriados-sync';
 import { prepararPdf } from '@/servidor/pdf';
@@ -42,14 +42,25 @@ function comprobarBase(): Comprobacion {
     const db = abrirBaseDatos();
     db.prepare('SELECT 1').get();
     const version = db.pragma('user_version', { simple: true }) as number;
-    return version === VERSION_ESQUEMA
-      ? { estado: 'ok', detalle: 'La base de datos responde.', versionEsquema: version }
-      : {
-          estado: 'error',
-          detalle: `La base tiene el esquema ${version} y este cotizador espera el ${VERSION_ESQUEMA}.`,
-          versionEsquema: version,
-          versionEsperada: VERSION_ESQUEMA,
-        };
+    if (version !== VERSION_ESQUEMA)
+      return {
+        estado: 'error',
+        detalle: `La base tiene el esquema ${version} y este cotizador espera el ${VERSION_ESQUEMA}.`,
+        versionEsquema: version,
+        versionEsperada: VERSION_ESQUEMA,
+      };
+    // La versión por sí sola no basta: una base puede declarar el esquema al día y no tener todas las columnas (pasó
+    // con la v29), y entonces guardar falla. Se compara contra el esquema que producen las migraciones.
+    const faltantes = faltantesEsquema(db);
+    const columnas = faltantes.columnas.map(({ tabla, columna }) => `${tabla}.${columna}`);
+    if (faltantes.tablas.length || columnas.length || faltantes.indices.length)
+      return {
+        estado: 'error',
+        detalle: 'A la base le faltan tablas o columnas del esquema; no se puede guardar.',
+        versionEsquema: version,
+        faltantes: { tablas: faltantes.tablas, columnas, indices: faltantes.indices },
+      };
+    return { estado: 'ok', detalle: 'La base de datos responde.', versionEsquema: version };
   } catch (error) {
     return { estado: 'error', detalle: `No se pudo abrir la base de datos: ${textoError(error)}` };
   }
@@ -157,7 +168,9 @@ async function comprobarChromium(ahora = Date.now()): Promise<Comprobacion> {
  */
 function comprobarStarken(): Comprobacion {
   const credenciales = leerEntornoStarken() !== null;
-  const algunaVariable = Object.keys(process.env).some((k) => k.startsWith('STARKEN_') && process.env[k]?.trim());
+  const algunaVariable = Object.keys(process.env).some(
+    (k) => k.startsWith('STARKEN_') && process.env[k]?.trim(),
+  );
   let origen = false;
   try {
     origen = leerConfiguracionStarken().origen !== null;
@@ -185,7 +198,8 @@ function comprobarStarken(): Comprobacion {
 function comprobarIA(): Comprobacion {
   try {
     const { configurada, fuente } = estadoClaveCommandCode();
-    if (configurada) return { estado: 'ok', detalle: 'La clave de IA está configurada y se puede leer.', fuente };
+    if (configurada)
+      return { estado: 'ok', detalle: 'La clave de IA está configurada y se puede leer.', fuente };
     if (fuente === 'ilegible')
       return {
         estado: 'aviso',
@@ -239,12 +253,18 @@ const ENVIO_DEMORADO_MS = HORA;
  */
 function comprobarIntegracion(ahora = new Date()): Comprobacion {
   const estados = Object.fromEntries(FABRICAS_INTEGRADAS.map((f) => [f, estadoConfiguracion(f)]));
-  const incompletas = FABRICAS_INTEGRADAS.filter((f) => estados[f] === 'incompleta').map((f) => nombreFabrica[f]);
+  const incompletas = FABRICAS_INTEGRADAS.filter((f) => estados[f] === 'incompleta').map(
+    (f) => nombreFabrica[f],
+  );
   let resumen;
   try {
     resumen = resumenBandeja(abrirBaseDatos());
   } catch (error) {
-    return { estado: 'aviso', detalle: `No se pudo revisar los envíos a fábrica: ${textoError(error)}`, configuracion: estados };
+    return {
+      estado: 'aviso',
+      detalle: `No se pudo revisar los envíos a fábrica: ${textoError(error)}`,
+      configuracion: estados,
+    };
   }
   const datos = { configuracion: estados, ...resumen };
   if (incompletas.length)
@@ -259,10 +279,21 @@ function comprobarIntegracion(ahora = new Date()): Comprobacion {
       detalle: `${resumen.fallidos} envío${resumen.fallidos === 1 ? '' : 's'} a fábrica no se pudo entregar y ya no se reintenta. Revísalo con npm run integracion.`,
       ...datos,
     };
-  if (resumen.pendienteMasAntiguo && ahora.getTime() - Date.parse(resumen.pendienteMasAntiguo) > ENVIO_DEMORADO_MS)
-    return { estado: 'aviso', detalle: 'Hay envíos a fábrica pendientes hace más de una hora; se siguen reintentando.', ...datos };
+  if (
+    resumen.pendienteMasAntiguo &&
+    ahora.getTime() - Date.parse(resumen.pendienteMasAntiguo) > ENVIO_DEMORADO_MS
+  )
+    return {
+      estado: 'aviso',
+      detalle: 'Hay envíos a fábrica pendientes hace más de una hora; se siguen reintentando.',
+      ...datos,
+    };
   if (!Object.values(estados).includes('configurada'))
-    return { estado: 'ok', detalle: 'La integración con fábrica no está configurada (es opcional).', ...datos };
+    return {
+      estado: 'ok',
+      detalle: 'La integración con fábrica no está configurada (es opcional).',
+      ...datos,
+    };
   return { estado: 'ok', detalle: 'Integración con fábrica al día.', ...datos };
 }
 
