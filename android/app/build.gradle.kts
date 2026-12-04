@@ -9,7 +9,7 @@ plugins {
 // otro con -Pneltume.servidor=http://127.0.0.1:3101. El release siempre apunta a producción.
 val servidorDebug = providers.gradleProperty("neltume.servidor").getOrElse("http://127.0.0.1:3000")
 
-// Versión: la fija android/scripts/publicar.sh al compilar el release (-Pneltume.version.codigo/.nombre).
+// Versión: la fija `npm run deploy:android` (android/scripts/deploy.mjs) al compilar el release (-Pneltume.version.codigo/.nombre).
 val versionCodigo = providers.gradleProperty("neltume.version.codigo").getOrElse("1").toInt()
 val versionNombre = providers.gradleProperty("neltume.version.nombre").getOrElse("1.0.0")
 
@@ -17,7 +17,7 @@ val versionNombre = providers.gradleProperty("neltume.version.nombre").getOrElse
 //   neltume.firma.archivo=/Users/…/.neltume/cotizador.jks
 //   neltume.firma.clave=…   neltume.firma.alias=neltume   neltume.firma.claveAlias=…
 // Hay que respaldarla: sin ella no se puede publicar una actualización que se instale sobre la app actual.
-// Sin archivo o sin contraseña, el release sale sin firmar y publicar.sh lo avisa; las compilaciones de prueba no se afectan.
+// Sin archivo o sin contraseña, el release sale sin firmar y deploy.mjs lo avisa; las compilaciones de prueba no se afectan.
 val firmaClave = providers.gradleProperty("neltume.firma.clave").orNull?.takeIf { it.isNotBlank() }
 val firmaArchivo = providers.gradleProperty("neltume.firma.archivo").orNull?.takeIf { firmaClave != null }
 

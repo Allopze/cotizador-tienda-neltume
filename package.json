@@ -6,6 +6,7 @@
     "dev": "next dev --hostname 127.0.0.1",
     "build": "next build",
     "deploy": "node scripts/deploy.mjs --ssh chome --dir /srv/cotizador-neltume --port 3010",
+    "deploy:android": "node android/scripts/deploy.mjs --ssh chome --dir /srv/cotizador-neltume",
     "deploy:zip": "node scripts/deploy.mjs",
     "verificar": "node scripts/verificar.mjs",
     "verificar:serial": "node scripts/verificar.mjs --serial",

@@ -307,4 +307,4 @@ El cotizador también tiene una app para teléfonos Android, con las mismas func
 
 **Si algo falla.** Sin conexión, la app lo dice y ofrece reintentar; los datos están en el servidor, no en el teléfono. Si el teléfono se pierde, cierra su sesión desde **Ajustes → Mi cuenta → Sesiones abiertas** en la página (la app aparece como «App Android en …»).
 
-**Publicar una versión nueva** (quien despliega): ver «App de Android» en el README. La llave con que se firma la app está en el equipo de desarrollo (`~/.neltume/cotizador.jks`) y **debe respaldarse**: sin ella, una versión nueva no se puede instalar sobre la anterior.
+**Publicar una versión nueva** (quien despliega): ejecuta `npm run deploy:android` (con `--minor` o `--notas "..."` si corresponde; ver «App de Android» en el README). Publica la actualización en el servidor y actualiza `Cotizador Neltume.apk` para instalaciones nuevas. La llave con que se firma la app está en el equipo de desarrollo (`~/.neltume/cotizador.jks`) y **debe respaldarse**: sin ella, una versión nueva no se puede instalar sobre la anterior.
