@@ -247,6 +247,9 @@ test('barrido de anchos 320–768 en las pantallas principales', async ({ page }
   for (const ruta of [`/?cotizacion=${encodeURIComponent(borrador.id)}`, '/historial', '/catalogo', '/clientes', '/ajustes', '/ayuda']) {
     await page.goto(ruta);
     await expect(page.locator('h1').first()).toBeVisible();
+    // Abierta por «?cotizacion=», la pantalla hace router.replace('/'): si el test sigue de largo, el siguiente goto corta
+    // ese viaje y WebKit lo informa como «Load failed»; Next vuelve a «/» con una navegación completa que pisa al goto.
+    if (ruta.startsWith('/?cotizacion=')) await expect(page).toHaveURL(/\/$/);
     for (const ancho of ANCHOS) {
       await page.setViewportSize({ width: ancho, height: 844 });
       await sinScrollHorizontal(page, `${ruta} a ${ancho} px`);
