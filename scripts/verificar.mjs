@@ -205,11 +205,27 @@ async function correrGrupo(pasosDelGrupo) {
 }
 
 /**
+ * La versión mayor de Node que fija `.node-version` (la misma del Dockerfile). Con otra, better-sqlite3 puede caerse
+ * (SIGSEGV con Node 22.13) y la verificación falla con decenas de errores que no dicen la causa.
+ */
+export function errorVersionNode(fijada, actual = process.versions.node) {
+  const mayor = (v) => Number(String(v).trim().replace(/^v/, '').split('.')[0]);
+  if (!fijada || mayor(fijada) === mayor(actual)) return null;
+  return (
+    `Este repo usa Node ${String(fijada).trim()} (.node-version) y estás con Node ${actual}. ` +
+    'Cambia de versión con «fnm use» (o «fnm install» si falta), revisa «node -v» y vuelve a intentarlo.'
+  );
+}
+
+/**
  * Verifica la entrega antes de empaquetarla. La IA sigue siendo obligatoria; `--sin-ia` solo existe para
  * una caída del proveedor y `--serial` sirve para diagnosticar un fallo que solo aparece al ejecutar todo
  * junto. Sin `--serial`, los grupos corren en paralelo y el total es el del grupo más lento, no la suma.
  */
 export async function verificar({ sinIa = false, serial = false } = {}) {
+  const fijada = existsSync(join(raiz, '.node-version')) ? await readFile(join(raiz, '.node-version'), 'utf8') : null;
+  const errorNode = errorVersionNode(fijada);
+  if (errorNode) throw new Error(errorNode);
   const lista = pasos({ sinIa });
   console.log(
     `\n▶ Verificación ${serial ? 'en serie' : 'por grupos en paralelo'}: ${lista.map((p) => p.nombre).join(', ')}…`,
