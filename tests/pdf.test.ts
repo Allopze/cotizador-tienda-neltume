@@ -272,7 +272,9 @@ describe('Plantillas', () => {
     expect(html).toContain('<dt>Dirección de despacho</dt><dd>Los Carrera #450</dd>');
     expect(html).toContain('<dt>Transporte</dt><dd>Camión</dd>');
     expect(html).toContain('<dt class="k">Aprobada por</dt><dd>Paulette</dd>');
-    expect(html).toContain('<b>Molco Pino Oregon 0,83 m × 2,00 m</b><span class="medida">Medida solicitada: 830 × 2000 mm (Hoja)</span>');
+    // La nota no imprime «Medida solicitada» (confundía, dic 2026): el título ya lleva la medida pedida y sigue el código.
+    expect(html).toContain('<b>Molco Pino Oregon 0,83 m × 2,00 m</b><span class="cod">MOL-O-3-A</span>');
+    expect(textoVisible(html)).not.toContain('Medida solicitada');
     // Sin plano ni cotas: la medida pedida va en el texto.
     expect(html).not.toMatch(/<svg|class="plano|>Plano</);
     // Fábrica ve además el código del producto, solo, para identificarlo aunque importe el PDF a mano.
@@ -370,7 +372,7 @@ describe('Plantillas', () => {
     expect(veces(texto, 'MOLD-P-2')).toBe(1);
   });
 
-  it('hoja o vano es un dato para fábrica: la cotización no lo nombra y la nota de pedido sí', async () => {
+  it('hoja o vano es un dato para fábrica: la cotización y la nota de pedido no lo nombran, la orden de trabajo sí', async () => {
     await aislarBaseDatos();
     const montos = cotizar(
       [
@@ -387,21 +389,31 @@ describe('Plantillas', () => {
     // La cotización no repite la medida aparte, ni con una descripción escrita a mano: el nombre de catálogo ya la lleva.
     expect(paraCliente).not.toContain('Medida solicitada');
     expect(paraCliente).toContain('Molco Pino Oregon 0,84 m × 2,00 m');
-    const paraFabrica = textoVisible(await plantilla(cotizacion(), { tipo: 'nota', numero: 9, montos, fecha }));
+    // La nota de pedido tampoco imprime «Medida solicitada» ni hoja o vano (confundía, dic 2026); el dato se guarda igual.
+    const nota = textoVisible(await plantilla(cotizacion(), { tipo: 'nota', numero: 9, montos, fecha }));
+    expect(nota).not.toContain('Medida solicitada');
+    expect(nota).not.toMatch(/\(vano\)|\(hoja\)|medida de (hoja|vano)/i);
+    expect(nota).toContain('Molco Pino Oregon 0,84 m × 2,00 m');
+    expect(nota).toContain('Puerta de baño');
+    const paraFabrica = textoVisible(await plantilla(cotizacion(), { tipo: 'nota', numero: 9, montos, fecha, produccion: true }));
     expect(paraFabrica).toContain('Medida solicitada: 820 × 2000 mm (Vano)');
     expect(paraFabrica).toContain('Medida solicitada: 835 × 2000 mm (Vano)');
     expect(paraFabrica).toContain('Medida solicitada: 840 × 2000 mm (Hoja)');
     expect(paraFabrica).toContain('Medida solicitada: 800 × 2000 mm (Hoja)');
   });
 
-  it('la nota para fábrica suma el código y la medida exacta, nunca el margen', async () => {
+  it('la orden de trabajo suma el código y la medida exacta; la nota de pedido, solo el código; nunca el margen', async () => {
     await aislarBaseDatos();
     const montos = cotizar(
       [{ producto: puerta, cantidad: 1, anchoSolicitado: 0.835, altoSolicitado: 2, tipoMedida: 'hoja', descripcionDocumento: 'Puerta con cerradura' }],
       { ajuste: 0, iva: 0.19 },
     );
-    const html = await plantilla(cotizacion(), { tipo: 'nota', numero: 8, montos, fecha: '2026-09-28T12:00:00.000Z' });
-    const texto = textoVisible(html);
+    const doc = { tipo: 'nota' as const, numero: 8, montos, fecha: '2026-09-28T12:00:00.000Z' };
+    const nota = textoVisible(await plantilla(cotizacion(), doc));
+    expect(nota).toContain('Puerta con cerradura');
+    expect(nota).not.toContain('Medida solicitada');
+    expect(nota).toContain('MOL-O-3-A');
+    const texto = textoVisible(await plantilla(cotizacion(), { ...doc, produccion: true }));
     expect(texto).toContain('Puerta con cerradura');
     expect(texto).toContain('Medida solicitada: 835 × 2000 mm (Hoja)');
     expect(texto).toContain('MOL-O-3-A');

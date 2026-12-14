@@ -547,7 +547,9 @@ describe.skipIf(!chromiumPath())('Conformidad con el estilo común de los docume
           const referencia = frags.filter(
             (f) => ES_CODIGO.test(f.s) && f.y > cantidad.y,
           )[0];
-          if (!referencia || referencia.y - cantidad.y > 60) continue;
+          // El especial no tiene código: el primero bajo su cantidad es del ítem siguiente, y queda bajo la cantidad de ese.
+          const siguiente = cantidades.find((f) => f.y > cantidad.y);
+          if (!referencia || referencia.y - cantidad.y > 60 || (siguiente && referencia.y > siguiente.y)) continue;
           filas++;
           // Requisito del lector de la fábrica (F22): la cantidad a ≤ 120 pt sobre la referencia del ítem y por debajo de la
           // referencia del ítem anterior de la misma página.

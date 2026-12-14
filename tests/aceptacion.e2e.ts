@@ -229,7 +229,8 @@ test('aceptación: pedido en Mara por vano, edición manual, PDF, aprobación, n
   expect(notaPdf).toMatch(new RegExp(`Cotización\\s+N\\.º ${numero}`));
   expect(notaPdf).toContain('HUIL-M-3-E');
   expect(notaPdf).not.toContain('Referencia de catálogo');
-  expect(notaPdf).toContain('Medida solicitada: 835 × 2360 mm (Vano)');
+  // La nota no imprime «Medida solicitada» (confundía, dic 2026); la orden de trabajo sí.
+  expect(notaPdf).not.toContain('Medida solicitada');
   for (const monto of [
     fabrica.lineas[0].precioUnitario,
     fabrica.lineas[0].total,

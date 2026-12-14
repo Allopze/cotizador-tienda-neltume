@@ -328,11 +328,13 @@ export async function plantilla(q: Cotizacion, doc: DocumentoPdf, db: Database.D
     l.producto.codigo !== CODIGO_PERSONALIZADO ? l.producto.codigo : 'Producto personalizado, fuera de catálogo';
   const producto = (l: Linea) => {
     // La cotización no imprime «Medida solicitada» ni hoja o vano (el vano, el hueco del muro, confundía al cliente): el
-    // nombre ya lleva la medida pedida. La nota y la orden de trabajo sí: son datos para fabricar. Con la descripción
-    // del catálogo, la medida se repite aparte solo si se indicó hoja o vano.
+    // nombre ya lleva la medida pedida. La nota de pedido tampoco, desde dic 2026: también confundía (pedido del
+    // cliente). Solo la orden de trabajo la imprime: son datos para fabricar. Con la descripción del catálogo, la medida
+    // se repite aparte solo si se indicó hoja o vano. El dato se guarda igual y viaja en la integración.
+    const conMedidaSolicitada = produccion;
     const tipoMedidaExplicita = l.tipoMedida === 'hoja' || l.tipoMedida === 'vano';
-    const pedida = nota && (l.descripcionDocumento || tipoMedidaExplicita) ? medidaPedida(l) : null;
-    const tipoTexto = nota && tipoMedidaExplicita ? `medida de ${l.tipoMedida}` : null;
+    const pedida = conMedidaSolicitada && (l.descripcionDocumento || tipoMedidaExplicita) ? medidaPedida(l) : null;
+    const tipoTexto = conMedidaSolicitada && tipoMedidaExplicita ? `medida de ${l.tipoMedida}` : null;
     const documentos = referenciasDe(l).filter((r) => !esImagen(r));
     // En la cotización, una línea con nombre escrito a mano o un especial no lleva la medida en el nombre: se
     // imprime aparte, sin hoja ni vano. Sin ella, dos «Ranco vidriada» de 0,85 y 1,00 salían iguales (auditoría
