@@ -7,6 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -70,6 +72,12 @@ import cl.puertasneltume.cotizador.diseno.TonoAviso
 import cl.puertasneltume.cotizador.diseno.TotalAnimado
 import cl.puertasneltume.cotizador.nucleo.modelo.Cotizacion
 import cl.puertasneltume.cotizador.nucleo.modelo.EstadoCotizacion
+import cl.puertasneltume.cotizador.nucleo.modelo.Separador
+import cl.puertasneltume.cotizador.nucleo.reglas.FilaDetalle
+import cl.puertasneltume.cotizador.nucleo.reglas.MAX_SEPARADORES
+import cl.puertasneltume.cotizador.nucleo.reglas.filasDetalle
+import cl.puertasneltume.cotizador.nucleo.reglas.normalizarSeparadores
+import cl.puertasneltume.cotizador.nucleo.reglas.separadoresDesdeFilas
 import cl.puertasneltume.cotizador.nucleo.reglas.Fechas
 import cl.puertasneltume.cotizador.nucleo.reglas.autoria
 import cl.puertasneltume.cotizador.nucleo.reglas.avancePedido
@@ -112,7 +120,14 @@ fun PanelCotizacion(vm: CotizadorViewModel, e: EstadoCotizador, admin: Boolean, 
     val haptico = LocalHapticFeedback.current
 
     val items = remember(q) { vistaItems(q) }
-    var orden by remember(q) { mutableStateOf(items) }
+    // Productos y separadores (títulos, espacios y líneas) intercalados, en el orden del documento.
+    val filas = remember(q) { filasPanel(q, items) }
+    var orden by remember(q) { mutableStateOf(filas) }
+    val separadores = remember(q) { normalizarSeparadores(q.separadores, q.solicitudes.size) }
+    var nuevoSeparador by remember { mutableStateOf<Int?>(null) }
+    /** Se abrió desde «Separador debajo» de un producto: va pegado a él. */
+    var separadorDebajo by remember { mutableStateOf(false) }
+    var tituloEnEdicion by remember { mutableStateOf<Separador?>(null) }
     val lista = rememberLazyListState()
     val reordenable = rememberReorderableLazyListState(lista) { desde, hasta ->
         val i = orden.indexOfFirst { it.clave == desde.key }
@@ -149,6 +164,7 @@ fun PanelCotizacion(vm: CotizadorViewModel, e: EstadoCotizador, admin: Boolean, 
                     q, editable, ocultarCostos, e,
                     agregar = acciones.agregarProducto,
                     agregarFlete = if (conProductos && !panel.conFlete(q)) ({ panel.agregandoFlete = q.id }) else null,
+                    agregarSeparador = if (conProductos && separadores.size < MAX_SEPARADORES) ({ separadorDebajo = false; nuevoSeparador = q.solicitudes.size }) else null,
                     alternarCostos = { alcance.launch { contenedor.preferencias.guardarModoCliente(!ocultarCostos) } },
                     vm = vm,
                 )
@@ -156,10 +172,34 @@ fun PanelCotizacion(vm: CotizadorViewModel, e: EstadoCotizador, admin: Boolean, 
             if (pedido) item(key = "corregir") {
                 Aviso("Con la nota de pedido generada, «Corregir pedido» cambia solo los ítems cuya fábrica no empezó a producirlos: cantidad, medidas, hoja o vano, descripción y nota.", tono = TonoAviso.INFO)
             }
-            items(orden, key = { it.clave }) { v ->
-                ReorderableItem(reordenable, key = v.clave) { arrastrando ->
+            items(orden, key = { it.clave }) { fila ->
+                ReorderableItem(reordenable, key = fila.clave) { arrastrando ->
                     val sombra by animateDpAsState(if (arrastrando) 8.dp else 0.dp, label = "sombra")
-                    Box(Modifier.shadow(sombra, Radios.xl)) {
+                    // Lugar en el detalle guardado: las flechas se habilitan con la fila de arriba o de abajo.
+                    val k = filas.indexOfFirst { it.clave == fila.clave }
+                    if (fila is FilaPanel.Sep) Box(Modifier.shadow(sombra, Radios.xl).background(Neltume.colores.papel)) {
+                        FilaSeparador(
+                            fila.s,
+                            editable = editable,
+                            ocupado = e.ocupado,
+                            puedeSubir = k > 0,
+                            puedeBajar = k in 0 until filas.size - 1,
+                            agarre = Modifier.draggableHandle(
+                                enabled = editable && !e.ocupado,
+                                onDragStarted = { haptico.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) },
+                                onDragStopped = {
+                                    val nuevos = separadoresDe(orden)
+                                    if (nuevos != separadores) vm.guardarSeparadores(nuevos)
+                                    haptico.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                                },
+                            ),
+                            mover = { arriba -> vm.moverSeparador(fila.s.id, arriba) },
+                            editarTitulo = { tituloEnEdicion = fila.s },
+                            quitar = { vm.quitarSeparador(fila.s.id) },
+                        )
+                    }
+                    if (fila is FilaPanel.Producto) Box(Modifier.shadow(sombra, Radios.xl)) {
+                        val v = fila.v
                         TarjetaItem(
                             q = q,
                             v = v,
@@ -175,11 +215,17 @@ fun PanelCotizacion(vm: CotizadorViewModel, e: EstadoCotizador, admin: Boolean, 
                                 enabled = editable && !e.ocupado,
                                 onDragStarted = { haptico.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) },
                                 onDragStopped = {
-                                    val hasta = orden.indexOfFirst { it.clave == v.clave }
-                                    if (hasta >= 0 && hasta != v.indice) vm.reordenar(v.indice, hasta)
+                                    // El lugar entre los productos y, si se cruzó un separador, cómo quedan todos.
+                                    val hasta = orden.filterIsInstance<FilaPanel.Producto>().indexOfFirst { it.clave == v.clave }
+                                    val nuevos = separadoresDe(orden)
+                                    if (hasta >= 0 && (hasta != v.indice || nuevos != separadores))
+                                        vm.reordenar(v.indice, hasta, if (separadores.isEmpty()) null else nuevos)
                                     haptico.performHapticFeedback(HapticFeedbackType.GestureEnd)
                                 },
                             ),
+                            puedeSubir = k > 0,
+                            puedeBajar = k in 0 until filas.size - 1,
+                            agregarSeparadorDebajo = if (separadores.size < MAX_SEPARADORES) ({ separadorDebajo = true; nuevoSeparador = v.indice + 1 }) else null,
                         )
                     }
                 }
@@ -193,7 +239,8 @@ fun PanelCotizacion(vm: CotizadorViewModel, e: EstadoCotizador, admin: Boolean, 
         }
         BarraTotal(q, e, admin, panel, vm, irASeguimiento = { alcance.launch { lista.animateScrollToItem(1) } }) { indice ->
             alcance.launch {
-                val posicion = 4 + indice
+                // Los separadores que hay antes del ítem también ocupan filas en la lista.
+                val posicion = 4 + filas.indexOfFirst { it is FilaPanel.Producto && it.v.indice == indice }.coerceAtLeast(indice)
                 lista.animateScrollToItem(posicion.coerceAtMost(lista.layoutInfo.totalItemsCount - 1))
             }
         }
@@ -206,7 +253,50 @@ fun PanelCotizacion(vm: CotizadorViewModel, e: EstadoCotizador, admin: Boolean, 
         val v = vistaItems(q).getOrNull(i)
         if (v != null) HojaReferencias(q, v, editable || itemCorregible(q, i), vm) { referencias = null } else referencias = null
     }
+    nuevoSeparador?.let { p ->
+        HojaSeparador(items.map { nombreItem(it, q) }, p) { pedido ->
+            nuevoSeparador = null
+            pedido?.let { vm.agregarSeparador(it.tipo, it.texto, it.posicion, alInicio = separadorDebajo) }
+        }
+    }
+    tituloEnEdicion?.let { s ->
+        HojaSeparador(items.map { nombreItem(it, q) }, s.posicion, titulo = s) { pedido ->
+            tituloEnEdicion = null
+            pedido?.texto?.let { vm.corregirTitulo(s.id, it) }
+        }
+    }
 }
+
+/** Fila de la lista de productos: un ítem o un separador, con su clave para la lista y el arrastre. */
+sealed interface FilaPanel {
+    val clave: String
+
+    data class Producto(val v: VistaItem) : FilaPanel {
+        override val clave: String get() = v.clave
+    }
+
+    data class Sep(val s: Separador) : FilaPanel {
+        override val clave: String get() = "sep-${s.id}"
+    }
+}
+
+private fun filasPanel(q: Cotizacion, items: List<VistaItem>): List<FilaPanel> =
+    filasDetalle(q.solicitudes.size, q.separadores).map {
+        when (it) {
+            is FilaDetalle.Item -> FilaPanel.Producto(items[it.indice])
+            is FilaDetalle.Sep -> FilaPanel.Sep(it.separador)
+        }
+    }
+
+/** Los separadores con su lugar según el orden de la lista (tras arrastrar), contando los productos que quedan arriba. */
+private fun separadoresDe(orden: List<FilaPanel>): List<Separador> = separadoresDesdeFilas(
+    orden.map {
+        when (it) {
+            is FilaPanel.Producto -> FilaDetalle.Item(it.v.indice)
+            is FilaPanel.Sep -> FilaDetalle.Sep(it.s)
+        }
+    },
+)
 
 @Composable
 private fun Encabezado(q: Cotizacion) {
@@ -232,6 +322,7 @@ private fun Encabezado(q: Cotizacion) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CabeceraProductos(
     q: Cotizacion,
@@ -240,6 +331,7 @@ private fun CabeceraProductos(
     e: EstadoCotizador,
     agregar: () -> Unit,
     agregarFlete: (() -> Unit)?,
+    agregarSeparador: (() -> Unit)?,
     alternarCostos: () -> Unit,
     vm: CotizadorViewModel,
 ) {
@@ -260,9 +352,10 @@ private fun CabeceraProductos(
             }
             BotonIcono(if (ocultarCostos) Iconos.OjoTachado else Iconos.Ojo, if (ocultarCostos) "Mostrar costos" else "Ocultar costos", alternarCostos)
         }
-        // Las mismas acciones que «+ Producto» y «+ Agregar flete» de la cabecera de Productos en la web.
-        if (editable) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Las mismas acciones que «+ Producto», «+ Separador» y «+ Agregar flete» de la cabecera de Productos en la web.
+        if (editable) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             BotonSecundario("Producto", agregar, icono = Iconos.Mas, habilitado = !e.ocupado)
+            agregarSeparador?.let { BotonSecundario("Separador", it, icono = Iconos.Lista, habilitado = !e.ocupado) }
             agregarFlete?.let { BotonSecundario("Agregar flete", it, icono = Iconos.Camion, habilitado = !e.ocupado) }
         }
     }

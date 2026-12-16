@@ -120,4 +120,14 @@ guardar('starken-cotizar', await pedir('/api/starken/cotizar', { metodo: 'POST',
 guardar('usuarios', await pedir('/api/usuarios'));
 guardar('sesiones', await pedir('/api/sesiones'));
 guardar('envios', await pedir(`/api/integracion/envios?cotizacion=${q.id}`));
+// Separadores entre los ítems (título, espacio y línea), en una cotización aparte para no cambiar las demás respuestas.
+const conSeparadores = (await accion({ tipo: 'chat', mensaje: 'Cotiza 2 Huilo Huilo en oregón de 80 × 2,10 para Rosa Díaz, Osorno', nuevoId: randomUUID() })).cotizacion;
+guardar('resultado-separadores', await accion({
+  tipo: 'separadores', id: conSeparadores.id, actualizada: conSeparadores.actualizada,
+  separadores: [
+    { id: randomUUID(), tipo: 'titulo', posicion: 0, texto: 'Puertas interiores' },
+    { id: randomUUID(), tipo: 'espacio', posicion: 1 },
+    { id: randomUUID(), tipo: 'linea', posicion: 1 },
+  ],
+}));
 console.log(`Listo: respuestas en ${destino}`);

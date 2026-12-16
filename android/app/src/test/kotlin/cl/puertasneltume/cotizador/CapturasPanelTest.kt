@@ -43,8 +43,11 @@ import cl.puertasneltume.cotizador.navegacion.Navegador
 import cl.puertasneltume.cotizador.navegacion.Seccion
 import cl.puertasneltume.cotizador.nucleo.api.JsonNeltume
 import cl.puertasneltume.cotizador.nucleo.modelo.Cotizacion
+import cl.puertasneltume.cotizador.nucleo.modelo.Separador
+import cl.puertasneltume.cotizador.nucleo.modelo.TipoSeparador
 import cl.puertasneltume.cotizador.nucleo.modelo.Detalle
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -148,6 +151,32 @@ class CapturasPanelTest {
         bajarA("Guardar flete")
         regla.onNodeWithText("Agregar flete").assertDoesNotExist()
         regla.onNodeWithContentDescription("Quitar flete").assertExists()
+    }
+
+    @Test fun borradorMuestraSeparadoresYAgregaOtro() {
+        val q = cotizacion("detalle-borrador")
+        panel(
+            q.copy(
+                separadores = listOf(
+                    Separador("t", TipoSeparador.TITULO, 0, "Puertas interiores"),
+                    Separador("e", TipoSeparador.ESPACIO, q.solicitudes.size),
+                    Separador("l", TipoSeparador.LINEA, q.solicitudes.size),
+                ),
+            ),
+        )
+        bajarA("Puertas interiores")
+        regla.onNodeWithText("Puertas interiores").assertIsDisplayed()
+        regla.onNodeWithContentDescription("Acciones del título «Puertas interiores»").assertExists()
+        capturar("panel-borrador-separadores-360")
+        bajarA("Espacio en blanco")
+        regla.onNodeWithContentDescription("Acciones de la línea").assertExists()
+        capturar("panel-borrador-separadores-final-360")
+        // «Separador» en la cabecera abre el diálogo: título por omisión, al final.
+        bajarA("Producto")
+        regla.onNodeWithText("Separador").performClick()
+        regla.onNodeWithText("Agregar separador").assertIsDisplayed()
+        regla.onNodeWithText("Texto del título").assertExists()
+        captureScreenRoboImage("build/capturas/panel-dialogo-separador-360.png")
     }
 
     @Test fun aprobadaOfreceVerSeguimiento() {

@@ -739,3 +739,182 @@
   flex-basis: 100%;
   margin: 0;
 }
+
+/* Separadores del detalle (espacio, título y línea entre productos): filas sin cifras que ordenan la cotización del
+   cliente. En pantalla se ven como en el PDF: el título en serif verde con su filete, la línea verde y el espacio en
+   blanco; mientras se edita, el espacio y la línea dicen qué son. */
+.table-wrap .fila-separador > td {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.table-wrap .fila-separador-titulo > td {
+  padding-top: 22px;
+  border-bottom: 1px solid var(--green);
+}
+/* Mismo ancho que «Separador debajo» y «Duplicar» de los productos: así la «×» de un separador queda bajo la de ellos. */
+.separador-hueco {
+  visibility: hidden;
+}
+.separador-titulo,
+.separador-titulo .campo-valor-boton {
+  color: var(--green);
+  font: var(--serif-3) / 1.25 var(--serif);
+}
+.separador-marca {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 22px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.separador-raya {
+  flex: 1;
+  height: 0;
+  border-top: 2px solid var(--green);
+}
+.table-wrap .fila-separador-espacio > td:first-child .separador-marca small {
+  padding: 2px 8px;
+  border: 1px dashed var(--line-strong);
+}
+.separador-agregar {
+  position: relative;
+}
+.separador-agregar > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.separador-agregar > summary::-webkit-details-marker {
+  display: none;
+}
+.separador-agregar > summary[aria-disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.separador-agregar-panel {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  right: 0;
+  display: grid;
+  gap: 14px;
+  width: min(360px, calc(100vw - 32px));
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  box-shadow: 0 10px 28px rgb(29 43 36 / 14%);
+  text-align: left;
+}
+.separador-agregar-panel fieldset {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.separador-agregar-panel legend {
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+.separador-opcion {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 10px;
+  cursor: pointer;
+}
+.separador-opcion input {
+  margin-top: 3px;
+}
+.separador-opcion small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.separador-campo {
+  display: grid;
+  gap: 6px;
+}
+.separador-campo > span {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.separador-campo input,
+.separador-campo select {
+  width: 100%;
+  min-height: 40px;
+}
+.separador-error {
+  margin: 0;
+  color: var(--danger, #aa1e1e);
+  font-size: var(--fs-sm);
+}
+.separador-agregar-botones {
+  display: flex;
+  gap: 8px;
+}
+.separador-nota {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+@media (max-width: 520px) {
+  /* En la vista de tarjetas, el separador y sus flechas van en una sola línea: el texto a la izquierda y los botones
+     a la derecha, sin la cuadrícula de cifras de los productos. */
+  .table-wrap tr.fila-separador {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+  }
+  .table-wrap tr.fila-separador-titulo {
+    padding-top: 18px;
+    border-bottom: 1px solid var(--green);
+  }
+  .table-wrap tr.fila-separador > td,
+  .table-wrap .fila-separador-titulo > td {
+    padding: 0;
+    border-bottom: 0;
+  }
+  .table-wrap tr.fila-separador > td:first-child {
+    flex: 1;
+    min-width: 0;
+  }
+  .table-wrap tr.fila-separador > td.celda-acciones {
+    position: static;
+    flex: none;
+  }
+  .separador-agregar-panel {
+    position: fixed;
+    top: auto;
+    right: 16px;
+    bottom: 16px;
+    left: 16px;
+    width: auto;
+  }
+}
+
+/* «Separador debajo»: el formulario en una fila bajo el producto, dentro de la tabla (no flota como el de la cabecera). */
+.table-wrap .fila-separador-nuevo > td {
+  padding: 0 0 16px;
+}
+.separador-agregar-panel.separador-en-fila {
+  position: static;
+  width: 100%;
+  max-width: 480px;
+  box-shadow: none;
+}
+@media (max-width: 520px) {
+  .table-wrap tr.fila-separador-nuevo {
+    display: block;
+    padding: 0 0 12px;
+  }
+  .table-wrap tr.fila-separador-nuevo > td {
+    display: block;
+    padding: 0;
+  }
+  .separador-agregar-panel.separador-en-fila {
+    position: static;
+    max-width: none;
+  }
+}

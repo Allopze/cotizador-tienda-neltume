@@ -91,6 +91,7 @@ import {
   limpiarTexto,
   limpiarTextoLibre,
   marca,
+  sanearSeparadores,
   textoActividad,
   textoCambios,
 } from './edicion';
@@ -111,6 +112,7 @@ import { cancelacionDeNota, prepararEnvio, type EnvioPreparado } from './integra
 import { itemsVigentes } from './items-vigentes';
 import { leerConfiguracionNegocio } from './configuracion-negocio';
 import { verificarTarifa, huellaBulto } from './starken-firma';
+import { normalizarSeparadores, reubicarSeparadores, separadoresTrasMover, textoCambiosSeparadores } from '../negocio/separadores';
 
 export { ErrorUsuario, textoCambios };
 export type {
@@ -471,6 +473,8 @@ export class Servicio {
       JSON.stringify(a.cliente) === JSON.stringify(b.cliente) &&
       // Lo que `firma` no compara: una foto, una fábrica o un costo de fábrica de la revisión se perdían en silencio
       // al aplicar la edición sobre la emitida (auditoría BUG-002). Si difieren, no se reutiliza: se responde 409.
+      // Los separadores tampoco están en `firma`: uno agregado en la revisión no se pierde al editar la emitida.
+      JSON.stringify(a.separadores ?? []) === JSON.stringify(b.separadores ?? []) &&
       a.solicitudes.length === b.solicitudes.length &&
       a.solicitudes.every((s, i) => {
         const o = b.solicitudes[i];
@@ -672,6 +676,8 @@ export class Servicio {
       destino.solicitudes.splice(accion.indice + 1, 0, copia);
       const { avisos, solicitudes } = this.recalcular(destino);
       destino.solicitudes = solicitudes;
+      // La copia queda bajo su original y sobre el separador que seguía.
+      destino.separadores = reubicarSeparadores(destino.separadores, previa.solicitudes, destino.solicitudes);
       u.guardar(destino);
       const cambios = this.cambios(previa.solicitudes, destino.solicitudes, q.cliente, destino.cliente);
       u.registrarEvento(
@@ -797,6 +803,7 @@ export class Servicio {
           destino.solicitudes.splice(accion.indice, 1);
           const calculo = this.recalcular(destino);
           destino.solicitudes = calculo.solicitudes;
+          destino.separadores = reubicarSeparadores(destino.separadores, antes, destino.solicitudes);
           const avisos = [...calculo.avisos, ...this.avisosPreciosPorId(previa, destino)];
           u.guardar(destino);
           const cambios = this.cambios(antes, destino.solicitudes, q.cliente, destino.cliente);
@@ -814,6 +821,8 @@ export class Servicio {
         return this.duplicarItem(accion);
       case 'restaurar_items':
         return this.restaurarItems(accion);
+      case 'separadores':
+        return this.guardarSeparadores(accion);
       case 'editar':
         return this.editar(accion);
       case 'agregar_producto':
@@ -840,6 +849,7 @@ export class Servicio {
           q.fleteCantidad = cantidadFlete(origen);
           q.margenCotizacion = origen.margenCotizacion ?? null;
           q.observaciones = origen.observaciones;
+          if (origen.separadores?.length) q.separadores = structuredClone(origen.separadores);
           q.despacho = structuredClone(origen.despacho);
           q.historial = [
             {
@@ -1061,12 +1071,17 @@ export class Servicio {
         accion.desde < 0 || accion.hasta < 0 ||
         accion.desde >= q.solicitudes.length || accion.hasta >= q.solicitudes.length
       ) throw new ErrorNoEncontrado('No se encontró la posición del ítem.');
-      if (accion.desde === accion.hasta) return { cotizacion: q };
+      if (accion.desde === accion.hasta && !accion.separadores) return { cotizacion: q };
       const antes = structuredClone(q.solicitudes);
       const previa = { solicitudes: antes, montos: structuredClone(q.montos) };
       const destino = this.abrirEdicion(q, u);
       const [item] = destino.solicitudes.splice(accion.desde, 1);
       destino.solicitudes.splice(accion.hasta, 0, item);
+      // Los demás ítems siguen bajo su título: el que se mueve queda junto al ítem de destino. Si quien arrastró pasó
+      // el ítem al otro lado de un separador, manda cómo quedaron.
+      destino.separadores = accion.separadores
+        ? normalizarSeparadores(sanearSeparadores(accion.separadores), destino.solicitudes.length)
+        : separadoresTrasMover(destino.separadores ?? [], accion.desde, accion.hasta, destino.solicitudes.length);
       const calculo = this.recalcular(destino);
       destino.solicitudes = calculo.solicitudes;
       const avisos = [...calculo.avisos, ...this.avisosPreciosPorId(previa, destino)];
@@ -1074,6 +1089,30 @@ export class Servicio {
       const cambios = this.cambios(antes, destino.solicitudes, q.cliente, destino.cliente);
       u.registrarEvento(destino.id, 'modificada', this.autor, textoCambios(cambios, ['Se reordenaron los productos']));
       return { cotizacion: destino, ...(cambios ? { cambios } : {}), ...(avisos.length ? { avisos } : {}) };
+    });
+  }
+
+  /**
+   * Reemplaza los separadores (espacios, títulos y líneas entre los ítems) por la lista que envía la interfaz. Cambian
+   * el documento del cliente, así que en una emitida abren una revisión como cualquier otra edición; los montos no
+   * cambian.
+   */
+  private guardarSeparadores(accion: Extract<Accion, { tipo: 'separadores' }>) {
+    return this.almacen.transaccion((u): Resultado => {
+      const q = this.obtener(u, accion.id);
+      this.exigirEditable(q);
+      this.verificarVersion(q, accion.actualizada);
+      const nuevos = normalizarSeparadores(sanearSeparadores(accion.separadores), q.solicitudes.length);
+      const ids = nuevos.map((s) => s.id);
+      if (new Set(ids).size !== ids.length) throw new ErrorUsuario('Dos separadores tienen la misma identidad: recarga la cotización.');
+      const previos = normalizarSeparadores(q.separadores, q.solicitudes.length);
+      if (JSON.stringify(previos) === JSON.stringify(nuevos)) return { cotizacion: q };
+      const destino = this.abrirEdicion(q, u);
+      destino.separadores = nuevos;
+      destino.actualizada = marca(destino.actualizada);
+      u.guardar(destino);
+      u.registrarEvento(destino.id, 'modificada', this.autor, textoCambiosSeparadores(previos, nuevos).join(' · ') || 'Separadores actualizados');
+      return { cotizacion: destino };
     });
   }
 
@@ -1094,10 +1133,22 @@ export class Servicio {
       });
       const calculo = this.recalcular(destino);
       destino.solicitudes = calculo.solicitudes;
+      const separadoresAntes = destino.separadores;
+      destino.separadores = accion.separadores
+        ? normalizarSeparadores(sanearSeparadores(accion.separadores), destino.solicitudes.length)
+        : reubicarSeparadores(destino.separadores, antes, destino.solicitudes);
       const avisos = [...calculo.avisos, ...this.avisosPreciosPorId(previa, destino)];
       u.guardar(destino);
       const cambios = this.cambios(antes, destino.solicitudes, q.cliente, destino.cliente);
-      u.registrarEvento(destino.id, 'modificada', this.autor, textoCambios(cambios, ['Se restauró el estado de los productos']));
+      u.registrarEvento(
+        destino.id,
+        'modificada',
+        this.autor,
+        textoCambios(cambios, [
+          'Se restauró el estado de los productos',
+          ...textoCambiosSeparadores(separadoresAntes, destino.separadores),
+        ]),
+      );
       return { cotizacion: destino, ...(cambios ? { cambios } : {}), ...(avisos.length ? { avisos } : {}) };
     });
   }

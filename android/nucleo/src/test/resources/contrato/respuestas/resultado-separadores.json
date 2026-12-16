@@ -1,0 +1,160 @@
+{
+ "cotizacion": {
+  "id": "9b424cb3-a218-4ea5-a2d3-94430fa3cf6a",
+  "numero": null,
+  "estado": "borrador",
+  "cliente": {
+   "nombre": "Juan Pérez",
+   "rut": null,
+   "giro": null,
+   "telefono": null,
+   "direccion": null,
+   "comuna": "Temuco",
+   "proyecto": null
+  },
+  "solicitudes": [
+   {
+    "id": "5d207a94-3541-4884-abda-14f077fd15cd",
+    "modelo": "Huilo Huilo",
+    "madera": "PINO OREGON",
+    "ancho": 0.8,
+    "alto": 2.1,
+    "medida": null,
+    "cantidad": 3,
+    "tipoMedida": null,
+    "descripcion": null,
+    "observaciones": null,
+    "margen": null,
+    "modeloOriginal": null,
+    "coincidenciaModelo": "canonico",
+    "fuente": null
+   }
+  ],
+  "montos": {
+   "lineas": [
+    {
+     "producto": {
+      "codigo": "HUIL-O-3-B",
+      "modelo": "Huilo Huilo",
+      "familia": "PUERTA",
+      "tipo": "PUERTA PANEL",
+      "madera": "PINO OREGON",
+      "medida": "0,80 A 0,85",
+      "anchoMin": 0.8,
+      "anchoMax": 0.85,
+      "largo": 2.1,
+      "precioNeto": 155600.575,
+      "descripcion": "HUILO HUILO PINO OREGON 0,8 A 0,85 MT X 2,1 MT",
+      "filaOrigen": 933
+     },
+     "cantidad": 3,
+     "precioUnitario": 287861,
+     "precioFabrica": 155600.575,
+     "margen": 0.85,
+     "precioCliente": 287861,
+     "tipoMedida": "no_especificado",
+     "observaciones": null,
+     "descripcionDocumento": null,
+     "total": 863583,
+     "indice": 0,
+     "anchoSolicitado": 0.8,
+     "altoSolicitado": 2.1,
+     "medidaSolicitada": null,
+     "margenPersonalizado": false
+    }
+   ],
+   "subtotal": 863583,
+   "descuentoPorcentaje": 0,
+   "descuento": 0,
+   "flete": 0,
+   "neto": 863583,
+   "iva": 164081,
+   "total": 1027664
+  },
+  "incompletos": [],
+  "historial": [
+   {
+    "rol": "usuario",
+    "texto": "Cotiza 2 Huilo Huilo en oregón de 80 × 2,10 para Rosa Díaz, Osorno"
+   },
+   {
+    "rol": "asistente",
+    "texto": "Agregué 1 producto y actualicé los datos del cliente. Revisa el detalle y genera el PDF cuando esté listo."
+   }
+  ],
+  "creada": "2026-12-16T20:55:14.027Z",
+  "actualizada": "2026-12-16T20:55:14.059Z",
+  "pdf": null,
+  "vence": null,
+  "descuento": 0,
+  "descuentoManual": false,
+  "flete": 0,
+  "fleteDescripcion": null,
+  "fleteCantidad": 1,
+  "margenCotizacion": null,
+  "observaciones": null,
+  "despacho": null,
+  "reglas": {
+   "ajuste": 0.25,
+   "iva": 0.19,
+   "vigenciaDiasHabiles": 10,
+   "descuentoMaximo": 50,
+   "descuentosPorCantidad": [],
+   "margenes": {
+    "puertas_solidas_mara_lenga": 0.55,
+    "puertas_solidas_oregon": 0.85,
+    "puertas_solidas_rauli": 0.55,
+    "puertas_prepintadas": 1.4,
+    "puertas_enchapadas_mara": 0.75,
+    "marcos_finger_sin_enchape": 1,
+    "marcos_finger_enchapados": 0.75,
+    "marcos_solidos_oregon": 0.85,
+    "marcos_solidos_lenga": 0.55,
+    "accesorios_madera_solida": 0.25,
+    "otros": 0.25
+   }
+  },
+  "creadaPor": "Administrador de prueba",
+  "emitidaPor": null,
+  "aprobadaPor": null,
+  "anuladaPor": null,
+  "fechaAnulacion": null,
+  "motivoAnulacion": null,
+  "reemplazadaPor": null,
+  "versionCatalogo": null,
+  "notas": [],
+  "estadoComercial": "pendiente",
+  "estadoOperativo": "sin_pedido",
+  "pagos": [],
+  "comentariosInternos": [],
+  "facturacion": {
+   "estado": "pendiente",
+   "documento": null,
+   "receptor": null,
+   "tipo": null,
+   "identificadorExterno": null,
+   "fecha": null
+  },
+  "fechaEmision": null,
+  "separadores": [
+   {
+    "id": "84475ad8-3d72-466e-b983-2d8d3f941f64",
+    "tipo": "titulo",
+    "posicion": 0,
+    "texto": "Puertas interiores"
+   },
+   {
+    "id": "d9842e9a-dcf3-4dcd-a264-d2d676976338",
+    "tipo": "espacio",
+    "posicion": 1,
+    "texto": null
+   },
+   {
+    "id": "95bf2f9e-a7a2-4bc7-b27a-2185fd5f061c",
+    "tipo": "linea",
+    "posicion": 1,
+    "texto": null
+   }
+  ]
+ }
+}

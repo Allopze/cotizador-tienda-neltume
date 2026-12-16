@@ -1,0 +1,3991 @@
+{
+ "normalizar": [
+  {
+   "entrada": {
+    "total": 0,
+    "separadores": []
+   },
+   "salida": []
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": []
+   },
+   "salida": []
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "t",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Puertas"
+     },
+     {
+      "id": "l",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "e",
+      "tipo": "espacio",
+      "posicion": 3,
+      "texto": null
+     }
+    ]
+   },
+   "salida": [
+    {
+     "id": "t",
+     "tipo": "titulo",
+     "posicion": 0,
+     "texto": "Puertas"
+    },
+    {
+     "id": "l",
+     "tipo": "linea",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "e",
+     "tipo": "espacio",
+     "posicion": 3,
+     "texto": null
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "a",
+      "tipo": "espacio",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "b",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Baños"
+     },
+     {
+      "id": "c",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "d",
+      "tipo": "espacio",
+      "posicion": 9,
+      "texto": null
+     }
+    ]
+   },
+   "salida": [
+    {
+     "id": "b",
+     "tipo": "titulo",
+     "posicion": 0,
+     "texto": "Baños"
+    },
+    {
+     "id": "a",
+     "tipo": "espacio",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "c",
+     "tipo": "linea",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "d",
+     "tipo": "espacio",
+     "posicion": 3,
+     "texto": null
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 2,
+    "separadores": [
+     {
+      "id": "x",
+      "tipo": "titulo",
+      "posicion": -1,
+      "texto": "  "
+     },
+     {
+      "id": "y",
+      "tipo": "titulo",
+      "posicion": 1,
+      "texto": "  Marcos "
+     }
+    ]
+   },
+   "salida": [
+    {
+     "id": "x",
+     "tipo": "espacio",
+     "posicion": 0,
+     "texto": null
+    },
+    {
+     "id": "y",
+     "tipo": "titulo",
+     "posicion": 1,
+     "texto": "Marcos"
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 4,
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 2,
+      "texto": "Dormitorios"
+     }
+    ]
+   },
+   "salida": [
+    {
+     "id": "h",
+     "tipo": "titulo",
+     "posicion": 2,
+     "texto": "Dormitorios"
+    }
+   ]
+  }
+ ],
+ "filasDetalle": [
+  {
+   "entrada": {
+    "total": 0,
+    "separadores": []
+   },
+   "salida": []
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": []
+   },
+   "salida": [
+    {
+     "item": 0
+    },
+    {
+     "item": 1
+    },
+    {
+     "item": 2
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "t",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Puertas"
+     },
+     {
+      "id": "l",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "e",
+      "tipo": "espacio",
+      "posicion": 3,
+      "texto": null
+     }
+    ]
+   },
+   "salida": [
+    {
+     "separador": "t"
+    },
+    {
+     "item": 0
+    },
+    {
+     "item": 1
+    },
+    {
+     "separador": "l"
+    },
+    {
+     "item": 2
+    },
+    {
+     "separador": "e"
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "a",
+      "tipo": "espacio",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "b",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Baños"
+     },
+     {
+      "id": "c",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "d",
+      "tipo": "espacio",
+      "posicion": 9,
+      "texto": null
+     }
+    ]
+   },
+   "salida": [
+    {
+     "separador": "b"
+    },
+    {
+     "item": 0
+    },
+    {
+     "item": 1
+    },
+    {
+     "separador": "a"
+    },
+    {
+     "separador": "c"
+    },
+    {
+     "item": 2
+    },
+    {
+     "separador": "d"
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 2,
+    "separadores": [
+     {
+      "id": "x",
+      "tipo": "titulo",
+      "posicion": -1,
+      "texto": "  "
+     },
+     {
+      "id": "y",
+      "tipo": "titulo",
+      "posicion": 1,
+      "texto": "  Marcos "
+     }
+    ]
+   },
+   "salida": [
+    {
+     "separador": "x"
+    },
+    {
+     "item": 0
+    },
+    {
+     "separador": "y"
+    },
+    {
+     "item": 1
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 4,
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 2,
+      "texto": "Dormitorios"
+     }
+    ]
+   },
+   "salida": [
+    {
+     "item": 0
+    },
+    {
+     "item": 1
+    },
+    {
+     "separador": "h"
+    },
+    {
+     "item": 2
+    },
+    {
+     "item": 3
+    }
+   ]
+  }
+ ],
+ "moverSeparador": [
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "t",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Puertas"
+     },
+     {
+      "id": "l",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "e",
+      "tipo": "espacio",
+      "posicion": 3,
+      "texto": null
+     }
+    ],
+    "id": "t",
+    "hacia": "arriba"
+   },
+   "salida": [
+    {
+     "id": "t",
+     "tipo": "titulo",
+     "posicion": 0,
+     "texto": "Puertas"
+    },
+    {
+     "id": "l",
+     "tipo": "linea",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "e",
+     "tipo": "espacio",
+     "posicion": 3,
+     "texto": null
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "t",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Puertas"
+     },
+     {
+      "id": "l",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "e",
+      "tipo": "espacio",
+      "posicion": 3,
+      "texto": null
+     }
+    ],
+    "id": "t",
+    "hacia": "abajo"
+   },
+   "salida": [
+    {
+     "id": "t",
+     "tipo": "titulo",
+     "posicion": 1,
+     "texto": "Puertas"
+    },
+    {
+     "id": "l",
+     "tipo": "linea",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "e",
+     "tipo": "espacio",
+     "posicion": 3,
+     "texto": null
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "t",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Puertas"
+     },
+     {
+      "id": "l",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "e",
+      "tipo": "espacio",
+      "posicion": 3,
+      "texto": null
+     }
+    ],
+    "id": "l",
+    "hacia": "arriba"
+   },
+   "salida": [
+    {
+     "id": "t",
+     "tipo": "titulo",
+     "posicion": 0,
+     "texto": "Puertas"
+    },
+    {
+     "id": "l",
+     "tipo": "linea",
+     "posicion": 1,
+     "texto": null
+    },
+    {
+     "id": "e",
+     "tipo": "espacio",
+     "posicion": 3,
+     "texto": null
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "t",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Puertas"
+     },
+     {
+      "id": "l",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "e",
+      "tipo": "espacio",
+      "posicion": 3,
+      "texto": null
+     }
+    ],
+    "id": "l",
+    "hacia": "abajo"
+   },
+   "salida": [
+    {
+     "id": "t",
+     "tipo": "titulo",
+     "posicion": 0,
+     "texto": "Puertas"
+    },
+    {
+     "id": "l",
+     "tipo": "linea",
+     "posicion": 3,
+     "texto": null
+    },
+    {
+     "id": "e",
+     "tipo": "espacio",
+     "posicion": 3,
+     "texto": null
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "t",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Puertas"
+     },
+     {
+      "id": "l",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "e",
+      "tipo": "espacio",
+      "posicion": 3,
+      "texto": null
+     }
+    ],
+    "id": "e",
+    "hacia": "arriba"
+   },
+   "salida": [
+    {
+     "id": "t",
+     "tipo": "titulo",
+     "posicion": 0,
+     "texto": "Puertas"
+    },
+    {
+     "id": "l",
+     "tipo": "linea",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "e",
+     "tipo": "espacio",
+     "posicion": 2,
+     "texto": null
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "t",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Puertas"
+     },
+     {
+      "id": "l",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "e",
+      "tipo": "espacio",
+      "posicion": 3,
+      "texto": null
+     }
+    ],
+    "id": "e",
+    "hacia": "abajo"
+   },
+   "salida": [
+    {
+     "id": "t",
+     "tipo": "titulo",
+     "posicion": 0,
+     "texto": "Puertas"
+    },
+    {
+     "id": "l",
+     "tipo": "linea",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "e",
+     "tipo": "espacio",
+     "posicion": 3,
+     "texto": null
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "a",
+      "tipo": "espacio",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "b",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Baños"
+     },
+     {
+      "id": "c",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "d",
+      "tipo": "espacio",
+      "posicion": 9,
+      "texto": null
+     }
+    ],
+    "id": "a",
+    "hacia": "arriba"
+   },
+   "salida": [
+    {
+     "id": "b",
+     "tipo": "titulo",
+     "posicion": 0,
+     "texto": "Baños"
+    },
+    {
+     "id": "a",
+     "tipo": "espacio",
+     "posicion": 1,
+     "texto": null
+    },
+    {
+     "id": "c",
+     "tipo": "linea",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "d",
+     "tipo": "espacio",
+     "posicion": 3,
+     "texto": null
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "a",
+      "tipo": "espacio",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "b",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Baños"
+     },
+     {
+      "id": "c",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "d",
+      "tipo": "espacio",
+      "posicion": 9,
+      "texto": null
+     }
+    ],
+    "id": "a",
+    "hacia": "abajo"
+   },
+   "salida": [
+    {
+     "id": "b",
+     "tipo": "titulo",
+     "posicion": 0,
+     "texto": "Baños"
+    },
+    {
+     "id": "c",
+     "tipo": "linea",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "a",
+     "tipo": "espacio",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "d",
+     "tipo": "espacio",
+     "posicion": 3,
+     "texto": null
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "a",
+      "tipo": "espacio",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "b",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Baños"
+     },
+     {
+      "id": "c",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "d",
+      "tipo": "espacio",
+      "posicion": 9,
+      "texto": null
+     }
+    ],
+    "id": "b",
+    "hacia": "arriba"
+   },
+   "salida": [
+    {
+     "id": "a",
+     "tipo": "espacio",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "b",
+     "tipo": "titulo",
+     "posicion": 0,
+     "texto": "Baños"
+    },
+    {
+     "id": "c",
+     "tipo": "linea",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "d",
+     "tipo": "espacio",
+     "posicion": 9,
+     "texto": null
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "a",
+      "tipo": "espacio",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "b",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Baños"
+     },
+     {
+      "id": "c",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "d",
+      "tipo": "espacio",
+      "posicion": 9,
+      "texto": null
+     }
+    ],
+    "id": "b",
+    "hacia": "abajo"
+   },
+   "salida": [
+    {
+     "id": "b",
+     "tipo": "titulo",
+     "posicion": 1,
+     "texto": "Baños"
+    },
+    {
+     "id": "a",
+     "tipo": "espacio",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "c",
+     "tipo": "linea",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "d",
+     "tipo": "espacio",
+     "posicion": 3,
+     "texto": null
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "a",
+      "tipo": "espacio",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "b",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Baños"
+     },
+     {
+      "id": "c",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "d",
+      "tipo": "espacio",
+      "posicion": 9,
+      "texto": null
+     }
+    ],
+    "id": "c",
+    "hacia": "arriba"
+   },
+   "salida": [
+    {
+     "id": "b",
+     "tipo": "titulo",
+     "posicion": 0,
+     "texto": "Baños"
+    },
+    {
+     "id": "c",
+     "tipo": "linea",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "a",
+     "tipo": "espacio",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "d",
+     "tipo": "espacio",
+     "posicion": 3,
+     "texto": null
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "a",
+      "tipo": "espacio",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "b",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Baños"
+     },
+     {
+      "id": "c",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "d",
+      "tipo": "espacio",
+      "posicion": 9,
+      "texto": null
+     }
+    ],
+    "id": "c",
+    "hacia": "abajo"
+   },
+   "salida": [
+    {
+     "id": "b",
+     "tipo": "titulo",
+     "posicion": 0,
+     "texto": "Baños"
+    },
+    {
+     "id": "a",
+     "tipo": "espacio",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "c",
+     "tipo": "linea",
+     "posicion": 3,
+     "texto": null
+    },
+    {
+     "id": "d",
+     "tipo": "espacio",
+     "posicion": 3,
+     "texto": null
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "a",
+      "tipo": "espacio",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "b",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Baños"
+     },
+     {
+      "id": "c",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "d",
+      "tipo": "espacio",
+      "posicion": 9,
+      "texto": null
+     }
+    ],
+    "id": "d",
+    "hacia": "arriba"
+   },
+   "salida": [
+    {
+     "id": "b",
+     "tipo": "titulo",
+     "posicion": 0,
+     "texto": "Baños"
+    },
+    {
+     "id": "a",
+     "tipo": "espacio",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "c",
+     "tipo": "linea",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "d",
+     "tipo": "espacio",
+     "posicion": 2,
+     "texto": null
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "a",
+      "tipo": "espacio",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "b",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Baños"
+     },
+     {
+      "id": "c",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "d",
+      "tipo": "espacio",
+      "posicion": 9,
+      "texto": null
+     }
+    ],
+    "id": "d",
+    "hacia": "abajo"
+   },
+   "salida": [
+    {
+     "id": "a",
+     "tipo": "espacio",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "b",
+     "tipo": "titulo",
+     "posicion": 0,
+     "texto": "Baños"
+    },
+    {
+     "id": "c",
+     "tipo": "linea",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "d",
+     "tipo": "espacio",
+     "posicion": 9,
+     "texto": null
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 2,
+    "separadores": [
+     {
+      "id": "x",
+      "tipo": "titulo",
+      "posicion": -1,
+      "texto": "  "
+     },
+     {
+      "id": "y",
+      "tipo": "titulo",
+      "posicion": 1,
+      "texto": "  Marcos "
+     }
+    ],
+    "id": "x",
+    "hacia": "arriba"
+   },
+   "salida": [
+    {
+     "id": "x",
+     "tipo": "titulo",
+     "posicion": -1,
+     "texto": "  "
+    },
+    {
+     "id": "y",
+     "tipo": "titulo",
+     "posicion": 1,
+     "texto": "  Marcos "
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 2,
+    "separadores": [
+     {
+      "id": "x",
+      "tipo": "titulo",
+      "posicion": -1,
+      "texto": "  "
+     },
+     {
+      "id": "y",
+      "tipo": "titulo",
+      "posicion": 1,
+      "texto": "  Marcos "
+     }
+    ],
+    "id": "x",
+    "hacia": "abajo"
+   },
+   "salida": [
+    {
+     "id": "x",
+     "tipo": "espacio",
+     "posicion": 1,
+     "texto": null
+    },
+    {
+     "id": "y",
+     "tipo": "titulo",
+     "posicion": 1,
+     "texto": "Marcos"
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 2,
+    "separadores": [
+     {
+      "id": "x",
+      "tipo": "titulo",
+      "posicion": -1,
+      "texto": "  "
+     },
+     {
+      "id": "y",
+      "tipo": "titulo",
+      "posicion": 1,
+      "texto": "  Marcos "
+     }
+    ],
+    "id": "y",
+    "hacia": "arriba"
+   },
+   "salida": [
+    {
+     "id": "x",
+     "tipo": "espacio",
+     "posicion": 0,
+     "texto": null
+    },
+    {
+     "id": "y",
+     "tipo": "titulo",
+     "posicion": 0,
+     "texto": "Marcos"
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 2,
+    "separadores": [
+     {
+      "id": "x",
+      "tipo": "titulo",
+      "posicion": -1,
+      "texto": "  "
+     },
+     {
+      "id": "y",
+      "tipo": "titulo",
+      "posicion": 1,
+      "texto": "  Marcos "
+     }
+    ],
+    "id": "y",
+    "hacia": "abajo"
+   },
+   "salida": [
+    {
+     "id": "x",
+     "tipo": "espacio",
+     "posicion": 0,
+     "texto": null
+    },
+    {
+     "id": "y",
+     "tipo": "titulo",
+     "posicion": 2,
+     "texto": "Marcos"
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 4,
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 2,
+      "texto": "Dormitorios"
+     }
+    ],
+    "id": "h",
+    "hacia": "arriba"
+   },
+   "salida": [
+    {
+     "id": "h",
+     "tipo": "titulo",
+     "posicion": 1,
+     "texto": "Dormitorios"
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 4,
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 2,
+      "texto": "Dormitorios"
+     }
+    ],
+    "id": "h",
+    "hacia": "abajo"
+   },
+   "salida": [
+    {
+     "id": "h",
+     "tipo": "titulo",
+     "posicion": 3,
+     "texto": "Dormitorios"
+    }
+   ]
+  }
+ ],
+ "moverItemEnDetalle": [
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [],
+    "indice": 0,
+    "hacia": "arriba"
+   },
+   "salida": {
+    "separadores": [],
+    "reordenar": null
+   }
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [],
+    "indice": 0,
+    "hacia": "abajo"
+   },
+   "salida": {
+    "separadores": [],
+    "reordenar": {
+     "desde": 0,
+     "hasta": 1
+    }
+   }
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [],
+    "indice": 1,
+    "hacia": "arriba"
+   },
+   "salida": {
+    "separadores": [],
+    "reordenar": {
+     "desde": 1,
+     "hasta": 0
+    }
+   }
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [],
+    "indice": 1,
+    "hacia": "abajo"
+   },
+   "salida": {
+    "separadores": [],
+    "reordenar": {
+     "desde": 1,
+     "hasta": 2
+    }
+   }
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [],
+    "indice": 2,
+    "hacia": "arriba"
+   },
+   "salida": {
+    "separadores": [],
+    "reordenar": {
+     "desde": 2,
+     "hasta": 1
+    }
+   }
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [],
+    "indice": 2,
+    "hacia": "abajo"
+   },
+   "salida": {
+    "separadores": [],
+    "reordenar": null
+   }
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "t",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Puertas"
+     },
+     {
+      "id": "l",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "e",
+      "tipo": "espacio",
+      "posicion": 3,
+      "texto": null
+     }
+    ],
+    "indice": 0,
+    "hacia": "arriba"
+   },
+   "salida": {
+    "separadores": [
+     {
+      "id": "t",
+      "tipo": "titulo",
+      "posicion": 1,
+      "texto": "Puertas"
+     },
+     {
+      "id": "l",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "e",
+      "tipo": "espacio",
+      "posicion": 3,
+      "texto": null
+     }
+    ],
+    "reordenar": null
+   }
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "t",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Puertas"
+     },
+     {
+      "id": "l",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "e",
+      "tipo": "espacio",
+      "posicion": 3,
+      "texto": null
+     }
+    ],
+    "indice": 0,
+    "hacia": "abajo"
+   },
+   "salida": {
+    "separadores": [
+     {
+      "id": "t",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Puertas"
+     },
+     {
+      "id": "l",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "e",
+      "tipo": "espacio",
+      "posicion": 3,
+      "texto": null
+     }
+    ],
+    "reordenar": {
+     "desde": 0,
+     "hasta": 1
+    }
+   }
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "t",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Puertas"
+     },
+     {
+      "id": "l",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "e",
+      "tipo": "espacio",
+      "posicion": 3,
+      "texto": null
+     }
+    ],
+    "indice": 1,
+    "hacia": "arriba"
+   },
+   "salida": {
+    "separadores": [
+     {
+      "id": "t",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Puertas"
+     },
+     {
+      "id": "l",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "e",
+      "tipo": "espacio",
+      "posicion": 3,
+      "texto": null
+     }
+    ],
+    "reordenar": {
+     "desde": 1,
+     "hasta": 0
+    }
+   }
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "t",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Puertas"
+     },
+     {
+      "id": "l",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "e",
+      "tipo": "espacio",
+      "posicion": 3,
+      "texto": null
+     }
+    ],
+    "indice": 1,
+    "hacia": "abajo"
+   },
+   "salida": {
+    "separadores": [
+     {
+      "id": "t",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Puertas"
+     },
+     {
+      "id": "l",
+      "tipo": "linea",
+      "posicion": 1,
+      "texto": null
+     },
+     {
+      "id": "e",
+      "tipo": "espacio",
+      "posicion": 3,
+      "texto": null
+     }
+    ],
+    "reordenar": null
+   }
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "t",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Puertas"
+     },
+     {
+      "id": "l",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "e",
+      "tipo": "espacio",
+      "posicion": 3,
+      "texto": null
+     }
+    ],
+    "indice": 2,
+    "hacia": "arriba"
+   },
+   "salida": {
+    "separadores": [
+     {
+      "id": "t",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Puertas"
+     },
+     {
+      "id": "l",
+      "tipo": "linea",
+      "posicion": 3,
+      "texto": null
+     },
+     {
+      "id": "e",
+      "tipo": "espacio",
+      "posicion": 3,
+      "texto": null
+     }
+    ],
+    "reordenar": null
+   }
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "t",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Puertas"
+     },
+     {
+      "id": "l",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "e",
+      "tipo": "espacio",
+      "posicion": 3,
+      "texto": null
+     }
+    ],
+    "indice": 2,
+    "hacia": "abajo"
+   },
+   "salida": {
+    "separadores": [
+     {
+      "id": "t",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Puertas"
+     },
+     {
+      "id": "l",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "e",
+      "tipo": "espacio",
+      "posicion": 2,
+      "texto": null
+     }
+    ],
+    "reordenar": null
+   }
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "a",
+      "tipo": "espacio",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "b",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Baños"
+     },
+     {
+      "id": "c",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "d",
+      "tipo": "espacio",
+      "posicion": 9,
+      "texto": null
+     }
+    ],
+    "indice": 0,
+    "hacia": "arriba"
+   },
+   "salida": {
+    "separadores": [
+     {
+      "id": "b",
+      "tipo": "titulo",
+      "posicion": 1,
+      "texto": "Baños"
+     },
+     {
+      "id": "a",
+      "tipo": "espacio",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "c",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "d",
+      "tipo": "espacio",
+      "posicion": 3,
+      "texto": null
+     }
+    ],
+    "reordenar": null
+   }
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "a",
+      "tipo": "espacio",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "b",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Baños"
+     },
+     {
+      "id": "c",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "d",
+      "tipo": "espacio",
+      "posicion": 9,
+      "texto": null
+     }
+    ],
+    "indice": 0,
+    "hacia": "abajo"
+   },
+   "salida": {
+    "separadores": [
+     {
+      "id": "b",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Baños"
+     },
+     {
+      "id": "a",
+      "tipo": "espacio",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "c",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "d",
+      "tipo": "espacio",
+      "posicion": 3,
+      "texto": null
+     }
+    ],
+    "reordenar": {
+     "desde": 0,
+     "hasta": 1
+    }
+   }
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "a",
+      "tipo": "espacio",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "b",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Baños"
+     },
+     {
+      "id": "c",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "d",
+      "tipo": "espacio",
+      "posicion": 9,
+      "texto": null
+     }
+    ],
+    "indice": 1,
+    "hacia": "arriba"
+   },
+   "salida": {
+    "separadores": [
+     {
+      "id": "b",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Baños"
+     },
+     {
+      "id": "a",
+      "tipo": "espacio",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "c",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "d",
+      "tipo": "espacio",
+      "posicion": 3,
+      "texto": null
+     }
+    ],
+    "reordenar": {
+     "desde": 1,
+     "hasta": 0
+    }
+   }
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "a",
+      "tipo": "espacio",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "b",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Baños"
+     },
+     {
+      "id": "c",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "d",
+      "tipo": "espacio",
+      "posicion": 9,
+      "texto": null
+     }
+    ],
+    "indice": 1,
+    "hacia": "abajo"
+   },
+   "salida": {
+    "separadores": [
+     {
+      "id": "b",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Baños"
+     },
+     {
+      "id": "a",
+      "tipo": "espacio",
+      "posicion": 1,
+      "texto": null
+     },
+     {
+      "id": "c",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "d",
+      "tipo": "espacio",
+      "posicion": 3,
+      "texto": null
+     }
+    ],
+    "reordenar": null
+   }
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "a",
+      "tipo": "espacio",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "b",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Baños"
+     },
+     {
+      "id": "c",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "d",
+      "tipo": "espacio",
+      "posicion": 9,
+      "texto": null
+     }
+    ],
+    "indice": 2,
+    "hacia": "arriba"
+   },
+   "salida": {
+    "separadores": [
+     {
+      "id": "b",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Baños"
+     },
+     {
+      "id": "a",
+      "tipo": "espacio",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "c",
+      "tipo": "linea",
+      "posicion": 3,
+      "texto": null
+     },
+     {
+      "id": "d",
+      "tipo": "espacio",
+      "posicion": 3,
+      "texto": null
+     }
+    ],
+    "reordenar": null
+   }
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "a",
+      "tipo": "espacio",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "b",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Baños"
+     },
+     {
+      "id": "c",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "d",
+      "tipo": "espacio",
+      "posicion": 9,
+      "texto": null
+     }
+    ],
+    "indice": 2,
+    "hacia": "abajo"
+   },
+   "salida": {
+    "separadores": [
+     {
+      "id": "b",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Baños"
+     },
+     {
+      "id": "a",
+      "tipo": "espacio",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "c",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "d",
+      "tipo": "espacio",
+      "posicion": 2,
+      "texto": null
+     }
+    ],
+    "reordenar": null
+   }
+  },
+  {
+   "entrada": {
+    "total": 2,
+    "separadores": [
+     {
+      "id": "x",
+      "tipo": "titulo",
+      "posicion": -1,
+      "texto": "  "
+     },
+     {
+      "id": "y",
+      "tipo": "titulo",
+      "posicion": 1,
+      "texto": "  Marcos "
+     }
+    ],
+    "indice": 0,
+    "hacia": "arriba"
+   },
+   "salida": {
+    "separadores": [
+     {
+      "id": "x",
+      "tipo": "espacio",
+      "posicion": 1,
+      "texto": null
+     },
+     {
+      "id": "y",
+      "tipo": "titulo",
+      "posicion": 1,
+      "texto": "Marcos"
+     }
+    ],
+    "reordenar": null
+   }
+  },
+  {
+   "entrada": {
+    "total": 2,
+    "separadores": [
+     {
+      "id": "x",
+      "tipo": "titulo",
+      "posicion": -1,
+      "texto": "  "
+     },
+     {
+      "id": "y",
+      "tipo": "titulo",
+      "posicion": 1,
+      "texto": "  Marcos "
+     }
+    ],
+    "indice": 0,
+    "hacia": "abajo"
+   },
+   "salida": {
+    "separadores": [
+     {
+      "id": "x",
+      "tipo": "espacio",
+      "posicion": 0,
+      "texto": null
+     },
+     {
+      "id": "y",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Marcos"
+     }
+    ],
+    "reordenar": null
+   }
+  },
+  {
+   "entrada": {
+    "total": 2,
+    "separadores": [
+     {
+      "id": "x",
+      "tipo": "titulo",
+      "posicion": -1,
+      "texto": "  "
+     },
+     {
+      "id": "y",
+      "tipo": "titulo",
+      "posicion": 1,
+      "texto": "  Marcos "
+     }
+    ],
+    "indice": 1,
+    "hacia": "arriba"
+   },
+   "salida": {
+    "separadores": [
+     {
+      "id": "x",
+      "tipo": "espacio",
+      "posicion": 0,
+      "texto": null
+     },
+     {
+      "id": "y",
+      "tipo": "titulo",
+      "posicion": 2,
+      "texto": "Marcos"
+     }
+    ],
+    "reordenar": null
+   }
+  },
+  {
+   "entrada": {
+    "total": 2,
+    "separadores": [
+     {
+      "id": "x",
+      "tipo": "titulo",
+      "posicion": -1,
+      "texto": "  "
+     },
+     {
+      "id": "y",
+      "tipo": "titulo",
+      "posicion": 1,
+      "texto": "  Marcos "
+     }
+    ],
+    "indice": 1,
+    "hacia": "abajo"
+   },
+   "salida": {
+    "separadores": [
+     {
+      "id": "x",
+      "tipo": "espacio",
+      "posicion": 0,
+      "texto": null
+     },
+     {
+      "id": "y",
+      "tipo": "titulo",
+      "posicion": 1,
+      "texto": "Marcos"
+     }
+    ],
+    "reordenar": null
+   }
+  },
+  {
+   "entrada": {
+    "total": 4,
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 2,
+      "texto": "Dormitorios"
+     }
+    ],
+    "indice": 0,
+    "hacia": "arriba"
+   },
+   "salida": {
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 2,
+      "texto": "Dormitorios"
+     }
+    ],
+    "reordenar": null
+   }
+  },
+  {
+   "entrada": {
+    "total": 4,
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 2,
+      "texto": "Dormitorios"
+     }
+    ],
+    "indice": 0,
+    "hacia": "abajo"
+   },
+   "salida": {
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 2,
+      "texto": "Dormitorios"
+     }
+    ],
+    "reordenar": {
+     "desde": 0,
+     "hasta": 1
+    }
+   }
+  },
+  {
+   "entrada": {
+    "total": 4,
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 2,
+      "texto": "Dormitorios"
+     }
+    ],
+    "indice": 1,
+    "hacia": "arriba"
+   },
+   "salida": {
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 2,
+      "texto": "Dormitorios"
+     }
+    ],
+    "reordenar": {
+     "desde": 1,
+     "hasta": 0
+    }
+   }
+  },
+  {
+   "entrada": {
+    "total": 4,
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 2,
+      "texto": "Dormitorios"
+     }
+    ],
+    "indice": 1,
+    "hacia": "abajo"
+   },
+   "salida": {
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 1,
+      "texto": "Dormitorios"
+     }
+    ],
+    "reordenar": null
+   }
+  },
+  {
+   "entrada": {
+    "total": 4,
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 2,
+      "texto": "Dormitorios"
+     }
+    ],
+    "indice": 2,
+    "hacia": "arriba"
+   },
+   "salida": {
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 3,
+      "texto": "Dormitorios"
+     }
+    ],
+    "reordenar": null
+   }
+  },
+  {
+   "entrada": {
+    "total": 4,
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 2,
+      "texto": "Dormitorios"
+     }
+    ],
+    "indice": 2,
+    "hacia": "abajo"
+   },
+   "salida": {
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 2,
+      "texto": "Dormitorios"
+     }
+    ],
+    "reordenar": {
+     "desde": 2,
+     "hasta": 3
+    }
+   }
+  },
+  {
+   "entrada": {
+    "total": 4,
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 2,
+      "texto": "Dormitorios"
+     }
+    ],
+    "indice": 3,
+    "hacia": "arriba"
+   },
+   "salida": {
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 2,
+      "texto": "Dormitorios"
+     }
+    ],
+    "reordenar": {
+     "desde": 3,
+     "hasta": 2
+    }
+   }
+  },
+  {
+   "entrada": {
+    "total": 4,
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 2,
+      "texto": "Dormitorios"
+     }
+    ],
+    "indice": 3,
+    "hacia": "abajo"
+   },
+   "salida": {
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 2,
+      "texto": "Dormitorios"
+     }
+    ],
+    "reordenar": null
+   }
+  }
+ ],
+ "separadoresTrasMover": [
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [],
+    "desde": 0,
+    "hasta": 0
+   },
+   "salida": []
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [],
+    "desde": 0,
+    "hasta": 1
+   },
+   "salida": []
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [],
+    "desde": 0,
+    "hasta": 2
+   },
+   "salida": []
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [],
+    "desde": 1,
+    "hasta": 0
+   },
+   "salida": []
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [],
+    "desde": 1,
+    "hasta": 1
+   },
+   "salida": []
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [],
+    "desde": 1,
+    "hasta": 2
+   },
+   "salida": []
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [],
+    "desde": 2,
+    "hasta": 0
+   },
+   "salida": []
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [],
+    "desde": 2,
+    "hasta": 1
+   },
+   "salida": []
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [],
+    "desde": 2,
+    "hasta": 2
+   },
+   "salida": []
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "t",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Puertas"
+     },
+     {
+      "id": "l",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "e",
+      "tipo": "espacio",
+      "posicion": 3,
+      "texto": null
+     }
+    ],
+    "desde": 0,
+    "hasta": 0
+   },
+   "salida": [
+    {
+     "id": "t",
+     "tipo": "titulo",
+     "posicion": 0,
+     "texto": "Puertas"
+    },
+    {
+     "id": "l",
+     "tipo": "linea",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "e",
+     "tipo": "espacio",
+     "posicion": 3,
+     "texto": null
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "t",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Puertas"
+     },
+     {
+      "id": "l",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "e",
+      "tipo": "espacio",
+      "posicion": 3,
+      "texto": null
+     }
+    ],
+    "desde": 0,
+    "hasta": 1
+   },
+   "salida": [
+    {
+     "id": "t",
+     "tipo": "titulo",
+     "posicion": 0,
+     "texto": "Puertas"
+    },
+    {
+     "id": "l",
+     "tipo": "linea",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "e",
+     "tipo": "espacio",
+     "posicion": 3,
+     "texto": null
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "t",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Puertas"
+     },
+     {
+      "id": "l",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "e",
+      "tipo": "espacio",
+      "posicion": 3,
+      "texto": null
+     }
+    ],
+    "desde": 0,
+    "hasta": 2
+   },
+   "salida": [
+    {
+     "id": "t",
+     "tipo": "titulo",
+     "posicion": 0,
+     "texto": "Puertas"
+    },
+    {
+     "id": "l",
+     "tipo": "linea",
+     "posicion": 1,
+     "texto": null
+    },
+    {
+     "id": "e",
+     "tipo": "espacio",
+     "posicion": 3,
+     "texto": null
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "t",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Puertas"
+     },
+     {
+      "id": "l",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "e",
+      "tipo": "espacio",
+      "posicion": 3,
+      "texto": null
+     }
+    ],
+    "desde": 1,
+    "hasta": 0
+   },
+   "salida": [
+    {
+     "id": "t",
+     "tipo": "titulo",
+     "posicion": 0,
+     "texto": "Puertas"
+    },
+    {
+     "id": "l",
+     "tipo": "linea",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "e",
+     "tipo": "espacio",
+     "posicion": 3,
+     "texto": null
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "t",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Puertas"
+     },
+     {
+      "id": "l",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "e",
+      "tipo": "espacio",
+      "posicion": 3,
+      "texto": null
+     }
+    ],
+    "desde": 1,
+    "hasta": 1
+   },
+   "salida": [
+    {
+     "id": "t",
+     "tipo": "titulo",
+     "posicion": 0,
+     "texto": "Puertas"
+    },
+    {
+     "id": "l",
+     "tipo": "linea",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "e",
+     "tipo": "espacio",
+     "posicion": 3,
+     "texto": null
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "t",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Puertas"
+     },
+     {
+      "id": "l",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "e",
+      "tipo": "espacio",
+      "posicion": 3,
+      "texto": null
+     }
+    ],
+    "desde": 1,
+    "hasta": 2
+   },
+   "salida": [
+    {
+     "id": "t",
+     "tipo": "titulo",
+     "posicion": 0,
+     "texto": "Puertas"
+    },
+    {
+     "id": "l",
+     "tipo": "linea",
+     "posicion": 1,
+     "texto": null
+    },
+    {
+     "id": "e",
+     "tipo": "espacio",
+     "posicion": 3,
+     "texto": null
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "t",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Puertas"
+     },
+     {
+      "id": "l",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "e",
+      "tipo": "espacio",
+      "posicion": 3,
+      "texto": null
+     }
+    ],
+    "desde": 2,
+    "hasta": 0
+   },
+   "salida": [
+    {
+     "id": "t",
+     "tipo": "titulo",
+     "posicion": 0,
+     "texto": "Puertas"
+    },
+    {
+     "id": "l",
+     "tipo": "linea",
+     "posicion": 3,
+     "texto": null
+    },
+    {
+     "id": "e",
+     "tipo": "espacio",
+     "posicion": 3,
+     "texto": null
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "t",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Puertas"
+     },
+     {
+      "id": "l",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "e",
+      "tipo": "espacio",
+      "posicion": 3,
+      "texto": null
+     }
+    ],
+    "desde": 2,
+    "hasta": 1
+   },
+   "salida": [
+    {
+     "id": "t",
+     "tipo": "titulo",
+     "posicion": 0,
+     "texto": "Puertas"
+    },
+    {
+     "id": "l",
+     "tipo": "linea",
+     "posicion": 3,
+     "texto": null
+    },
+    {
+     "id": "e",
+     "tipo": "espacio",
+     "posicion": 3,
+     "texto": null
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "t",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Puertas"
+     },
+     {
+      "id": "l",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "e",
+      "tipo": "espacio",
+      "posicion": 3,
+      "texto": null
+     }
+    ],
+    "desde": 2,
+    "hasta": 2
+   },
+   "salida": [
+    {
+     "id": "t",
+     "tipo": "titulo",
+     "posicion": 0,
+     "texto": "Puertas"
+    },
+    {
+     "id": "l",
+     "tipo": "linea",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "e",
+     "tipo": "espacio",
+     "posicion": 3,
+     "texto": null
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "a",
+      "tipo": "espacio",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "b",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Baños"
+     },
+     {
+      "id": "c",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "d",
+      "tipo": "espacio",
+      "posicion": 9,
+      "texto": null
+     }
+    ],
+    "desde": 0,
+    "hasta": 0
+   },
+   "salida": [
+    {
+     "id": "b",
+     "tipo": "titulo",
+     "posicion": 0,
+     "texto": "Baños"
+    },
+    {
+     "id": "a",
+     "tipo": "espacio",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "c",
+     "tipo": "linea",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "d",
+     "tipo": "espacio",
+     "posicion": 3,
+     "texto": null
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "a",
+      "tipo": "espacio",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "b",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Baños"
+     },
+     {
+      "id": "c",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "d",
+      "tipo": "espacio",
+      "posicion": 9,
+      "texto": null
+     }
+    ],
+    "desde": 0,
+    "hasta": 1
+   },
+   "salida": [
+    {
+     "id": "b",
+     "tipo": "titulo",
+     "posicion": 0,
+     "texto": "Baños"
+    },
+    {
+     "id": "a",
+     "tipo": "espacio",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "c",
+     "tipo": "linea",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "d",
+     "tipo": "espacio",
+     "posicion": 3,
+     "texto": null
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "a",
+      "tipo": "espacio",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "b",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Baños"
+     },
+     {
+      "id": "c",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "d",
+      "tipo": "espacio",
+      "posicion": 9,
+      "texto": null
+     }
+    ],
+    "desde": 0,
+    "hasta": 2
+   },
+   "salida": [
+    {
+     "id": "b",
+     "tipo": "titulo",
+     "posicion": 0,
+     "texto": "Baños"
+    },
+    {
+     "id": "a",
+     "tipo": "espacio",
+     "posicion": 1,
+     "texto": null
+    },
+    {
+     "id": "c",
+     "tipo": "linea",
+     "posicion": 1,
+     "texto": null
+    },
+    {
+     "id": "d",
+     "tipo": "espacio",
+     "posicion": 3,
+     "texto": null
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "a",
+      "tipo": "espacio",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "b",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Baños"
+     },
+     {
+      "id": "c",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "d",
+      "tipo": "espacio",
+      "posicion": 9,
+      "texto": null
+     }
+    ],
+    "desde": 1,
+    "hasta": 0
+   },
+   "salida": [
+    {
+     "id": "b",
+     "tipo": "titulo",
+     "posicion": 0,
+     "texto": "Baños"
+    },
+    {
+     "id": "a",
+     "tipo": "espacio",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "c",
+     "tipo": "linea",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "d",
+     "tipo": "espacio",
+     "posicion": 3,
+     "texto": null
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "a",
+      "tipo": "espacio",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "b",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Baños"
+     },
+     {
+      "id": "c",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "d",
+      "tipo": "espacio",
+      "posicion": 9,
+      "texto": null
+     }
+    ],
+    "desde": 1,
+    "hasta": 1
+   },
+   "salida": [
+    {
+     "id": "b",
+     "tipo": "titulo",
+     "posicion": 0,
+     "texto": "Baños"
+    },
+    {
+     "id": "a",
+     "tipo": "espacio",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "c",
+     "tipo": "linea",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "d",
+     "tipo": "espacio",
+     "posicion": 3,
+     "texto": null
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "a",
+      "tipo": "espacio",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "b",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Baños"
+     },
+     {
+      "id": "c",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "d",
+      "tipo": "espacio",
+      "posicion": 9,
+      "texto": null
+     }
+    ],
+    "desde": 1,
+    "hasta": 2
+   },
+   "salida": [
+    {
+     "id": "b",
+     "tipo": "titulo",
+     "posicion": 0,
+     "texto": "Baños"
+    },
+    {
+     "id": "a",
+     "tipo": "espacio",
+     "posicion": 1,
+     "texto": null
+    },
+    {
+     "id": "c",
+     "tipo": "linea",
+     "posicion": 1,
+     "texto": null
+    },
+    {
+     "id": "d",
+     "tipo": "espacio",
+     "posicion": 3,
+     "texto": null
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "a",
+      "tipo": "espacio",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "b",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Baños"
+     },
+     {
+      "id": "c",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "d",
+      "tipo": "espacio",
+      "posicion": 9,
+      "texto": null
+     }
+    ],
+    "desde": 2,
+    "hasta": 0
+   },
+   "salida": [
+    {
+     "id": "b",
+     "tipo": "titulo",
+     "posicion": 0,
+     "texto": "Baños"
+    },
+    {
+     "id": "a",
+     "tipo": "espacio",
+     "posicion": 3,
+     "texto": null
+    },
+    {
+     "id": "c",
+     "tipo": "linea",
+     "posicion": 3,
+     "texto": null
+    },
+    {
+     "id": "d",
+     "tipo": "espacio",
+     "posicion": 3,
+     "texto": null
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "a",
+      "tipo": "espacio",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "b",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Baños"
+     },
+     {
+      "id": "c",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "d",
+      "tipo": "espacio",
+      "posicion": 9,
+      "texto": null
+     }
+    ],
+    "desde": 2,
+    "hasta": 1
+   },
+   "salida": [
+    {
+     "id": "b",
+     "tipo": "titulo",
+     "posicion": 0,
+     "texto": "Baños"
+    },
+    {
+     "id": "a",
+     "tipo": "espacio",
+     "posicion": 3,
+     "texto": null
+    },
+    {
+     "id": "c",
+     "tipo": "linea",
+     "posicion": 3,
+     "texto": null
+    },
+    {
+     "id": "d",
+     "tipo": "espacio",
+     "posicion": 3,
+     "texto": null
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 3,
+    "separadores": [
+     {
+      "id": "a",
+      "tipo": "espacio",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "b",
+      "tipo": "titulo",
+      "posicion": 0,
+      "texto": "Baños"
+     },
+     {
+      "id": "c",
+      "tipo": "linea",
+      "posicion": 2,
+      "texto": null
+     },
+     {
+      "id": "d",
+      "tipo": "espacio",
+      "posicion": 9,
+      "texto": null
+     }
+    ],
+    "desde": 2,
+    "hasta": 2
+   },
+   "salida": [
+    {
+     "id": "b",
+     "tipo": "titulo",
+     "posicion": 0,
+     "texto": "Baños"
+    },
+    {
+     "id": "a",
+     "tipo": "espacio",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "c",
+     "tipo": "linea",
+     "posicion": 2,
+     "texto": null
+    },
+    {
+     "id": "d",
+     "tipo": "espacio",
+     "posicion": 3,
+     "texto": null
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 2,
+    "separadores": [
+     {
+      "id": "x",
+      "tipo": "titulo",
+      "posicion": -1,
+      "texto": "  "
+     },
+     {
+      "id": "y",
+      "tipo": "titulo",
+      "posicion": 1,
+      "texto": "  Marcos "
+     }
+    ],
+    "desde": 0,
+    "hasta": 0
+   },
+   "salida": [
+    {
+     "id": "x",
+     "tipo": "espacio",
+     "posicion": 0,
+     "texto": null
+    },
+    {
+     "id": "y",
+     "tipo": "titulo",
+     "posicion": 1,
+     "texto": "Marcos"
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 2,
+    "separadores": [
+     {
+      "id": "x",
+      "tipo": "titulo",
+      "posicion": -1,
+      "texto": "  "
+     },
+     {
+      "id": "y",
+      "tipo": "titulo",
+      "posicion": 1,
+      "texto": "  Marcos "
+     }
+    ],
+    "desde": 0,
+    "hasta": 1
+   },
+   "salida": [
+    {
+     "id": "x",
+     "tipo": "espacio",
+     "posicion": 0,
+     "texto": null
+    },
+    {
+     "id": "y",
+     "tipo": "titulo",
+     "posicion": 0,
+     "texto": "Marcos"
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 2,
+    "separadores": [
+     {
+      "id": "x",
+      "tipo": "titulo",
+      "posicion": -1,
+      "texto": "  "
+     },
+     {
+      "id": "y",
+      "tipo": "titulo",
+      "posicion": 1,
+      "texto": "  Marcos "
+     }
+    ],
+    "desde": 1,
+    "hasta": 0
+   },
+   "salida": [
+    {
+     "id": "x",
+     "tipo": "espacio",
+     "posicion": 0,
+     "texto": null
+    },
+    {
+     "id": "y",
+     "tipo": "titulo",
+     "posicion": 2,
+     "texto": "Marcos"
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 2,
+    "separadores": [
+     {
+      "id": "x",
+      "tipo": "titulo",
+      "posicion": -1,
+      "texto": "  "
+     },
+     {
+      "id": "y",
+      "tipo": "titulo",
+      "posicion": 1,
+      "texto": "  Marcos "
+     }
+    ],
+    "desde": 1,
+    "hasta": 1
+   },
+   "salida": [
+    {
+     "id": "x",
+     "tipo": "espacio",
+     "posicion": 0,
+     "texto": null
+    },
+    {
+     "id": "y",
+     "tipo": "titulo",
+     "posicion": 1,
+     "texto": "Marcos"
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 4,
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 2,
+      "texto": "Dormitorios"
+     }
+    ],
+    "desde": 0,
+    "hasta": 0
+   },
+   "salida": [
+    {
+     "id": "h",
+     "tipo": "titulo",
+     "posicion": 2,
+     "texto": "Dormitorios"
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 4,
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 2,
+      "texto": "Dormitorios"
+     }
+    ],
+    "desde": 0,
+    "hasta": 1
+   },
+   "salida": [
+    {
+     "id": "h",
+     "tipo": "titulo",
+     "posicion": 2,
+     "texto": "Dormitorios"
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 4,
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 2,
+      "texto": "Dormitorios"
+     }
+    ],
+    "desde": 0,
+    "hasta": 2
+   },
+   "salida": [
+    {
+     "id": "h",
+     "tipo": "titulo",
+     "posicion": 1,
+     "texto": "Dormitorios"
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 4,
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 2,
+      "texto": "Dormitorios"
+     }
+    ],
+    "desde": 0,
+    "hasta": 3
+   },
+   "salida": [
+    {
+     "id": "h",
+     "tipo": "titulo",
+     "posicion": 1,
+     "texto": "Dormitorios"
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 4,
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 2,
+      "texto": "Dormitorios"
+     }
+    ],
+    "desde": 1,
+    "hasta": 0
+   },
+   "salida": [
+    {
+     "id": "h",
+     "tipo": "titulo",
+     "posicion": 2,
+     "texto": "Dormitorios"
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 4,
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 2,
+      "texto": "Dormitorios"
+     }
+    ],
+    "desde": 1,
+    "hasta": 1
+   },
+   "salida": [
+    {
+     "id": "h",
+     "tipo": "titulo",
+     "posicion": 2,
+     "texto": "Dormitorios"
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 4,
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 2,
+      "texto": "Dormitorios"
+     }
+    ],
+    "desde": 1,
+    "hasta": 2
+   },
+   "salida": [
+    {
+     "id": "h",
+     "tipo": "titulo",
+     "posicion": 1,
+     "texto": "Dormitorios"
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 4,
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 2,
+      "texto": "Dormitorios"
+     }
+    ],
+    "desde": 1,
+    "hasta": 3
+   },
+   "salida": [
+    {
+     "id": "h",
+     "tipo": "titulo",
+     "posicion": 1,
+     "texto": "Dormitorios"
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 4,
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 2,
+      "texto": "Dormitorios"
+     }
+    ],
+    "desde": 2,
+    "hasta": 0
+   },
+   "salida": [
+    {
+     "id": "h",
+     "tipo": "titulo",
+     "posicion": 3,
+     "texto": "Dormitorios"
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 4,
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 2,
+      "texto": "Dormitorios"
+     }
+    ],
+    "desde": 2,
+    "hasta": 1
+   },
+   "salida": [
+    {
+     "id": "h",
+     "tipo": "titulo",
+     "posicion": 3,
+     "texto": "Dormitorios"
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 4,
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 2,
+      "texto": "Dormitorios"
+     }
+    ],
+    "desde": 2,
+    "hasta": 2
+   },
+   "salida": [
+    {
+     "id": "h",
+     "tipo": "titulo",
+     "posicion": 2,
+     "texto": "Dormitorios"
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 4,
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 2,
+      "texto": "Dormitorios"
+     }
+    ],
+    "desde": 2,
+    "hasta": 3
+   },
+   "salida": [
+    {
+     "id": "h",
+     "tipo": "titulo",
+     "posicion": 2,
+     "texto": "Dormitorios"
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 4,
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 2,
+      "texto": "Dormitorios"
+     }
+    ],
+    "desde": 3,
+    "hasta": 0
+   },
+   "salida": [
+    {
+     "id": "h",
+     "tipo": "titulo",
+     "posicion": 3,
+     "texto": "Dormitorios"
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 4,
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 2,
+      "texto": "Dormitorios"
+     }
+    ],
+    "desde": 3,
+    "hasta": 1
+   },
+   "salida": [
+    {
+     "id": "h",
+     "tipo": "titulo",
+     "posicion": 3,
+     "texto": "Dormitorios"
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 4,
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 2,
+      "texto": "Dormitorios"
+     }
+    ],
+    "desde": 3,
+    "hasta": 2
+   },
+   "salida": [
+    {
+     "id": "h",
+     "tipo": "titulo",
+     "posicion": 2,
+     "texto": "Dormitorios"
+    }
+   ]
+  },
+  {
+   "entrada": {
+    "total": 4,
+    "separadores": [
+     {
+      "id": "h",
+      "tipo": "titulo",
+      "posicion": 2,
+      "texto": "Dormitorios"
+     }
+    ],
+    "desde": 3,
+    "hasta": 3
+   },
+   "salida": [
+    {
+     "id": "h",
+     "tipo": "titulo",
+     "posicion": 2,
+     "texto": "Dormitorios"
+    }
+   ]
+  }
+ ]
+}

@@ -43,7 +43,8 @@ import { conIds } from './edicion';
 import { ErrorConflicto, ErrorUsuario, registrarError } from './errores';
 import { encolarEnTransaccion, type Encolable } from './integracion-bandeja';
 import { despertarIntegracion } from './integracion-envio';
-import { cotizacionSchema, estadoPersistidoSchema, tramosDescuentoSchema } from './persistencia-esquemas';
+import { cotizacionSchema, estadoPersistidoSchema, separadoresSchema, tramosDescuentoSchema } from './persistencia-esquemas';
+import { normalizarSeparadores } from '../negocio/separadores';
 import {
   COLUMNAS_DESPACHO_EXTRA,
   columnasDespacho,
@@ -135,6 +136,8 @@ type FilaCotizacion = ColumnasDespacho & {
   flete_descripcion: string | null;
   flete_cantidad: number | null;
   margen_cotizacion: number | null;
+  /** v36: separadores entre los ítems, como JSON; null sin separadores. */
+  separadores_json: string | null;
   creada_por: string | null;
   emitida_por: string | null;
   aprobada_por: string | null;
@@ -487,6 +490,7 @@ function cargar(db: Database.Database, ids: string[] | null): Cotizacion[] {
           fleteCantidad: f.flete_cantidad ?? 1,
           margenCotizacion: f.margen_cotizacion ?? null,
           observaciones: f.observaciones ?? null,
+          ...separadoresDesdeFila(f, reparadas.length),
           despacho: despachoDesdeFila(f),
           reglas: reglasDesdeJson(f.reglas_json),
           creadaPor: f.creada_por,
@@ -641,6 +645,25 @@ function insertarLineas(
       descuento_unitario: l.descuentoItem ? (l.descuentoUnitario ?? 0) : null,
     }),
   );
+}
+
+/**
+ * Separadores guardados (v36), solo si hay alguno: una cotización sin separadores no lleva la clave. Un JSON que no se
+ * puede leer se registra y se descarta: los separadores ordenan el documento, pero no cambian lo que se cotiza.
+ */
+function separadoresDesdeFila(f: { id: string; separadores_json: string | null }, total: number): Pick<Cotizacion, 'separadores'> {
+  if (!f.separadores_json) return {};
+  try {
+    const leidos = separadoresSchema.safeParse(JSON.parse(f.separadores_json));
+    if (leidos.success) {
+      const separadores = normalizarSeparadores(leidos.data, total);
+      return separadores.length ? { separadores } : {};
+    }
+  } catch {
+    // Se registra abajo.
+  }
+  registrarError('almacen', `Separadores ilegibles descartados en ${f.id}.`);
+  return {};
 }
 
 /** Escribe una cotización y reemplaza sus filas hijas. Valida antes de tocar la base. */
@@ -817,6 +840,13 @@ function persistirCotizacion(db: Database.Database, q: Cotizacion) {
       ],
     }),
   });
+
+  // Aparte del upsert principal: la columna es de v36 y así ese INSERT de 60 columnas no cambia.
+  const separadores = normalizarSeparadores(q.separadores, q.solicitudes.length);
+  db.prepare('UPDATE cotizaciones SET separadores_json = ? WHERE id = ?').run(
+    separadores.length ? JSON.stringify(separadores) : null,
+    q.id,
+  );
 
   for (const tabla of [
     'solicitudes',

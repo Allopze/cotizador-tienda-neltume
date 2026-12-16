@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import { LARGO_OBSERVACION_ITEM } from '../negocio/limites';
 import { FABRICAS } from '../negocio/estado';
+import { LARGO_TITULO_SEPARADOR, MAX_SEPARADORES, TIPOS_SEPARADOR } from '../negocio/separadores';
 const texto = z.string().max(300).nullable();
 /** Campos que el modelo a veces devuelve como texto («"2"»): se convierten antes de validar (auditoría BUG-052). */
-const CAMPOS_NUMERO = new Set(['cantidad', 'ancho', 'alto', 'valor', 'indice', 'anchoMin', 'anchoMax', 'largo', 'margen', 'monto', 'porcentaje', 'hasta']);
+const CAMPOS_NUMERO = new Set(['cantidad', 'ancho', 'alto', 'valor', 'indice', 'anchoMin', 'anchoMax', 'largo', 'margen', 'monto', 'porcentaje', 'hasta', 'antesDeItem', 'antesDeNuevo']);
 /** Listas de la respuesta que no pueden superar los 100 elementos del límite. */
 const LISTAS = ['items', 'agregar', 'quitar', 'asignaciones'];
 /**
@@ -143,6 +144,43 @@ const fleteChatSchema = z
   })
   .strict();
 export type FleteChat = z.infer<typeof fleteChatSchema>;
+/**
+ * Espacios en blanco, títulos y líneas entre los ítems del detalle, pedidos en el chat («pon el título Puertas sobre
+ * la primera», «una línea entre las puertas y los marcos»). Los índices de cambiar y quitar son los de
+ * borrador.separadores; un separador nuevo va antes del ítem `antesDeItem` (índice de borrador.items) o del ítem nuevo
+ * `antesDeNuevo` (posición en agregar); sin ninguno, al final.
+ */
+const separadoresChatSchema = z
+  .object({
+    agregar: z
+      .array(
+        z
+          .object({
+            tipo: z.enum(TIPOS_SEPARADOR),
+            texto: z.string().max(LARGO_TITULO_SEPARADOR).nullable(),
+            antesDeItem: z.number().int().nonnegative().nullable(),
+            antesDeNuevo: z.number().int().nonnegative().nullable(),
+          })
+          .strict(),
+      )
+      .max(20)
+      .optional(),
+    cambiar: z
+      .array(
+        z
+          .object({
+            indice: z.number().int().nonnegative(),
+            tipo: z.enum(TIPOS_SEPARADOR).optional(),
+            texto: z.string().max(LARGO_TITULO_SEPARADOR).nullable().optional(),
+          })
+          .strict(),
+      )
+      .max(MAX_SEPARADORES)
+      .optional(),
+    quitar: z.array(z.number().int().nonnegative()).max(MAX_SEPARADORES).optional(),
+  })
+  .strict();
+export type SeparadoresChat = z.infer<typeof separadoresChatSchema>;
 const modificarSchema = z
   .object({
     items: z
@@ -178,6 +216,7 @@ const modificarSchema = z
     cliente: clienteCambioSchema.optional(),
     /** Agrega o cambia la línea de flete; null la quita. */
     flete: fleteChatSchema.nullable().optional(),
+    separadores: separadoresChatSchema.optional(),
   })
   .strict();
 export type ModificacionCotizacion = z.infer<typeof modificarSchema>;

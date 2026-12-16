@@ -63,6 +63,15 @@ import { SeguimientoOperacion } from './seguimiento-operacion';
 import { DespachoCotizacion, esOtroTransportista } from './despacho-cotizacion';
 import { useCambioNumero } from './dialogos-cotizacion';
 import { usePreferencia } from './memoria-pantalla';
+import { AgregarSeparador, FilaNuevoSeparador, FilaSeparador } from './separadores-detalle';
+import {
+  filasDetalle,
+  MAX_SEPARADORES,
+  moverItemEnDetalle,
+  moverSeparador,
+  normalizarSeparadores,
+  type Separador,
+} from '@/negocio/separadores';
 
 export type Operacion =
   | 'chat'
@@ -88,6 +97,8 @@ export interface AccionesPanel {
   /** Guarda cambios directos; `campo` identifica qué control muestra «Guardando…». */
   editar: (cambios: CambiosEdicion, campo: string) => Promise<boolean>;
   reordenar: (desde: number, hasta: number) => Promise<boolean>;
+  /** Reemplaza los espacios, títulos y líneas entre los ítems; `campo` identifica qué control muestra «Guardando…». */
+  separadores: (separadores: Separador[], campo: string) => Promise<boolean>;
   deshacer: () => Promise<boolean>;
   rehacer: () => Promise<boolean>;
   puedeDeshacer: boolean;
@@ -324,6 +335,8 @@ export function CotizacionPanel({
    */
   const [modoCliente, setModoCliente] = usePreferencia('modo-cliente');
   const [arrastrado, setArrastrado] = useState<number | null>(null);
+  /** Producto bajo el que está abierto el formulario «Separador debajo». */
+  const [separadorDebajo, setSeparadorDebajo] = useState<number | null>(null);
   const [destinoArrastre, setDestinoArrastre] = useState<number | null>(null);
   const indiceArrastrado = useRef<number | null>(null);
   /** Cotización en la que se pidió «Agregar flete»: muestra la línea en $0 hasta que se guarde un valor. */
@@ -442,6 +455,20 @@ export function CotizacionPanel({
   const indicePendiente = actual.incompletos[0]?.indice ?? medidasPendientes[0];
   const cantidadPendientes = actual.incompletos.length + medidasPendientes.length;
   const conPrecio = actual.solicitudes.length - new Set(actual.incompletos.map((p) => p.indice)).size;
+  // Espacios, títulos y líneas entre los productos: el detalle se recorre fila por fila, ítems y separadores juntos.
+  const separadores = normalizarSeparadores(actual.separadores, actual.solicitudes.length);
+  const filas = filasDetalle(actual.solicitudes.length, separadores);
+  const filaDeItem = new Map(filas.flatMap((f, k) => (f.tipo === 'item' ? [[f.indice, k] as const] : [])));
+  const nombreProductoDetalle = (i: number) => {
+    const s = actual.solicitudes[i];
+    return esPersonalizado(s) ? s.modelo || 'Producto personalizado' : descripcionItem(actual, i);
+  };
+  const nombresProductos = actual.solicitudes.map((_, i) => nombreProductoDetalle(i));
+  /** Sube o baja un ítem una fila: junto a un separador, el ítem pasa al otro lado sin reordenar los productos. */
+  const moverItem = (indice: number, hacia: 'arriba' | 'abajo') => {
+    const r = moverItemEnDetalle(separadores, indice, hacia, actual.solicitudes.length);
+    return r.reordenar ? acciones.reordenar(r.reordenar.desde, r.reordenar.hasta) : acciones.separadores(r.separadores, 'separadores');
+  };
   const controlesEdicion = () => (
     <>
       <button
@@ -478,6 +505,14 @@ export function CotizacionPanel({
       <button type="button" className="button secondary small" disabled={ocupado} onClick={agregarProducto}>
         + Agregar producto
       </button>
+      {actual.solicitudes.length > 0 && (
+        <AgregarSeparador
+          productos={nombresProductos}
+          separadores={separadores}
+          disabled={!editable}
+          guardar={(lista) => acciones.separadores(lista, 'separadores.nuevo')}
+        />
+      )}
       {conProductos && !conFlete && (
         <button
           type="button"
@@ -609,7 +644,41 @@ export function CotizacionPanel({
                 </tr>
               </thead>
               <tbody>
-                {actual.solicitudes.map((s, i) => {
+                {filas.map((fila, k) => {
+                  if (fila.tipo === 'separador') {
+                    const sep = fila.separador;
+                    return (
+                      <FilaSeparador
+                        key={`separador-${sep.id}`}
+                        separador={sep}
+                        editable={editable}
+                        conAcciones={conQuitar}
+                        guardando={guardando === `separador.${sep.id}`}
+                        primera={k === 0}
+                        ultima={k === filas.length - 1}
+                        guardarTexto={(texto) =>
+                          acciones.separadores(
+                            separadores.map((x) => (x.id === sep.id ? { ...x, texto } : x)),
+                            `separador.${sep.id}`,
+                          )
+                        }
+                        mover={(hacia) =>
+                          void acciones.separadores(
+                            moverSeparador(separadores, sep.id, hacia, actual.solicitudes.length),
+                            'separadores',
+                          )
+                        }
+                        quitar={() =>
+                          void acciones.separadores(
+                            separadores.filter((x) => x.id !== sep.id),
+                            'separadores',
+                          )
+                        }
+                      />
+                    );
+                  }
+                  const i = fila.indice;
+                  const s = actual.solicitudes[i];
                   // La identidad la asigna el servidor y viaja con el ítem: al quitar, mover o cambiar otro ítem,
                   // el campo abierto sigue siendo del mismo producto (auditoría BUG-001). Sin id (datos de antes de
                   // v29) se conserva la identidad anterior como respaldo.
@@ -996,8 +1065,8 @@ export function CotizacionPanel({
                               <button
                                 type="button"
                                 className="move-item"
-                                onClick={() => void acciones.reordenar(i, i - 1)}
-                                disabled={!editable || i === 0}
+                                onClick={() => void moverItem(i, 'arriba')}
+                                disabled={!editable || filaDeItem.get(i) === 0}
                                 aria-label={`Mover ítem ${i + 1} hacia arriba: ${descripcion}`}
                                 title="Mover hacia arriba"
                               >
@@ -1006,12 +1075,26 @@ export function CotizacionPanel({
                               <button
                                 type="button"
                                 className="move-item"
-                                onClick={() => void acciones.reordenar(i, i + 1)}
-                                disabled={!editable || i === actual.solicitudes.length - 1}
+                                onClick={() => void moverItem(i, 'abajo')}
+                                disabled={!editable || filaDeItem.get(i) === filas.length - 1}
                                 aria-label={`Mover ítem ${i + 1} hacia abajo: ${descripcion}`}
                                 title="Mover hacia abajo"
                               >
                                 ↓
+                              </button>
+                              <button
+                                type="button"
+                                className="move-item separador-debajo"
+                                onClick={() => setSeparadorDebajo(separadorDebajo === i ? null : i)}
+                                disabled={!editable || separadores.length >= MAX_SEPARADORES}
+                                aria-expanded={separadorDebajo === i}
+                                aria-label={`Separador debajo del ítem ${i + 1}: ${descripcion}`}
+                                title="Separador debajo: un título, un espacio o una línea bajo este producto"
+                              >
+                                <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false">
+                                  <path d="M2 11.5h12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                                  <path d="M8 2.5v5M5.5 5h5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                                </svg>
                               </button>
                               <button
                                 type="button"
@@ -1391,6 +1474,22 @@ export function CotizacionPanel({
                             </details>
                           </td>
                         </tr>
+                      )}
+                      {separadorDebajo === i && editable && (
+                        <FilaNuevoSeparador
+                          indice={i}
+                          productos={nombresProductos}
+                          separadores={separadores}
+                          disabled={!editable}
+                          guardar={(lista) => acciones.separadores(lista, 'separadores.nuevo')}
+                          columnas={conQuitar ? 5 : 4}
+                          cerrar={() => {
+                            setSeparadorDebajo(null);
+                            requestAnimationFrame(() =>
+                              document.querySelector<HTMLButtonElement>(`#producto-${i} .separador-debajo`)?.focus(),
+                            );
+                          }}
+                        />
                       )}
                     </Fragment>
                   );

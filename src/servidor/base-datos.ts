@@ -9,7 +9,7 @@ import { repararEsquema, revisarEsquema, type DiferenciaEsquema } from './esquem
 import { migrarDesde30 } from './migraciones-recientes';
 
 /** Versión del esquema que deja `crearEsquema`; las pruebas de migración la comparan con `user_version`. */
-export const VERSION_ESQUEMA = 35;
+export const VERSION_ESQUEMA = 36;
 const SQLITE_GLOBAL = '__neltumeSqliteConnections';
 const SQLITE_CLEANUP = '__neltumeSqliteCleanup';
 type GlobalWithConnections = typeof globalThis & {
@@ -561,6 +561,14 @@ function aplicarMigraciones(db: Database.Database) {
       // `emisiones_en_curso.numero`). Esta migración solo sube la versión para que esas bases pasen por
       // `repararEsquema`, que agrega lo que falte sin tocar los datos.
       db.exec('PRAGMA user_version = 35;');
+    }).immediate();
+  if (version < 36)
+    db.transaction(() => {
+      // v36: separadores entre los ítems de la cotización (espacios, títulos y líneas; `negocio/separadores.ts`), como
+      // JSON. Solo agrega la columna vacía: las cotizaciones existentes quedan sin separadores.
+      const columnas = (db.pragma('table_info(cotizaciones)') as { name: string }[]).map((c) => c.name);
+      if (!columnas.includes('separadores_json')) db.exec('ALTER TABLE cotizaciones ADD COLUMN separadores_json TEXT;');
+      db.exec('PRAGMA user_version = 36;');
     }).immediate();
 }
 

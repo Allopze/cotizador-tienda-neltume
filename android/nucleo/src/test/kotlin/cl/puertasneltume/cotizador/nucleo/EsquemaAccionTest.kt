@@ -27,6 +27,9 @@ import kotlinx.serialization.json.put
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.fail
+import cl.puertasneltume.cotizador.nucleo.modelo.Separador
+import kotlinx.serialization.json.JsonArray
+import cl.puertasneltume.cotizador.nucleo.modelo.TipoSeparador
 
 /**
  * Cada cuerpo que arma la app para `POST /api/accion` cumple el esquema del servidor (accion.schema.json, generado
@@ -56,6 +59,9 @@ class EsquemaAccionTest {
         "regenerar_pdf" to Acciones.regenerarPdf(id, v, "nota", Fabrica.PANGUIPULLI),
         "retroceder_operacion" to Acciones.retrocederOperacion(id, v, "Se registró por error"),
         "reordenar" to Acciones.reordenar(id, v, 0, 2),
+        "reordenar con separadores" to Acciones.reordenar(id, v, 0, 1, listOf(Separador("s", TipoSeparador.TITULO, 1, "Baños"), Separador("e", TipoSeparador.ESPACIO, 2))),
+        "separadores como lista" to Acciones.separadores(id, v, listOf(Separador("l", TipoSeparador.LINEA, 0))),
+        "restaurar_items con separadores" to Acciones.restaurarItems(id, v, JsonArray(emptyList()), listOf(Separador("s", TipoSeparador.TITULO, 0, "Puertas"))),
         "duplicar_item" to Acciones.duplicarItem(id, v, 1),
         "restaurar_items" to Acciones.restaurarItems(id, v, buildJsonArray {
             add(buildJsonObject {
@@ -68,6 +74,19 @@ class EsquemaAccionTest {
                 put("cantidad", 3)
                 put("tipoMedida", "hoja")
                 put("fabrica", "panguipulli")
+            })
+        }),
+        "separadores" to Acciones.separadores(id, v, buildJsonArray {
+            add(buildJsonObject {
+                put("id", "sep-1")
+                put("tipo", "titulo")
+                put("posicion", 0)
+                put("texto", "Puertas interiores")
+            })
+            add(buildJsonObject {
+                put("id", "sep-2")
+                put("tipo", "linea")
+                put("posicion", 1)
             })
         }),
         "emitir" to Acciones.emitir(id, v),

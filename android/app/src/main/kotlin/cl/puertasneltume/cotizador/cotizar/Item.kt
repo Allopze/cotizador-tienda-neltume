@@ -120,6 +120,11 @@ fun TarjetaItem(
     abrirDetalle: () -> Unit,
     abrirReferencias: () -> Unit,
     agarre: Modifier,
+    /** Si hay una fila arriba o abajo en el detalle (un separador cuenta): las flechas pasan al ítem al otro lado. */
+    puedeSubir: Boolean = v.indice > 0,
+    puedeBajar: Boolean = v.indice < q.solicitudes.size - 1,
+    /** «Separador debajo»: abre el diálogo para poner un título, espacio o línea bajo este ítem. */
+    agregarSeparadorDebajo: (() -> Unit)? = null,
 ) {
     val c = Neltume.colores
     val haptico = LocalHapticFeedback.current
@@ -132,7 +137,6 @@ fun TarjetaItem(
             vm.quitar(v.indice)
         }
     }
-    val total = q.solicitudes.size
     val resalte = remember { androidx.compose.animation.Animatable(Color.Transparent) }
     LaunchedEffect(resaltado) {
         if (resaltado != null) {
@@ -150,8 +154,9 @@ fun TarjetaItem(
         if (editable) {
             add(CustomAccessibilityAction("Quitar ítem") { confirmarQuitar = true; true })
             add(CustomAccessibilityAction("Duplicar línea") { vm.duplicarLinea(v.indice); true })
-            if (v.indice > 0) add(CustomAccessibilityAction("Mover arriba") { vm.reordenar(v.indice, v.indice - 1); true })
-            if (v.indice < total - 1) add(CustomAccessibilityAction("Mover abajo") { vm.reordenar(v.indice, v.indice + 1); true })
+            if (puedeSubir) add(CustomAccessibilityAction("Mover arriba") { vm.moverItem(v.indice, arriba = true); true })
+            if (puedeBajar) add(CustomAccessibilityAction("Mover abajo") { vm.moverItem(v.indice, arriba = false); true })
+            agregarSeparadorDebajo?.let { add(CustomAccessibilityAction("Separador debajo") { it(); true }) }
         }
     }
     SwipeToDismissBox(
@@ -214,8 +219,9 @@ fun TarjetaItem(
                         ItemMenu("Referencias del cliente", Iconos.Clip) { menu = false; abrirReferencias() }
                         if (editable) {
                             ItemMenu("Duplicar línea", Iconos.Duplicar) { menu = false; vm.duplicarLinea(v.indice) }
-                            if (v.indice > 0) ItemMenu("Mover arriba", Iconos.FlechaArriba) { menu = false; vm.reordenar(v.indice, v.indice - 1) }
-                            if (v.indice < total - 1) ItemMenu("Mover abajo", Iconos.FlechaAbajo) { menu = false; vm.reordenar(v.indice, v.indice + 1) }
+                            if (puedeSubir) ItemMenu("Mover arriba", Iconos.FlechaArriba) { menu = false; vm.moverItem(v.indice, arriba = true) }
+                            if (puedeBajar) ItemMenu("Mover abajo", Iconos.FlechaAbajo) { menu = false; vm.moverItem(v.indice, arriba = false) }
+                            agregarSeparadorDebajo?.let { agregar -> ItemMenu("Separador debajo", Iconos.Lista) { menu = false; agregar() } }
                             ItemMenu("Quitar", Iconos.Basura, peligro = true) { menu = false; confirmarQuitar = true }
                         }
                     }

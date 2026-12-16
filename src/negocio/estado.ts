@@ -6,6 +6,7 @@ import { ANTICIPO_MINIMO, ANTICIPO_TEXTO } from './limites';
 import { fechaLocal } from './vigencia';
 import { esLibre } from './personalizados';
 import type { Mensaje } from './charla';
+import type { Separador } from './separadores';
 export { sumarCharla, type Mensaje } from './charla';
 /**
  * borrador → emitida → aprobada. Una emitida pasa a «reemplazada» cuando se emite su revisión o se
@@ -234,6 +235,11 @@ export interface Cotizacion {
   margenCotizacion?: number | null;
   /** Texto comercial o instrucciones que deben acompañar al documento. */
   observaciones?: string | null;
+  /**
+   * Espacios, títulos y líneas entre los ítems (`separadores.ts`). Solo ordenan el detalle de la cotización al cliente:
+   * no son ítems ni tienen precio. Ausente en las guardadas antes de v36.
+   */
+  separadores?: Separador[];
   /** Datos de despacho que se pueden preparar antes de aprobar. */
   despacho?: Despacho | null;
   /** Reglas congeladas para que una cotización no cambie si luego se ajusta la configuración. */

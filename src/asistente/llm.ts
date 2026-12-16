@@ -30,11 +30,13 @@ import {
   normalizarSalida,
   responderSchema,
   salidaSchema,
+  type SeparadoresChat,
 } from './esquemas';
 import type { ModeloMapa } from '../catalogo/mapa';
 import type { Cliente, SolicitudItem } from '../catalogo/tipos';
 import type { EstadoCotizacion, EstadoOperativo, Fabrica, Mensaje } from '../negocio/estado';
 import { esLibre } from '../negocio/personalizados';
+import { normalizarSeparadores, type Separador, type TipoSeparador } from '../negocio/separadores';
 /** Lo que la IA ve de cada ítem: textos y medidas, nunca precios ni márgenes. */
 export type ItemContexto = { indice: number } & Pick<
   SolicitudItem,
@@ -51,6 +53,13 @@ export type ItemContexto = { indice: number } & Pick<
   | 'fabrica'
   | 'libre'
 >;
+/** Lo que la IA ve de un separador: su tipo, el título y el ítem que queda justo debajo (null si va al final). */
+export interface SeparadorContexto {
+  indice: number;
+  tipo: TipoSeparador;
+  texto: string | null;
+  antesDeItem: number | null;
+}
 /** Números de la cotización y de sus notas de pedido, para entender qué documento renumerar. */
 export interface DocumentosContexto {
   estado: EstadoCotizacion;
@@ -67,7 +76,8 @@ export interface ContextoLLM {
   referencia: { numero: number | null; estado: EstadoCotizacion } | null;
   /** Últimos turnos, solo texto: permite responder a una pregunta previa del asistente. */
   historial: Mensaje[];
-  borrador: { items: ItemContexto[]; cliente: Cliente };
+  /** `separadores` solo si la cotización tiene alguno (ver modificar_cotizacion). */
+  borrador: { items: ItemContexto[]; cliente: Cliente; separadores?: SeparadorContexto[] };
   /** La cotización de la conversación ya emitida: su número y los de sus notas. Ausente en un borrador sin número. */
   documentos?: DocumentosContexto;
   modelos: string[];
@@ -133,6 +143,7 @@ Todo cambio en los ítems o en los datos del cliente se registra con modificar_c
 - quitar: índices de los ítems que se eliminan.
 - cliente: solo los campos que cambian.
 - flete: la línea de flete, si el mensaje la agrega o la cambia (ver Flete); null la quita.
+- separadores: espacios en blanco, títulos o líneas entre los ítems del detalle, solo si el mensaje los pide («pon el título Puertas interiores sobre la primera», «deja un espacio entre las puertas y los marcos», «una línea después de la Molco», «quita el título Marcos»). En agregar, cada uno lleva tipo ("espacio", "titulo" o "linea"), texto (el título tal como lo pide la persona; null en espacio y linea) y dónde va: antesDeItem es el indice en borrador.items del ítem que queda justo debajo; antesDeNuevo, la posición en agregar (desde 0) de un ítem nuevo de este mismo mensaje; con los dos null va al final. «Después de la Molco» es antes del ítem siguiente, o al final si la Molco es el último. borrador.separadores trae los que ya están, cada uno con su indice, tipo, texto y antesDeItem: cambiar (indice y lo que cambia) y quitar usan ese indice. Un título no es un producto: nunca lo registres en agregar.
 Los índices son los de borrador.items antes de aplicar los cambios. Nunca repitas ítems que no cambian. Si el mensaje completa un dato pendiente de un ítem (por ejemplo la madera que faltaba), edita ese ítem: no agregues otro. Si no puedes identificar con seguridad a qué ítem se refiere, usa responder para preguntar cuál.
 En una cotización anterior, borrador es la cotización objetivo y sus ítems son la fuente de verdad; entiende expresiones como «de 3 a 8» comparando el mensaje con las cantidades actuales.
 
@@ -327,6 +338,7 @@ export function contextoSeguro(
     maderas?: Record<string, string[]>;
     catalogo?: ModeloMapa[];
     documentos?: DocumentosContexto;
+    separadores?: Separador[];
   } = {},
 ): ContextoLLM {
   // Proyección explícita: no serializar cotizaciones, líneas, catálogo ni montos. El historial
@@ -364,6 +376,7 @@ export function contextoSeguro(
         comuna: cliente.comuna,
         proyecto: cliente.proyecto,
       },
+      ...(extras.separadores?.length ? { separadores: separadoresContexto(extras.separadores, items.length) } : {}),
     },
     ...(extras.documentos ? { documentos: extras.documentos } : {}),
     modelos,
@@ -378,6 +391,15 @@ export function contextoSeguro(
     catalogo: extras.catalogo ?? [],
   };
 }
+/** Separadores en el orden del detalle, con el ítem que tiene debajo cada uno (null: al final). */
+export function separadoresContexto(separadores: readonly Separador[], total: number): SeparadorContexto[] {
+  return normalizarSeparadores(separadores, total).map((s, indice) => ({
+    indice,
+    tipo: s.tipo,
+    texto: s.texto ?? null,
+    antesDeItem: s.posicion < total ? s.posicion : null,
+  }));
+}
 export type Definiciones = readonly (readonly [string, string, z.ZodType])[];
 /**
  * La IA solo informa cambios (agregar, editar por índice, quitar): así no puede alterar, en un pedido largo,
@@ -387,7 +409,7 @@ export type Definiciones = readonly (readonly [string, string, z.ZodType])[];
 export const HERRAMIENTAS_COTIZACION: Definiciones = [
   [
     'modificar_cotizacion',
-    'Aplica al borrador los cambios del mensaje: agrega ítems, edita ítems por índice (también el precio o el descuento que escribe la persona), quita ítems, actualiza datos del cliente y agrega, cambia o quita la línea de flete.',
+    'Aplica al borrador los cambios del mensaje: agrega ítems, edita ítems por índice (también el precio o el descuento que escribe la persona), quita ítems, actualiza datos del cliente, agrega, cambia o quita la línea de flete y pone, cambia o quita espacios, títulos y líneas entre los ítems.',
     modificarPedidoSchema,
   ],
   ['aprobar_cotizacion', 'Aprueba una cotización emitida por número explícito.', aprobarSchema],
@@ -462,6 +484,33 @@ const mismoNombre = (t: string) =>
  * Por qué no se puede usar una respuesta, en palabras para el modelo; null si sirve. Revisa el formato y
  * los índices contra el borrador que vio: errores que el modelo corrige solo si se le dicen.
  */
+/** Índices de separadores que no existen: se le explica a la IA para que lo corrija en el reintento. */
+function revisarSeparadores(
+  separadores: SeparadoresChat | undefined,
+  totalItems: number,
+  agregados: number,
+  totalSeparadores: number,
+): string | null {
+  if (!separadores) return null;
+  for (const a of separadores.agregar ?? []) {
+    if (a.antesDeItem != null && a.antesDeNuevo != null)
+      return 'Un separador nuevo lleva antesDeItem o antesDeNuevo, no los dos.';
+    if (a.antesDeItem != null && a.antesDeItem >= totalItems)
+      return `El separador va antes del ítem ${a.antesDeItem}, que no existe: borrador.items tiene ${totalItems} ítem${totalItems === 1 ? '' : 's'}. Para dejarlo al final usa antesDeItem null.`;
+    if (a.antesDeNuevo != null && a.antesDeNuevo >= agregados)
+      return `El separador va antes del ítem nuevo ${a.antesDeNuevo}, pero agregar trae ${agregados}.`;
+    if (a.tipo === 'titulo' && !a.texto?.trim()) return 'Un separador de tipo titulo necesita su texto.';
+  }
+  const fuera = [...(separadores.cambiar ?? []).map((c) => c.indice), ...(separadores.quitar ?? [])].find(
+    (i) => i >= totalSeparadores,
+  );
+  if (fuera !== undefined)
+    return totalSeparadores
+      ? `El separador ${fuera} no existe: borrador.separadores tiene ${totalSeparadores} (índices desde 0).`
+      : 'La cotización no tiene separadores: para poner uno usa separadores.agregar.';
+  return null;
+}
+
 export function problemaSalida(salida: unknown, contexto: ContextoLLM): string | null {
   if (salida === null || salida === undefined)
     return 'No llamaste exactamente una herramienta o la respuesta quedó incompleta.';
@@ -489,6 +538,8 @@ export function problemaSalida(salida: unknown, contexto: ContextoLLM): string |
     return null;
   }
   if (res.name !== 'modificar_cotizacion') return null;
+  const errorSeparadores = revisarSeparadores(res.input.separadores, total, res.input.agregar?.length ?? 0, contexto.borrador.separadores?.length ?? 0);
+  if (errorSeparadores) return errorSeparadores;
   const indices = [
     ...(res.input.items ?? []).map((i) => i.indice),
     ...(res.input.quitar ?? []),

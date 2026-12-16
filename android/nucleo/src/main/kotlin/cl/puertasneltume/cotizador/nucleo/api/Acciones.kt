@@ -8,6 +8,7 @@ import cl.puertasneltume.cotizador.nucleo.modelo.Fabrica
 import cl.puertasneltume.cotizador.nucleo.modelo.Mensaje
 import cl.puertasneltume.cotizador.nucleo.modelo.ReceptorFacturacion
 import cl.puertasneltume.cotizador.nucleo.modelo.ReferenciaItem
+import cl.puertasneltume.cotizador.nucleo.modelo.Separador
 import cl.puertasneltume.cotizador.nucleo.modelo.TipoDocumento
 import cl.puertasneltume.cotizador.nucleo.modelo.TipoMedida
 import kotlinx.serialization.json.JsonArray
@@ -123,17 +124,37 @@ object Acciones {
 
     fun quitar(id: String, actualizada: String, indice: Int) = base("quitar", id, actualizada) { put("indice", indice) }
 
-    fun reordenar(id: String, actualizada: String, desde: Int, hasta: Int) = base("reordenar", id, actualizada) {
-        put("desde", desde)
-        put("hasta", hasta)
-    }
+    /** `separadores`: cómo quedan si el ítem se arrastró al otro lado de alguno; sin ellos, siguen a los demás ítems. */
+    fun reordenar(id: String, actualizada: String, desde: Int, hasta: Int, separadores: List<Separador>? = null) =
+        base("reordenar", id, actualizada) {
+            put("desde", desde)
+            put("hasta", hasta)
+            if (separadores != null) put("separadores", separadoresJson(separadores))
+        }
 
     fun duplicarItem(id: String, actualizada: String, indice: Int) =
         base("duplicar_item", id, actualizada) { put("indice", indice) }
 
     /** Vuelve a dejar los ítems como estaban (deshacer y rehacer). `items` son las solicitudes guardadas. */
-    fun restaurarItems(id: String, actualizada: String, items: JsonArray) =
-        base("restaurar_items", id, actualizada) { put("items", items) }
+    fun restaurarItems(id: String, actualizada: String, items: JsonArray, separadores: List<Separador>? = null) =
+        base("restaurar_items", id, actualizada) {
+            put("items", items)
+            if (separadores != null) put("separadores", separadoresJson(separadores))
+        }
+
+    /**
+     * Espacios, títulos y líneas entre los ítems (`separadores` de la cotización): la lista completa tal como debe
+     * quedar. Cada uno lleva `id`, `tipo` ("espacio", "titulo" o "linea"), `posicion` (ítems sobre él) y, el título,
+     * su `texto`.
+     */
+    fun separadores(id: String, actualizada: String, separadores: JsonArray) =
+        base("separadores", id, actualizada) { put("separadores", separadores) }
+
+    fun separadores(id: String, actualizada: String, separadores: List<Separador>) =
+        separadores(id, actualizada, separadoresJson(separadores))
+
+    private fun separadoresJson(separadores: List<Separador>): JsonArray =
+        JsonNeltume.encodeToJsonElement(separadores) as JsonArray
 
     fun emitir(id: String, actualizada: String, numero: Int? = null) = base("emitir", id, actualizada) {
         if (numero != null) put("numero", numero)

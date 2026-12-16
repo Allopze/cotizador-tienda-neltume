@@ -3,12 +3,14 @@ package cl.puertasneltume.cotizador.nucleo.reglas
 import cl.puertasneltume.cotizador.nucleo.api.Acciones
 import cl.puertasneltume.cotizador.nucleo.modelo.Cliente
 import cl.puertasneltume.cotizador.nucleo.modelo.Cotizacion
+import cl.puertasneltume.cotizador.nucleo.modelo.Separador
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlin.math.roundToLong
 
 // Deshacer y rehacer de la web (src/app/cotizador.tsx): instantáneas de los ítems y de los datos generales, hasta 30,
-// que se reenvían con `editar` (lo general) y `restaurar_items` (los ítems, tal como los guardó el servidor).
+// que se reenvían con `editar` (lo general) y `restaurar_items` (los ítems, tal como los guardó el servidor, y los
+// separadores entre ellos).
 
 const val MAX_ACCIONES_HISTORIAL = 30
 
@@ -23,11 +25,13 @@ data class DatosGenerales(
     val observaciones: String?,
 )
 
-data class Instantanea(val solicitudes: JsonArray, val general: DatosGenerales)
+/** Los ítems tal como los guardó el servidor, los separadores entre ellos y los datos generales. */
+data class Instantanea(val solicitudes: JsonArray, val general: DatosGenerales, val separadores: List<Separador> = emptyList())
 
 fun instantaneaDe(q: Cotizacion, solicitudes: JsonArray) = Instantanea(
     solicitudes,
-    DatosGenerales(
+    separadores = normalizarSeparadores(q.separadores, q.solicitudes.size),
+    general = DatosGenerales(
         cliente = q.cliente,
         descuento = q.descuento,
         descuentoManual = q.descuentoManual == true,

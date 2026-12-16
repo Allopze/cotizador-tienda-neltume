@@ -2,6 +2,7 @@
 // arman una acción (chat.ts, edicion.ts) los usen sin importar el servicio completo.
 import type { Cliente, Familia, ReferenciaItem, SolicitudItem } from '../catalogo/tipos';
 import type { Cotizacion, Despacho, Fabrica, Mensaje } from '../negocio/estado';
+import type { Separador } from '../negocio/separadores';
 import type { ReceptorFacturacion, TipoDocumentoTributario } from '../negocio/facturacion';
 import type { TarifaStarkenAplicada } from '../negocio/starken';
 import type { NivelRazonamiento } from '../asistente/configuracion';
@@ -32,7 +33,8 @@ export type Accion =
       razonamiento?: NivelRazonamiento;
     }
   | { tipo: 'quitar'; id: string; actualizada: string; indice: number }
-  | { tipo: 'reordenar'; id: string; actualizada: string; desde: number; hasta: number }
+  /** `separadores`: cómo quedan, si el ítem se arrastró por encima de alguno; sin ellos, siguen a los demás ítems. */
+  | { tipo: 'reordenar'; id: string; actualizada: string; desde: number; hasta: number; separadores?: Separador[] }
   /** Copia un ítem con todos sus datos (precio propio, descuento, observaciones, fotos, fábrica) justo debajo. */
   | { tipo: 'duplicar_item'; id: string; actualizada: string; indice: number }
   | { tipo: 'restaurar_borrador'; id: string; actualizada: string }
@@ -40,7 +42,10 @@ export type Accion =
   /** Recupera un PDF perdido; el de una nota se indica con su fábrica (sin ella, la única nota). */
   | { tipo: 'regenerar_pdf'; id: string; actualizada: string; documento: 'cotizacion' | 'nota'; fabrica?: Fabrica }
   | { tipo: 'retroceder_operacion'; id: string; actualizada: string; motivo: string }
-  | { tipo: 'restaurar_items'; id: string; actualizada: string; items: SolicitudItem[] }
+  /** Deshacer/Rehacer: los ítems y, desde la web, los separadores (sin ellos, cada separador sigue a su ítem). */
+  | { tipo: 'restaurar_items'; id: string; actualizada: string; items: SolicitudItem[]; separadores?: Separador[] }
+  /** Reemplaza los espacios, títulos y líneas entre los ítems por la lista dada. */
+  | { tipo: 'separadores'; id: string; actualizada: string; separadores: Separador[] }
   | {
       tipo: 'agregar_producto';
       id?: string;

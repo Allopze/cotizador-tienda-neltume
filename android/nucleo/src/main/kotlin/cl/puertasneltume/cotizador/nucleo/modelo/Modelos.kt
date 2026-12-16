@@ -55,6 +55,23 @@ enum class Fabrica {
     val clave: String get() = name.lowercase()
 }
 
+/** Separador entre los ítems del detalle (src/negocio/separadores.ts): no es un ítem ni tiene precio. */
+@Serializable
+enum class TipoSeparador(val nombre: String) {
+    @SerialName("espacio") ESPACIO("Espacio en blanco"),
+    @SerialName("titulo") TITULO("Título"),
+    @SerialName("linea") LINEA("Línea"),
+}
+
+/** `posicion`: cuántos ítems quedan sobre el separador (0 antes del primero; el total, después del último). */
+@Serializable
+data class Separador(
+    val id: String,
+    val tipo: TipoSeparador,
+    val posicion: Int,
+    val texto: String? = null,
+)
+
 @Serializable
 enum class TipoMedida {
     @SerialName("hoja") HOJA,
@@ -319,6 +336,8 @@ data class Cotizacion(
     val fleteCantidad: Int? = null,
     val margenCotizacion: Double? = null,
     val observaciones: String? = null,
+    /** Espacios, títulos y líneas entre los ítems; ausente si la cotización no tiene. */
+    val separadores: List<Separador> = emptyList(),
     val despacho: Despacho? = null,
     val reglas: ReglasComerciales? = null,
     val creadaPor: String? = null,

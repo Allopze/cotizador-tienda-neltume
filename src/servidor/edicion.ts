@@ -27,6 +27,7 @@ import type { Accion, CambiosCotizacion } from './acciones';
 import { sanearReferencias } from './archivos-referencia';
 import { ErrorNoEncontrado, ErrorUsuario } from './errores';
 import { aplicarReceptor } from './receptor-despacho';
+import { LARGO_TITULO_SEPARADOR, type Separador } from '../negocio/separadores';
 
 type Editar = Extract<Accion, { tipo: 'editar' }>;
 /** Cambio de un ítem pedido desde el detalle. */
@@ -49,6 +50,19 @@ export const limpiarTextoLibre = (valor: unknown, max: number) =>
   typeof valor === 'string'
     ? valor.replace(BIDI, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, max) || null
     : null;
+
+/**
+ * Separadores tal como llegan de la interfaz o del chat, con el título limpio (sin espacios de más ni caracteres de
+ * control de dirección, hasta el largo permitido) y una identidad propia para el que no la traiga.
+ */
+export function sanearSeparadores(separadores: readonly Separador[]): Separador[] {
+  return separadores.map((s) => ({
+    id: s.id || randomUUID(),
+    tipo: s.tipo,
+    posicion: s.posicion,
+    texto: s.tipo === 'titulo' ? limpiarTexto(s.texto, LARGO_TITULO_SEPARADOR) : null,
+  }));
+}
 
 /**
  * Identidad estable por ítem: asigna un id a los que no lo tengan (un ítem recién agregado o datos anteriores a

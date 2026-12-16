@@ -27,6 +27,7 @@ import kotlinx.serialization.json.jsonObject
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import cl.puertasneltume.cotizador.nucleo.modelo.TipoSeparador
 
 /**
  * Las respuestas reales del servidor (guardadas por android/scripts/contrato.mjs) se leen con los modelos de la app.
@@ -68,6 +69,11 @@ class ContratoTest {
         assertTrue(leer("resultado-emitir", Resultado.serializer()).archivo != null)
         assertTrue(leer("resultado-nota", Resultado.serializer()).archivo?.startsWith("nota-pedido") == true)
         assertTrue(leer("resultado-chat", Resultado.serializer()).cambios != null)
+        // Los separadores llegan con su tipo, su lugar y, el título, su texto.
+        val separadores = leer("resultado-separadores", Resultado.serializer()).cotizacion.separadores
+        assertEquals(listOf(TipoSeparador.TITULO, TipoSeparador.ESPACIO, TipoSeparador.LINEA), separadores.map { it.tipo })
+        assertEquals(listOf(0, 1, 1), separadores.map { it.posicion })
+        assertEquals("Puertas interiores", separadores.first().texto)
         val efimera = leer("resultado-efimera", Resultado.serializer())
         assertTrue(efimera.efimera)
         if (javaClass.getResource("/contrato/respuestas/detalle-pendiente.json") != null) {

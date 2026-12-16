@@ -5,6 +5,7 @@ import { REGLAS } from '../negocio/precios';
 import { LARGO_OBSERVACION_ITEM, MARGEN_MAX, MARGEN_MIN } from '../negocio/limites';
 import { FABRICAS, leerEstadoOperativo } from '../negocio/estado';
 import { documentoTributarioSchema, receptorFacturacionPersistidoSchema } from './facturacion-esquemas';
+import { LARGO_TITULO_SEPARADOR, MAX_SEPARADORES, TIPOS_SEPARADOR } from '../negocio/separadores';
 
 const MENSAJE_DESDE = `«Desde» debe ser un número entero de puertas, de 2 a ${MAX_DESDE_PUERTAS}.`;
 /**
@@ -233,6 +234,17 @@ function notasDesdeNota(q: unknown): unknown {
   };
 }
 
+/** Separadores entre los ítems (v36): la forma de `negocio/separadores.ts`; la posición se ajusta al leer. */
+export const separadorSchema = z
+  .object({
+    id: z.string().min(1).max(64),
+    tipo: z.enum(TIPOS_SEPARADOR),
+    posicion: z.number().int().min(0).max(10_000),
+    texto: z.string().max(LARGO_TITULO_SEPARADOR).nullable().optional(),
+  })
+  .strict();
+export const separadoresSchema = z.array(separadorSchema).max(MAX_SEPARADORES);
+
 const cotizacionBaseSchema = z.looseObject({
   id: z.string(),
   numero: z.number().int().nullable(),
@@ -260,6 +272,7 @@ const cotizacionBaseSchema = z.looseObject({
   /** Margen especial de toda la cotización (fracción); ausente o null usa el de cada categoría. */
   margenCotizacion: z.number().finite().min(MARGEN_MIN).max(MARGEN_MAX).nullable().optional(),
   observaciones: z.string().nullable().optional(),
+  separadores: separadoresSchema.optional(),
   despacho: z
     .object({
       direccion: z.string().nullable(),

@@ -2,9 +2,10 @@
 // la persona (anclaje de frases, cifras y nombres; precios y descuentos escritos) y aplica el resultado en una
 // transacción. Lo que necesita del servicio (abrir una revisión, recalcular, comparar versiones) llega en
 // `ContextoChat`: `Servicio` es la única fachada pública.
+import { randomUUID } from 'node:crypto';
 import { ErrorIA, errorProveedor } from '../asistente/errores';
 import { MAX_OPCIONES } from '../asistente/preguntas';
-import type { ModificacionCotizacion } from '../asistente/esquemas';
+import type { ModificacionCotizacion, SeparadoresChat } from '../asistente/esquemas';
 import { fleteDelChat } from '../asistente/flete';
 import { salidaSchema } from '../asistente/esquemas';
 import { contextoSeguro, TURNOS_HISTORIAL, type LLM } from '../asistente/llm';
@@ -99,7 +100,18 @@ import { estaVencida, fechaChilena, fechaLocal } from '../negocio/vigencia';
 import type { Accion, AsignacionFabrica, CambiosCotizacion, CategoriaAviso, DiagnosticoTurno, Resultado } from './acciones';
 import type { Almacen, Unidad } from './almacen';
 import type { AltaProductosChat } from './producto-chat';
-import { cambioDescuento, claveDescuento, descuentoDe, marca, textoCambios } from './edicion';
+import { cambioDescuento, claveDescuento, descuentoDe, limpiarTexto, marca, textoCambios } from './edicion';
+import {
+  anclaEn,
+  LARGO_TITULO_SEPARADOR,
+  MAX_SEPARADORES,
+  normalizarSeparadores,
+  posicionDeAncla,
+  reubicarSeparadores,
+  textoCambiosSeparadores,
+  ubicarAnclados,
+  type SeparadorAnclado,
+} from '../negocio/separadores';
 import { ErrorConflicto, ErrorNoEncontrado, ErrorUsuario, VERSION_OBSOLETA } from './errores';
 import { proponerCatalogoPorChat } from './catalogo-chat';
 import {
@@ -486,7 +498,9 @@ function revisarSalida(
   const accionPedida = correccionAcciones(salida, base.estado, mensaje);
   if (accionPedida) return accionPedida;
   if (res.name === 'modificar_cotizacion') {
-    const faltan = corrige ? pedidosOmitidos(ctx, res.input, mensaje, base, resolver) : [];
+    // Un turno que solo pone títulos o espacios no omite productos aunque el título nombre un modelo («título Molco»).
+    const soloSeparadores = pideSeparadores(res.input.separadores) && !res.input.agregar?.length && !res.input.items?.length;
+    const faltan = corrige && !soloSeparadores ? pedidosOmitidos(ctx, res.input, mensaje, base, resolver) : [];
     if (!faltan.length) {
       // Qwen3.7-Flash a veces registra los productos sin la fábrica que el mensaje dice para cada uno.
       const sinFabrica = fabricasSinAsignar(mensaje, res.input);
@@ -990,6 +1004,76 @@ function enLineasSeparadas(cambios: ModificacionCotizacion, mensaje: string): Mo
     ),
   };
 }
+const pideSeparadores = (s: SeparadoresChat | undefined) => !!(s?.agregar?.length || s?.cambiar?.length || s?.quitar?.length);
+
+/**
+ * Separadores después del turno: los que ya estaban (menos los que se quitan, con lo que cambia) y los nuevos, cada uno
+ * anclado a los ítems que lo rodean. Se ubican al guardar, con la lista de ítems ya calculada (`ubicarAnclados`):
+ * así un título pedido «sobre la Molco» sigue sobre ella aunque el mismo turno quite o agregue otros ítems. Los ítems
+ * nuevos y las copias ya traen su identidad.
+ */
+function separadoresDelChat(
+  base: Cotizacion,
+  items: SolicitudItem[],
+  nuevoDeAgregar: ReadonlyMap<number, SolicitudItem>,
+  pedido: SeparadoresChat | undefined,
+): { anclados: SeparadorAnclado[]; avisos: string[]; cambiados: boolean } {
+  const actuales = normalizarSeparadores(base.separadores, base.solicitudes.length);
+  const avisos: string[] = [];
+  const quitar = new Set((pedido?.quitar ?? []).filter((i) => i < actuales.length));
+  const cambios = new Map((pedido?.cambiar ?? []).filter((c) => c.indice < actuales.length).map((c) => [c.indice, c]));
+  let cambiados = quitar.size > 0;
+  const anclados: SeparadorAnclado[] = [];
+  for (const [i, s] of actuales.entries()) {
+    if (quitar.has(i)) continue;
+    const c = cambios.get(i);
+    const tipo = c?.tipo ?? s.tipo;
+    const texto = tipo === 'titulo' ? (c?.texto !== undefined ? limpiarTexto(c.texto, LARGO_TITULO_SEPARADOR) : (s.texto ?? null)) : null;
+    if (tipo === 'titulo' && !texto) {
+      avisos.push('No cambié el separador a título: dime qué texto debe decir.');
+      anclados.push({ separador: s, ancla: anclaEn(s.posicion, base.solicitudes) });
+      continue;
+    }
+    if (tipo !== s.tipo || texto !== (s.texto ?? null)) cambiados = true;
+    anclados.push({ separador: { ...s, tipo, texto }, ancla: anclaEn(s.posicion, base.solicitudes) });
+  }
+  const espacio = MAX_SEPARADORES - anclados.length;
+  const agregar = pedido?.agregar ?? [];
+  if (agregar.length > espacio)
+    avisos.push(`Una cotización admite hasta ${MAX_SEPARADORES} separadores: no agregué ${agregar.length - Math.max(espacio, 0)}.`);
+  for (const a of agregar.slice(0, Math.max(espacio, 0))) {
+    const texto = a.tipo === 'titulo' ? limpiarTexto(a.texto, LARGO_TITULO_SEPARADOR) : null;
+    if (a.tipo === 'titulo' && !texto) {
+      avisos.push('No agregué el título: dime qué texto debe decir.');
+      continue;
+    }
+    // Sobre un ítem nuevo de este turno, sobre un ítem que ya estaba o, sin ninguno, al final de la lista nueva.
+    const nuevo = a.antesDeNuevo != null ? nuevoDeAgregar.get(a.antesDeNuevo) : undefined;
+    const existente = a.antesDeItem != null ? base.solicitudes[a.antesDeItem] : undefined;
+    const enLista = (s: SolicitudItem | undefined) => (s ? items.indexOf(s) : -1);
+    const posicionNueva = nuevo ? enLista(nuevo) : existente?.id ? items.findIndex((s) => s.id === existente.id) : -1;
+    const ancla =
+      posicionNueva >= 0
+        ? anclaEn(posicionNueva, items)
+        : existente
+          ? anclaEn(a.antesDeItem!, base.solicitudes)
+          : anclaEn(items.length, items);
+    const separadorNuevo: SeparadorAnclado = {
+      separador: { id: randomUUID(), tipo: a.tipo, posicion: posicionNueva >= 0 ? posicionNueva : items.length, texto },
+      ancla,
+    };
+    // Un título encabeza los productos de abajo: un espacio o una línea nueva va sobre los títulos que ya están en ese
+    // lugar («un espacio entre las puertas y los marcos» queda sobre el título Marcos, no entre él y los marcos).
+    const lugar = (x: SeparadorAnclado) => posicionDeAncla(x.ancla, items, x.separador.posicion);
+    const antesDe =
+      a.tipo === 'titulo' ? -1 : anclados.findIndex((x) => x.separador.tipo === 'titulo' && lugar(x) === lugar(separadorNuevo));
+    if (antesDe >= 0) anclados.splice(antesDe, 0, separadorNuevo);
+    else anclados.push(separadorNuevo);
+    cambiados = true;
+  }
+  return { anclados, avisos, cambiados };
+}
+
 function aplicarModificacion(ctx: ContextoChat, base: Cotizacion, cambiosIA: ModificacionCotizacion, mensaje: string) {
   const cambios = enLineasSeparadas(cambiosIA, mensaje);
   const items = structuredClone(base.solicitudes);
@@ -1004,7 +1088,8 @@ function aplicarModificacion(ctx: ContextoChat, base: Cotizacion, cambiosIA: Mod
     !cambios.agregar?.length &&
     !cambios.duplicar?.length &&
     !Object.keys(cambios.cliente ?? {}).length &&
-    cambios.flete === undefined
+    cambios.flete === undefined &&
+    !pideSeparadores(cambios.separadores)
   )
     return null;
   // Lo que se duplica se toma después de los cambios del mismo turno («cambia la primera a 1,00 y duplícala») y
@@ -1081,7 +1166,8 @@ function aplicarModificacion(ctx: ContextoChat, base: Cotizacion, cambiosIA: Mod
         ...(d.cambios ? desdeIA(d.cambios) : {}),
         ...(dicha ? { cantidad: dicha } : {}),
       };
-      delete copia.id;
+      // Identidad propia desde ya: los separadores del mismo turno se ubican por ella.
+      copia.id = randomUUID();
       if (d.cambios?.modelo !== undefined) reiniciarOrigenModelo(copia);
       return copia;
     });
@@ -1117,7 +1203,10 @@ function aplicarModificacion(ctx: ContextoChat, base: Cotizacion, cambiosIA: Mod
   const enEsteTurno = new Map<string, number>();
   const duplicados: string[] = [];
   const nuevos: SolicitudItem[] = [];
-  for (const s of (cambios.agregar ?? []).map((x) => desdeIA(x))) {
+  /** Ítem nuevo por su posición en `agregar` (los descartados no están): para `separadores.agregar[].antesDeNuevo`. */
+  const nuevoDeAgregar = new Map<number, SolicitudItem>();
+  for (const [posicionAgregar, x] of (cambios.agregar ?? []).entries()) {
+    const s: SolicitudItem = { ...desdeIA(x), id: randomUUID() };
     const clave = claveItem(s);
     const frase = s.fuente ? textoComparable(s.fuente) : '';
     const fraseDelMensaje = !!frase && mensajeNormal.includes(frase);
@@ -1133,11 +1222,17 @@ function aplicarModificacion(ctx: ContextoChat, base: Cotizacion, cambiosIA: Mod
     }
     enEsteTurno.set(clave, yaEnTurno + 1);
     nuevos.push(s);
+    nuevoDeAgregar.set(posicionAgregar, s);
   }
   items.push(...nuevos);
   if (items.length > 100) return null;
+  const separadores = separadoresDelChat(base, items, nuevoDeAgregar, cambios.separadores);
   const hayCambios =
-    aplicados > 0 || nuevos.length > 0 || Object.keys(cambios.cliente ?? {}).length > 0 || cambios.flete !== undefined;
+    aplicados > 0 ||
+    nuevos.length > 0 ||
+    Object.keys(cambios.cliente ?? {}).length > 0 ||
+    cambios.flete !== undefined ||
+    separadores.cambiados;
   // Nada se pudo aplicar: se explica qué faltó en vez de un «No entendí» genérico.
   const avisoDuplicados = duplicados.length
     ? [
@@ -1145,13 +1240,15 @@ function aplicarModificacion(ctx: ContextoChat, base: Cotizacion, cambiosIA: Mod
       ]
     : [];
   if (!hayCambios) {
-    const motivos = [...omitidos, ...avisoDuplicados];
+    const motivos = [...omitidos, ...avisoDuplicados, ...separadores.avisos];
     return motivos.length ? { sinCambios: true as const, avisos: motivos } : null;
   }
   return {
     items,
     cliente: { ...base.cliente, ...(cambios.cliente ?? {}) },
+    separadores: separadores.anclados,
     avisos: [
+      ...separadores.avisos,
       ...omitidos,
       ...descartados.map(([d, descartes]) => avisoProductoCambiado(items.indexOf(d) + 1, descartes)),
       ...avisoDuplicados,
@@ -1160,7 +1257,11 @@ function aplicarModificacion(ctx: ContextoChat, base: Cotizacion, cambiosIA: Mod
 }
 
 /** «Agregué 2 productos, cambié 1 y actualicé los datos del cliente.» */
-function resumenCambios(antes: SolicitudItem[], despues: SolicitudItem[], otros: { cliente: boolean; flete: boolean }) {
+function resumenCambios(
+  antes: SolicitudItem[],
+  despues: SolicitudItem[],
+  otros: { cliente: boolean; flete: boolean; separadores?: boolean },
+) {
   const previos = new Map(antes.filter((s) => s.id).map((s) => [s.id!, s]));
   const ids = new Set(despues.map((s) => s.id));
   const agregados = despues.filter((s) => !s.id || !previos.has(s.id)).length;
@@ -1173,6 +1274,7 @@ function resumenCambios(antes: SolicitudItem[], despues: SolicitudItem[], otros:
     quitados && `quité ${n(quitados, 'producto', 'productos')}`,
     otros.cliente && 'actualicé los datos del cliente',
     otros.flete && 'actualicé el flete',
+    otros.separadores && 'ordené el detalle con los espacios, títulos o líneas que pediste',
   ].filter((p): p is string => !!p);
   if (!partes.length) return 'Revisé la cotización: los productos quedaron igual.';
   const texto = partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}` : partes[0];
@@ -1261,6 +1363,7 @@ export async function procesarChat(ctx: ContextoChat, accion: Extract<Accion, { 
             modelos: aliasModelosCatalogo(ctx.catalogo),
             maderas: aliasMaderasCatalogo(ctx.catalogo),
             catalogo: mapaCatalogo(ctx.catalogo),
+            separadores: base.separadores,
             ...(base.numero !== null
               ? {
                   documentos: {
@@ -1464,6 +1567,8 @@ export async function procesarChat(ctx: ContextoChat, accion: Extract<Accion, { 
     if (res.name === 'cambiar_numero') return cambiarNumeroPorChat(ctx, u, q, res.input, accion.mensaje, responder);
     if (q.estado === 'aprobada') return responder(NO_EDITABLE_APROBADA);
     let propuesta: { items: SolicitudItem[]; cliente: Partial<Cliente>; avisos: string[] };
+    /** Separadores del turno (solo modificar_cotizacion); sin ellos, los de la cotización siguen a sus ítems. */
+    let separadoresTurno: SeparadorAnclado[] | null = null;
     let avisosFabrica: string[] = [];
     if (res.name === 'actualizar_cotizacion') {
       if (modo === 'modificacion_anterior') return responder(NO_ENTENDI);
@@ -1532,7 +1637,8 @@ export async function procesarChat(ctx: ContextoChat, accion: Extract<Accion, { 
             : NO_ENTENDI;
         return responder(texto, avisosNoPedidos.length ? { avisos: avisosNoPedidos } : {});
       }
-      propuesta = { ...aplicado, avisos: [...aplicado.avisos, ...avisosNoPedidos] };
+      propuesta = { items: aplicado.items, cliente: aplicado.cliente, avisos: [...aplicado.avisos, ...avisosNoPedidos] };
+      separadoresTurno = aplicado.separadores;
     } else if (res.name === 'responder') {
       // En «avisar», si ni el reintento lo registró, un pedido respondido con texto no puede pasar en silencio.
       const sinRegistrar =
@@ -1693,9 +1799,16 @@ export async function procesarChat(ctx: ContextoChat, accion: Extract<Accion, { 
     const extra = avisos.length ? { avisos } : {};
     if (q === nuevo && !solicitudes.length && !cambiaFlete && Object.values(cliente).every((v) => v === null))
       return responder(QUE_COTIZAR, extra);
+    // Los ítems ya traen su identidad (los nuevos también) y el cálculo no cambia su orden: sirven para ubicarlos.
+    const separadoresAntes = normalizarSeparadores(q.separadores, q.solicitudes.length);
+    const separadores = separadoresTurno
+      ? ubicarAnclados(separadoresTurno, solicitudes)
+      : reubicarSeparadores(q.separadores, q.solicitudes, solicitudes);
+    const cambiaSeparadores = JSON.stringify(separadores) !== JSON.stringify(separadoresAntes);
     if (
       ctx.sinCambios(q, solicitudes, cliente) &&
       !cambiaFlete &&
+      !cambiaSeparadores &&
       (q.estado !== 'borrador' || modo === 'modificacion_anterior')
     )
       return responder(
@@ -1711,6 +1824,7 @@ export async function procesarChat(ctx: ContextoChat, accion: Extract<Accion, { 
     const descuentoAntes = descuentoDe(destino);
     destino.solicitudes = solicitudes;
     destino.cliente = cliente;
+    destino.separadores = separadores;
     const extrasFlete: string[] = [];
     if (flete && cambiaFlete) {
       if (flete.flete !== destino.flete) extrasFlete.push(`Flete ${pesos(destino.flete)} → ${pesos(flete.flete)}`);
@@ -1722,6 +1836,10 @@ export async function procesarChat(ctx: ContextoChat, accion: Extract<Accion, { 
     }
     const recalculo = ctx.recalcular(destino);
     destino.solicitudes = recalculo.solicitudes;
+    // Con la identidad definitiva de cada ítem (un ítem sin id la recibe en el cálculo).
+    destino.separadores = separadoresTurno
+      ? ubicarAnclados(separadoresTurno, destino.solicitudes)
+      : reubicarSeparadores(separadoresAntes, antes, destino.solicitudes);
     const todos = [
       ...avisos,
       ...recalculo.avisos,
@@ -1729,9 +1847,11 @@ export async function procesarChat(ctx: ContextoChat, accion: Extract<Accion, { 
     ];
     // La confirmación dice qué cambió («Agregué 4 productos y cambié 1»), no solo «actualizada»: así la persona
     // sabe si el asistente hizo lo que pidió (auditoría 2026-11, IA H10).
+    const cambiosSeparadores = textoCambiosSeparadores(separadoresAntes, destino.separadores);
     const resumen = resumenCambios(antes, destino.solicitudes, {
       cliente: JSON.stringify(clienteAntes) !== JSON.stringify(destino.cliente),
       flete: !!flete && cambiaFlete,
+      separadores: cambiosSeparadores.length > 0,
     });
     const exito = `${resumen}${
       modo === 'modificacion_anterior' && destino.origen ? ` Quedó como revisión de la N° ${destino.origen}.` : ''
@@ -1767,6 +1887,7 @@ export async function procesarChat(ctx: ContextoChat, accion: Extract<Accion, { 
       ...cambioDescuento(descuentoAntes, destino),
       ...descuentosItems,
       ...extrasFlete,
+      ...cambiosSeparadores,
     ]);
     if (destino === nuevo) u.registrarEvento(destino.id, 'creada', ctx.autor, detalle);
     else u.registrarEvento(destino.id, 'modificada', ctx.autor, detalle);

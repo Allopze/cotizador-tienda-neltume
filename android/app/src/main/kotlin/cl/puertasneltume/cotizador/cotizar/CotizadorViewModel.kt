@@ -59,6 +59,12 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
+import cl.puertasneltume.cotizador.nucleo.modelo.Separador
+import cl.puertasneltume.cotizador.nucleo.modelo.TipoSeparador
+import cl.puertasneltume.cotizador.nucleo.reglas.moverItemEnDetalle
+import cl.puertasneltume.cotizador.nucleo.reglas.moverSeparador as moverSeparadorEnLista
+import cl.puertasneltume.cotizador.nucleo.reglas.normalizarSeparadores
+import java.util.UUID
 
 /** El cotizador de la sesión: lo comparten Cotizar, el visor de documentos y las demás pantallas. */
 val LocalCotizador = androidx.compose.runtime.staticCompositionLocalOf<CotizadorViewModel> { error("Falta el cotizador") }
@@ -847,7 +853,51 @@ class CotizadorViewModel(private val c: Contenedor) : ViewModel() {
             avisar("Ítem quitado.", "Deshacer") { deshacer() }
     }
 
-    fun reordenar(desde: Int, hasta: Int) = lanzar { q?.let { ejecutar(Operacion.EDITAR, Acciones.reordenar(it.id, it.actualizada, desde, hasta), it) } }
+    /** `separadores`: cómo quedan tras arrastrar el ítem al otro lado de alguno (un solo cambio, un solo Deshacer). */
+    fun reordenar(desde: Int, hasta: Int, separadores: List<Separador>? = null) =
+        lanzar { q?.let { ejecutar(Operacion.EDITAR, Acciones.reordenar(it.id, it.actualizada, desde, hasta, separadores), it) } }
+
+    /** Sube o baja un ítem una fila: junto a un separador pasa al otro lado sin reordenar los productos. */
+    fun moverItem(indice: Int, arriba: Boolean) = lanzar {
+        val actual = q ?: return@lanzar
+        val r = moverItemEnDetalle(actual.separadores, indice, arriba, actual.solicitudes.size)
+        val cuerpo = r.reordenar?.let { (desde, hasta) -> Acciones.reordenar(actual.id, actual.actualizada, desde, hasta) }
+            ?: Acciones.separadores(actual.id, actual.actualizada, r.separadores)
+        ejecutar(Operacion.EDITAR, cuerpo, actual)
+    }
+
+    // --- Separadores (espacios, títulos y líneas entre los productos) ---------------------------------------------
+
+    /** Reemplaza los separadores por la lista dada (agregar, corregir, mover o quitar uno). */
+    fun guardarSeparadores(separadores: List<Separador>) = lanzar {
+        val actual = q ?: return@lanzar
+        ejecutar(Operacion.EDITAR, Acciones.separadores(actual.id, actual.actualizada, separadores), actual)
+    }
+
+    /** `alInicio`: pegado al producto de arriba, antes de los separadores que ya hay ahí («Separador debajo»). */
+    fun agregarSeparador(tipo: TipoSeparador, texto: String?, posicion: Int, alInicio: Boolean = false) {
+        val actual = q ?: return
+        val nuevo = Separador(UUID.randomUUID().toString(), tipo, posicion, texto)
+        val lista = normalizarSeparadores(actual.separadores, actual.solicitudes.size)
+        guardarSeparadores(if (alInicio) listOf(nuevo) + lista else lista + nuevo)
+    }
+
+    fun corregirTitulo(id: String, texto: String) {
+        val actual = q ?: return
+        guardarSeparadores(normalizarSeparadores(actual.separadores, actual.solicitudes.size).map { if (it.id == id) it.copy(texto = texto) else it })
+    }
+
+    fun moverSeparador(id: String, arriba: Boolean) {
+        val actual = q ?: return
+        guardarSeparadores(moverSeparadorEnLista(actual.separadores, id, arriba, actual.solicitudes.size))
+    }
+
+    fun quitarSeparador(id: String) = lanzar {
+        val actual = q ?: return@lanzar
+        val quedan = normalizarSeparadores(actual.separadores, actual.solicitudes.size).filter { it.id != id }
+        if (ejecutar(Operacion.EDITAR, Acciones.separadores(actual.id, actual.actualizada, quedan), actual))
+            avisar("Separador quitado.", "Deshacer") { deshacer() }
+    }
 
     /** Como la web, la copia queda abierta para cambiar lo que la distingue (medida, descripción, precio). */
     fun duplicarLinea(indice: Int) = lanzar {
@@ -865,7 +915,7 @@ class CotizadorViewModel(private val c: Contenedor) : ViewModel() {
         val objetivo: Instantanea = (if (deshacer) h.deshacer else h.rehacer).lastOrNull() ?: return@lanzar
         val guardado = instantaneaDe(actual, solicitudesCrudas)
         val cambiaGeneral = objetivo.general != guardado.general
-        val cambianItems = objetivo.solicitudes != guardado.solicitudes
+        val cambianItems = objetivo.solicitudes != guardado.solicitudes || objetivo.separadores != guardado.separadores
         _estado.update { it.copy(enCurso = Operacion.EDITAR) }
         var vigente = actual
         try {
@@ -875,7 +925,7 @@ class CotizadorViewModel(private val c: Contenedor) : ViewModel() {
                 vigente = d.valor.cotizacion
             }
             if (cambianItems || !cambiaGeneral) {
-                val d = api.accionCruda(Acciones.restaurarItems(vigente.id, vigente.actualizada, objetivo.solicitudes))
+                val d = api.accionCruda(Acciones.restaurarItems(vigente.id, vigente.actualizada, objetivo.solicitudes, objetivo.separadores))
                 recibir(d, vigente, sinHistorial = true)
             }
             historial = historial.aplicado(deshacer, guardado, historial.version)

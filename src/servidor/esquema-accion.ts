@@ -3,7 +3,7 @@ import { NIVELES_RAZONAMIENTO } from '@/asistente/configuracion';
 import { FABRICAS } from '@/negocio/estado';
 import { LARGO_OBSERVACION_ITEM, MARGEN_MAX, MARGEN_MIN, rangoMedidas } from '@/negocio/limites';
 import { documentoTributarioSchema, facturacionAprobacionSchema, receptorFacturacionEntradaSchema } from './facturacion-esquemas';
-import { descuentoItemSchema } from './persistencia-esquemas';
+import { descuentoItemSchema, separadoresSchema } from './persistencia-esquemas';
 
 // Esquema de `POST /api/accion`: una acción por `tipo`. Lo usa la ruta y, como JSON Schema, las pruebas de la app de
 // Android (tests/esquema-movil.test.ts), que validan cada solicitud que arma la app.
@@ -187,6 +187,8 @@ export const accionSchema = z.discriminatedUnion('tipo', [
     actualizada: version,
     desde: z.number().int().nonnegative().max(99),
     hasta: z.number().int().nonnegative().max(99),
+    // Arrastrar un ítem por encima de un título (la app de Android): los separadores como quedan, en el mismo cambio.
+    separadores: separadoresSchema.optional(),
   }).strict(),
   z.object({
     tipo: z.literal('duplicar_item'),
@@ -199,6 +201,15 @@ export const accionSchema = z.discriminatedUnion('tipo', [
     id: z.uuid(),
     actualizada: version,
     items: z.array(solicitudRestaurarSchema).max(100),
+    // Deshacer en la web también devuelve los separadores; sin ellos (la app de Android) siguen a sus ítems.
+    separadores: separadoresSchema.optional(),
+  }).strict(),
+  // Espacios, títulos y líneas entre los ítems: la lista completa tal como debe quedar (ver negocio/separadores.ts).
+  z.object({
+    tipo: z.literal('separadores'),
+    id: z.uuid(),
+    actualizada: version,
+    separadores: separadoresSchema,
   }).strict(),
   z
     .object({

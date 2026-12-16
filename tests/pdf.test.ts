@@ -353,8 +353,8 @@ describe('Plantillas', () => {
     expect(texto).not.toContain('Medida solicitada');
     expect(texto).not.toContain('(Vano)');
     expect(texto).toContain('Puerta con cerradura');
-    // El nombre escrito a mano no lleva la medida: se imprime aparte, sin hoja ni vano (auditoría 2026-11, N-13).
-    expect(veces(texto, 'Medida: 0,835 × 2,00 m')).toBe(1);
+    // Una puerta con nombre escrito a mano no repite la medida aparte: el nombre ya dice la que vale para el cliente.
+    expect(texto).not.toContain('Medida: 0,835 × 2,00 m');
     expect(texto).toContain('Observación: Abre hacia adentro');
     // Sin descripción escrita, el nombre es el producto con la medida pedida, no el rango del catálogo.
     expect(veces(texto, 'Molco Pino Oregon 0,835 m × 2,00 m')).toBe(1);
@@ -370,6 +370,19 @@ describe('Plantillas', () => {
     // El código solo aparece en su columna, nunca dentro de la descripción.
     expect(veces(texto, 'MOL-O-3-A')).toBe(2);
     expect(veces(texto, 'MOLD-P-2')).toBe(1);
+  });
+
+  it('un marco con nombre escrito a mano no repite la medida en pulgadas bajo el nombre', async () => {
+    await aislarBaseDatos();
+    const marco: Producto = { ...puerta, codigo: 'MAR-L-2X6-B', familia: 'MARCO', modelo: 'MARCO', medida: '2X6', anchoMin: null, anchoMax: null, largo: 2.1, descripcion: 'MARCO LENGA 2X6' };
+    const montos = cotizar(
+      [{ producto: marco, cantidad: 1, medidaSolicitada: '2X6', altoSolicitado: 2.1, descripcionDocumento: 'Marco Lenga 4,5 CM X 14 CM' }],
+      undefined,
+    );
+    const texto = textoVisible(await plantilla(cotizacion(), { tipo: 'cotizacion', numero: 327, montos, fecha: '2026-09-28T12:00:00.000Z' }));
+    expect(texto).toContain('Marco Lenga 4,5 CM X 14 CM');
+    expect(texto).not.toContain('Medida:');
+    expect(texto).not.toContain('pulg.');
   });
 
   it('hoja o vano es un dato para fábrica: la cotización y la nota de pedido no lo nombran, la orden de trabajo sí', async () => {

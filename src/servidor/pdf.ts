@@ -38,7 +38,10 @@ import {
   tablaCotizacion,
   trasTabla,
   valoresNetos,
+  type FilaCotizacion,
+  type FilaTablaCotizacion,
 } from './pdf-cotizacion-tabla';
+import { normalizarSeparadores, type Separador } from '../negocio/separadores';
 
 /** Recursos de los PDF: las fuentes y los dibujos que usaban los documentos anteriores (ver `inyectarRecursos`). */
 const RECURSOS = join(/* turbopackIgnore: true */ process.cwd(), 'src/servidor/pdf-recursos');
@@ -197,6 +200,29 @@ export function filasDocumento(q: Pick<Cotizacion, 'montos' | 'solicitudes'>, do
   ].sort((a, b) => (a.l.indice ?? 0) - (b.l.indice ?? 0));
 }
 
+/**
+ * Filas de la cotización con sus separadores intercalados (espacios, títulos y líneas que dejó la persona). Cada
+ * separador va antes de la primera línea cuyo ítem queda bajo él; los que van al final, antes del flete. Solo la
+ * cotización los imprime: la nota de pedido y la orden de trabajo son de la fábrica y conservan su formato (§8).
+ */
+export function conSeparadores(
+  lineas: { indice: number | null; fila: FilaCotizacion }[],
+  q: Pick<Cotizacion, 'solicitudes' | 'separadores'>,
+): FilaTablaCotizacion[] {
+  const separadores = normalizarSeparadores(q.separadores, q.solicitudes.length);
+  const impreso = (s: Separador): FilaTablaCotizacion =>
+    s.tipo === 'titulo' && s.texto ? { separador: 'titulo', titulo: esc(s.texto) } : { separador: s.tipo === 'linea' ? 'linea' : 'espacio' };
+  const resultado: FilaTablaCotizacion[] = [];
+  let k = 0;
+  // Sin índice (un registro antiguo), la línea vale por su lugar en la tabla.
+  for (const [n, { indice, fila }] of lineas.entries()) {
+    while (k < separadores.length && separadores[k].posicion <= (indice ?? n)) resultado.push(impreso(separadores[k++]));
+    resultado.push(fila);
+  }
+  while (k < separadores.length) resultado.push(impreso(separadores[k++]));
+  return resultado;
+}
+
 /** Referencia de catálogo de una línea, como la imprime la nota: código y medidas del producto base. */
 export const referenciaCatalogo = (l: Linea) => `${l.producto.codigo} · ${medidaReferencia(l.producto)}`;
 
@@ -336,11 +362,13 @@ export async function plantilla(q: Cotizacion, doc: DocumentoPdf, db: Database.D
     const pedida = conMedidaSolicitada && (l.descripcionDocumento || tipoMedidaExplicita) ? medidaPedida(l) : null;
     const tipoTexto = conMedidaSolicitada && tipoMedidaExplicita ? `medida de ${l.tipoMedida}` : null;
     const documentos = referenciasDe(l).filter((r) => !esImagen(r));
-    // En la cotización, una línea con nombre escrito a mano o un especial no lleva la medida en el nombre: se
-    // imprime aparte, sin hoja ni vano. Sin ella, dos «Ranco vidriada» de 0,85 y 1,00 salían iguales (auditoría
-    // 2026-11, N-13).
+    // En la cotización, un especial sin nombre escrito no lleva la medida en el nombre: se imprime aparte, sin hoja ni
+    // vano. Sin ella, dos «Ranco vidriada» de 0,85 y 1,00 salían iguales (auditoría 2026-11, N-13). Una línea con
+    // nombre escrito a mano no la repite: quien lo escribe pone ahí la medida que vale para el cliente («VANO 1.85X2.10
+    // MT, HOJA DE 1.00 MT», «4,5 CM X 12 CM»), y la del sistema la contradecía o la decía en otra unidad («2x5 pulg.»;
+    // pedido del cliente, dic 2026).
     const medidaCliente =
-      !nota && (l.descripcionDocumento || l.producto.codigo === CODIGO_PERSONALIZADO) && l.producto.familia !== 'OTRO'
+      !nota && !l.descripcionDocumento && l.producto.codigo === CODIGO_PERSONALIZADO && l.producto.familia !== 'OTRO'
         ? medidaParaCliente(l)
         : null;
     const detalles = [
@@ -396,12 +424,18 @@ export async function plantilla(q: Cotizacion, doc: DocumentoPdf, db: Database.D
   const tabla = nota
     ? `<table><thead><tr><th class="n"></th><th class="prod">Producto</th><th class="r cant">Cant.</th>${produccion ? '' : '<th class="r unit">Precio fábrica</th><th class="r tot">Total</th>'}<th class="listo">Listo</th></tr></thead><tbody>${filas.map(filaProducto).join('')}</tbody></table>`
     : tablaCotizacion(
-        filas.map(({ l }) => ({
-          producto: producto(l),
-          cantidad: l.cantidad,
-          unitario: conOriginal(l, l.precioUnitario, precioConDescuento(l)),
-          total: conOriginal(l, l.cantidad * l.precioUnitario, l.total),
-        })),
+        conSeparadores(
+          filas.map(({ l }) => ({
+            indice: l.indice,
+            fila: {
+              producto: producto(l),
+              cantidad: l.cantidad,
+              unitario: conOriginal(l, l.precioUnitario, precioConDescuento(l)),
+              total: conOriginal(l, l.cantidad * l.precioUnitario, l.total),
+            },
+          })),
+          q,
+        ),
         montos.flete
           ? {
               producto: `<b>${esc(descripcionFlete(q))}</b><span class="cod">${CODIGO_FLETE}</span>`,

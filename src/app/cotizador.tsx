@@ -88,6 +88,7 @@ import {
   recordarAbierta,
 } from './solicitud';
 import { guardarDiagnosticoIA } from './diagnostico-ia';
+import { normalizarSeparadores, type Separador } from '@/negocio/separadores';
 
 const ejemplo = 'Cotiza 3 Huilo Huilo en oregón de 80 × 2,10 para Juan Pérez, Temuco';
 const ANCHO_CHAT_MIN = 26;
@@ -186,6 +187,8 @@ const urlDocumento = (archivo: string, ver = false) =>
  */
 interface Instantanea {
   solicitudes: SolicitudItem[];
+  /** Espacios, títulos y líneas entre los ítems: se deshacen con los productos. */
+  separadores: Separador[];
   general: {
     cliente: Cotizacion['cliente'];
     descuento: number;
@@ -200,6 +203,7 @@ interface Instantanea {
 const instantaneaDe = (q: Cotizacion): Instantanea =>
   structuredClone({
     solicitudes: q.solicitudes,
+    separadores: normalizarSeparadores(q.separadores, q.solicitudes.length),
     general: {
       cliente: q.cliente,
       descuento: q.descuento,
@@ -1110,7 +1114,9 @@ export function Cotizador({
     const actualGuardado = instantaneaDe(q);
     const g = objetivo.general;
     const cambiaGeneral = JSON.stringify(g) !== JSON.stringify(actualGuardado.general);
-    const cambianItems = JSON.stringify(objetivo.solicitudes) !== JSON.stringify(actualGuardado.solicitudes);
+    const cambianItems =
+      JSON.stringify([objetivo.solicitudes, objetivo.separadores ?? []]) !==
+      JSON.stringify([actualGuardado.solicitudes, actualGuardado.separadores ?? []]);
     setEnCurso('editar');
     limpiar('operacion');
     let vigente = q;
@@ -1143,6 +1149,8 @@ export function Cotizador({
           id: vigente.id,
           ...versionDe(vigente),
           items: structuredClone(objetivo.solicitudes),
+          // Una instantánea de antes de los separadores no los trae: se restauran vacíos.
+          separadores: structuredClone(objetivo.separadores ?? []),
         });
         recibir(d, { previa: vigente, sinHistorial: true });
       }
@@ -1177,6 +1185,16 @@ export function Cotizador({
       const q = actual;
       if (!q || ocupado) return false;
       return ejecutar('reordenar', { tipo: 'reordenar', desde, hasta, ...versionDe(q) }, q);
+    },
+    async separadores(separadores, campo) {
+      const q = actual;
+      if (!q || ocupado) return false;
+      setGuardando(campo);
+      try {
+        return await ejecutar('editar', { tipo: 'separadores', separadores, ...versionDe(q) }, q);
+      } finally {
+        setGuardando(null);
+      }
     },
     async flujo(accion) {
       const q = actual;
